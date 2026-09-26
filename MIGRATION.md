@@ -1,0 +1,41 @@
+# Moving from 0.4.x to 0.5.0
+
+The NumPy/SciPy `propagate_trajectories` entry point remains available. Version
+0.5.0 corrects ODE start-time handling and checks thin apertures at their actual
+planes, so simulations that used ODE sections with apertures can change results.
+Validate those predictions against your data before reusing saved outputs.
+
+The new `centrex_trajectories.differentiable` module is a separate, optional
+PyTorch API. It uses one floating tensor of shape `[particles, 6]` with columns
+`[x, y, z, vx, vy, vz]` rather than `Coordinates` and `Velocities`. Its
+`propagate_z` result retains particle order and IDs, final state and time, hard
+and smooth survival, and requested plane samples. It does not return the legacy
+`(section_data, Trajectories)` pair.
+
+In the tensor API, custom forces return **acceleration** in m/s² from
+`acceleration(time, state)`, not a `Force` in newtons. A `Segment(start, stop,
+force)` limits a force to one longitudinal interval. Apertures are checked at
+their own planes. The default output omits internal RK steps; set `z_save` for
+specific planes or `record_path=True` for all steps. The fixed-step solver
+requires a common starting z plane and positive longitudinal velocity. Refine
+`n_steps` to check numerical convergence for each use case.
+
+For a legacy polynomial electrostatic lens, use
+`PolynomialElectrostaticLens.from_legacy(lens, mass=...)` with a tensor-native
+axial profile if the original profile uses NumPy. The default `legacy_force`
+setting matches the fast scalar force used by legacy ODE propagation;
+`legacy_force="full"` follows the direct `force()` method. Pass physical bore or
+plate boundaries separately through `volumes=(Bore(...), ...)`. Volume
+collisions are sampled along the path, so refine `n_steps` near walls. The tensor
+`Bore` accepts `start` and `stop` endpoints, while the legacy `Bore` accepts
+`z` and `length`.
+
+For inverse modeling, define trainable tensors for source or component
+parameters, compute your observable from the result, and call `.backward()` on
+its loss. Use smooth survival for transmission objectives; hard pass/fail
+survival has a discontinuous boundary and is intended for evaluation. Install
+the optional `differentiable` extra and select an appropriate PyTorch CUDA wheel
+separately if using an NVIDIA GPU.
+
+See [the quick example](README.md#differentiable-propagation-050) and
+[`Examples/inverse/fit_source_and_beamline.py`](Examples/inverse/fit_source_and_beamline.py).

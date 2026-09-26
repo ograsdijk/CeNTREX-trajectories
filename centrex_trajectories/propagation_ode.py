@@ -85,6 +85,9 @@ def z_stop_event_generator(
 
     # Mark as terminal event: stop integration when triggered
     event.terminal = True  # type: ignore[attr-defined]
+    # This API propagates particles in the positive z direction.  A descending
+    # crossing of the same plane is not arrival at the requested endpoint.
+    event.direction = 1.0  # type: ignore[attr-defined]
     return event
 
 
@@ -187,15 +190,23 @@ def solve_ode(
         - Uses rtol=1e-7, atol=1e-7 for high accuracy
         - Integration stops early if any event is triggered (collision or z_stop reached)
     """
+    # Validate that we're propagating in the positive z direction.  Checking
+    # only t_span is insufficient: a negative vz can still produce a positive
+    # time span while moving away from the target plane.
+    if (
+        not np.isfinite(z_stop)
+        or not np.isfinite(x.z)
+        or z_stop <= x.z
+        or v.vz <= 0
+        or not np.isfinite(v.vz)
+    ):
+        raise ValueError(
+            f"Invalid integration direction: z_stop ({z_stop}) must be finite and "
+            f"greater than initial z ({x.z}); vz ({v.vz}) must be finite and positive."
+        )
+
     # Estimate integration time span (factor of 2 for safety margin)
     t_span = [t, t + 2 * (z_stop - x.z) / v.vz]
-
-    # Validate that we're propagating in the positive z direction
-    if t_span[1] <= t_span[0]:
-        raise ValueError(
-            f"Invalid integration direction: z_stop ({z_stop}) must be greater than "
-            f"initial z position ({x.z}). Check that particle velocity is positive."
-        )
 
     # Create z_stop event and combine with collision events
     z_stop_event = z_stop_event_generator(z_stop)
@@ -416,3 +427,124 @@ def propagate_ODE_trajectories(
     # Convert to list and assert type for type checker
     # joblib.Parallel returns the same type as the generator would produce
     return list(solutions)  # type: ignore[return-value]
+
+
+def _solve_ode_through_planes(
+    t_start: float,
+    origin: Coordinates,
+    velocities: Velocities,
+    z_stop: float,
+    mass: float,
+    force_fun: Callable[[float, float, float, float], Tuple[float, float, float]],
+    force_cst: Force,
+    events: List[Callable[[float, npt.NDArray[np.float64]], float]],
+    acceptance_planes: Sequence[Tuple[float, Callable[[npt.NDArray[np.float64]], bool]]],
+) -> OptimizeResult:
+    """Propagate one particle through discrete aperture planes.
+
+    Each aperture plane is an integration endpoint.  Its geometric acceptance
+    is checked at that endpoint, and accepted particles restart from the exact
+    crossing state.  This avoids treating thin apertures as continuous signed
+    distance events, which is not valid for the existing aperture callbacks.
+    """
+    state = np.array(
+        [origin.x, origin.y, origin.z, velocities.vx, velocities.vy, velocities.vz],
+        dtype=np.float64,
+    )
+    t = float(t_start)
+    times = [t]
+    states = [state]
+    event_times: List[List[float]] = [[] for _ in events]
+    message = "The solver successfully reached the endpoint."
+    current_z = float(state[2])
+
+    for plane_z, accepts in acceptance_planes:
+        plane_z = float(plane_z)
+        if plane_z < current_z and not np.isclose(plane_z, current_z):
+            continue
+        if plane_z > z_stop or np.isclose(plane_z, current_z):
+            if np.isclose(plane_z, current_z) and not accepts(state):
+                message = "Particle rejected by an aperture at its initial plane."
+                return OptimizeResult(
+                    t=np.asarray(times), y=np.asarray(states).T, success=True,
+                    message=message, rejected=True,
+                    t_events=[np.asarray(x) for x in event_times]
+                )
+            continue
+
+        segment = solve_ode(
+            t, Coordinates(state[0], state[1], state[2]),
+            Velocities(state[3], state[4], state[5]), plane_z, mass,
+            force_fun, force_cst, events
+        )
+        times.extend(segment.t[1:].tolist())
+        states.extend(segment.y[:, 1:].T.tolist())
+        for idx, event_t in enumerate(segment.t_events[: len(events)]):
+            event_times[idx].extend(np.asarray(event_t).tolist())
+        t = float(segment.t[-1])
+        state = segment.y[:, -1].copy()
+        current_z = float(state[2])
+        if not np.isclose(current_z, plane_z):
+            message = segment.message
+            return OptimizeResult(
+                t=np.asarray(times), y=np.asarray(states).T, success=segment.success,
+                message=message, rejected=False,
+                t_events=[np.asarray(x) for x in event_times]
+            )
+        if not accepts(state):
+            message = "Particle rejected by an aperture."
+            return OptimizeResult(
+                t=np.asarray(times), y=np.asarray(states).T, success=True,
+                message=message, rejected=True,
+                t_events=[np.asarray(x) for x in event_times]
+            )
+
+    if current_z < z_stop and not np.isclose(current_z, z_stop):
+        segment = solve_ode(
+            t, Coordinates(state[0], state[1], state[2]),
+            Velocities(state[3], state[4], state[5]), z_stop, mass,
+            force_fun, force_cst, events
+        )
+        times.extend(segment.t[1:].tolist())
+        states.extend(segment.y[:, 1:].T.tolist())
+        for idx, event_t in enumerate(segment.t_events[: len(events)]):
+            event_times[idx].extend(np.asarray(event_t).tolist())
+        message = segment.message
+        success = segment.success
+    else:
+        success = True
+
+    return OptimizeResult(
+        t=np.asarray(times), y=np.asarray(states).T, success=success,
+        message=message, rejected=False,
+        t_events=[np.asarray(x) for x in event_times]
+    )
+
+
+def propagate_ODE_trajectories_through_planes(
+    t_start: npt.NDArray[np.float64],
+    origin: Coordinates,
+    velocities: Velocities,
+    z_stop: float,
+    mass: float,
+    force_fun: Callable[[float, float, float, float], Tuple[float, float, float]],
+    force_cst: Force,
+    events: Sequence[Callable[[float, float, float], float]],
+    acceptance_planes: Sequence[
+        Tuple[float, Callable[[npt.NDArray[np.float64]], bool]]
+    ],
+    options: PropagationOptions = PropagationOptions(),
+) -> List[OptimizeResult]:
+    """Propagate trajectories while checking discrete apertures at their z planes."""
+    if len(t_start) != len(origin) or len(origin) != len(velocities):
+        raise ValueError("Start times, positions, and velocities must have equal lengths")
+
+    collision_events = collision_event_generator(events)
+    solutions = Parallel(n_jobs=options.n_cores, verbose=int(options.verbose))(
+        delayed(_solve_ode_through_planes)(
+            t, x, v, z_stop, mass, force_fun, force_cst,
+            list(collision_events), acceptance_planes
+        )
+        for t, x, v in zip(t_start, origin, velocities)
+    )
+    return list(solutions)

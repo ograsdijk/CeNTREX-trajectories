@@ -1,0 +1,321 @@
+{
+  "created_utc": "2026-09-25T20:32:08.783595+00:00",
+  "entry_geometry": {
+    "150": {
+      "initial_state_xyz_vxyz": [
+        0.018,
+        0.0,
+        0.0,
+        1.5,
+        0.0,
+        121.49033220991066
+      ],
+      "lens_entry_margin_m": 0.0011383346400594616,
+      "lens_entry_xy_m": [
+        0.02108666535994054,
+        0.0
+      ]
+    },
+    "56": {
+      "initial_state_xyz_vxyz": [
+        0.018,
+        0.0,
+        0.0,
+        1.5,
+        0.0,
+        122.19008452199589
+      ],
+      "lens_entry_margin_m": 0.0011560112071123535,
+      "lens_entry_xy_m": [
+        0.021068988792887648,
+        0.0
+      ]
+    }
+  },
+  "git_revision": "772c6f08a3353b94618eaee8f68c1de6f8a2738f",
+  "hardware": {
+    "logical_cpu_count": 16,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "torch": "2.11.0+cu128"
+  },
+  "lens": {
+    "axial_profile_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb args_double_richards",
+    "bore_radius_m": 0.022225,
+    "lens_z_bounds_m": [
+      0.25,
+      0.75
+    ],
+    "model": "COMSOL-fit polynomial + double-Richards axial profile",
+    "profile_parameters": {
+      "B": 199.16917527732758,
+      "Q": 0.17549989486349324,
+      "c1": -0.2772285477882198,
+      "c2": 0.2772285477882198,
+      "dy": 1.0,
+      "nu": 3.3589614392622846,
+      "y0": 0.0
+    },
+    "transverse_coefficients_source": "package lens_coeffs_default, identical to notebook potential_xy_coefficients",
+    "voltage_V": 30000.0
+  },
+  "particle_ids": [
+    56,
+    150
+  ],
+  "scipy": {
+    "default_tolerances": {
+      "atol": 1e-07,
+      "rtol": 1e-07
+    },
+    "method": "RK45",
+    "results": {
+      "default": {
+        "atol": 1e-07,
+        "particles": {
+          "150": {
+            "collision_detected": false,
+            "final_state_xyz_vxyz": [
+              0.003398889642848804,
+              1.0525979435545913e-05,
+              1.5,
+              -2.5441916639839848,
+              0.001227576395124043,
+              121.49033220991066
+            ],
+            "final_time_s": 0.012346661439762168,
+            "segments": [
+              {
+                "collision_event": false,
+                "elapsed_seconds": 0.00013749999925494194,
+                "event_counts": [
+                  1
+                ],
+                "final_z_m": 0.2499999999999999,
+                "nfev": 8,
+                "z_target_m": 0.25
+              },
+              {
+                "collision_event": false,
+                "elapsed_seconds": 0.0005812000017613173,
+                "event_counts": [
+                  0,
+                  1
+                ],
+                "final_z_m": 0.75,
+                "nfev": 74,
+                "z_target_m": 0.75
+              },
+              {
+                "collision_event": false,
+                "elapsed_seconds": 0.00011580006685107946,
+                "event_counts": [
+                  1
+                ],
+                "final_z_m": 1.5,
+                "nfev": 8,
+                "z_target_m": 1.5
+              }
+            ]
+          },
+          "56": {
+            "collision_detected": false,
+            "final_state_xyz_vxyz": [
+              0.0036471849029748385,
+              1.0420756410402713e-05,
+              1.4999999999999996,
+              -2.5234605991651216,
+              0.001223182094661813,
+              122.19008452199589
+            ],
+            "final_time_s": 0.012275955171550588,
+            "segments": [
+              {
+                "collision_event": false,
+                "elapsed_seconds": 0.0003480999730527401,
+                "event_counts": [
+                  1
+                ],
+                "final_z_m": 0.2499999999999997,
+                "nfev": 8,
+                "z_target_m": 0.25
+              },
+              {
+                "collision_event": false,
+                "elapsed_seconds": 0.49546180001925677,
+                "event_counts": [
+                  0,
+                  1
+                ],
+                "final_z_m": 0.75,
+                "nfev": 80,
+                "z_target_m": 0.75
+              },
+              {
+                "collision_event": false,
+                "elapsed_seconds": 0.000161500065587461,
+                "event_counts": [
+                  1
+                ],
+                "final_z_m": 1.4999999999999996,
+                "nfev": 8,
+                "z_target_m": 1.5
+              }
+            ]
+          }
+        },
+        "rtol": 1e-07
+      },
+      "tight": {
+        "atol": 1e-12,
+        "particles": {
+          "150": {
+            "collision_detected": true,
+            "final_state_xyz_vxyz": [
+              0.022224999997321977,
+              3.4501897133863755e-07,
+              0.41503869614984434,
+              0.19317821071898672,
+              0.0005126037786386598,
+              121.49033220991066
+            ],
+            "final_time_s": 0.003416228177174968,
+            "segments": [
+              {
+                "collision_event": false,
+                "elapsed_seconds": 0.0001957000931724906,
+                "event_counts": [
+                  1
+                ],
+                "final_z_m": 0.24999999999999994,
+                "nfev": 20,
+                "z_target_m": 0.25
+              },
+              {
+                "collision_event": true,
+                "elapsed_seconds": 0.0007253000512719154,
+                "event_counts": [
+                  1,
+                  0
+                ],
+                "final_z_m": 0.41503869614984434,
+                "nfev": 92,
+                "z_target_m": 0.75
+              }
+            ]
+          },
+          "56": {
+            "collision_detected": true,
+            "final_state_xyz_vxyz": [
+              0.02222499999579849,
+              4.3215399662942654e-07,
+              0.43577327510727604,
+              0.040320950273202025,
+              0.0005723546778958227,
+              122.19008452199589
+            ],
+            "final_time_s": 0.003566355460117804,
+            "segments": [
+              {
+                "collision_event": false,
+                "elapsed_seconds": 0.00018700002692639828,
+                "event_counts": [
+                  1
+                ],
+                "final_z_m": 0.2499999999999999,
+                "nfev": 20,
+                "z_target_m": 0.25
+              },
+              {
+                "collision_event": true,
+                "elapsed_seconds": 0.0008729000110179186,
+                "event_counts": [
+                  1,
+                  0
+                ],
+                "final_z_m": 0.43577327510727604,
+                "nfev": 110,
+                "z_target_m": 0.75
+              }
+            ]
+          }
+        },
+        "rtol": 1e-10
+      }
+    },
+    "tight_tolerances": {
+      "atol": 1e-12,
+      "rtol": 1e-10
+    },
+    "version": "1.17.1"
+  },
+  "seed": 20260925,
+  "source_distribution": "half particles at x=18mm with vx=1.5m/s outward; remainder common Gaussian source; z=0",
+  "tensor": {
+    "dtype": "float64",
+    "n_steps": {
+      "1024": {
+        "elapsed_seconds": 1.3335938999662176,
+        "ids": {
+          "150": {
+            "final_state_xyz_vxyz": [
+              0.0033988722948551653,
+              1.0525978937002233e-05,
+              1.5,
+              -2.5441937118077784,
+              0.0012275762211367554,
+              121.49033220991066
+            ],
+            "final_time_s": 0.012346661439762359,
+            "min_sampled_margin_m": -2.000517006956956e-05,
+            "survived": false
+          },
+          "56": {
+            "final_state_xyz_vxyz": [
+              0.00364716973619084,
+              1.0420755913485613e-05,
+              1.5,
+              -2.523462292443117,
+              0.00122318191691418,
+              122.19008452199589
+            ],
+            "final_time_s": 0.012275955171550827,
+            "min_sampled_margin_m": -8.64087858074708e-07,
+            "survived": false
+          }
+        }
+      },
+      "256": {
+        "elapsed_seconds": 0.28718980005942285,
+        "ids": {
+          "150": {
+            "final_state_xyz_vxyz": [
+              0.0033988723596114824,
+              1.0525978934976342e-05,
+              1.5,
+              -2.5441937029966946,
+              0.0012275762212165483,
+              121.49033220991066
+            ],
+            "final_time_s": 0.012346661439762152,
+            "min_sampled_margin_m": -1.991972711029924e-05,
+            "survived": false
+          },
+          "56": {
+            "final_state_xyz_vxyz": [
+              0.003647169799750758,
+              1.042075591135136e-05,
+              1.5,
+              -2.5234622837616363,
+              0.0012231819169697044,
+              122.19008452199589
+            ],
+            "final_time_s": 0.012275955171550586,
+            "min_sampled_margin_m": -8.505218284243776e-07,
+            "survived": false
+          }
+        }
+      }
+    }
+  }
+}

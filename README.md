@@ -15,16 +15,15 @@ pip install git+https://github.com/ograsdijk/CeNTREX-trajectories
 ## Sections
 The beamline is split into sections specified with `Section`, which can be used as follows:
 ```Python
-sections = [
-    fourK = Section(
-        name = "4K shield",
-        objects = [CircularAperture(x=0, y=0, z=5e-3)],
-        start = 0,
-        stop = 10e-2,
-        save_collisions = False,
-        propagation_type=PropagationType.ballistic,
-    )
-]
+fourK = Section(
+    name="4K shield",
+    objects=[CircularAperture(x=0, y=0, z=5e-3, r=5e-3)],
+    start=0,
+    stop=10e-2,
+    save_collisions=False,
+    propagation_type=PropagationType.ballistic,
+)
+sections = [fourK]
 ```
 This defines a section called `4K shield`, which runs from `z = 0 m -> 10e-2 m`. Collisions aren't
 saved, the `propagation_type` is ballistic and it contains a single circular aperture centered around
@@ -117,3 +116,135 @@ section_data, trajectories = propagate_trajectories(
 )
 
 ```
+
+## Differentiable propagation (0.5.0)
+
+The optional tensor backend propagates a dense batch of states in SI units. Each
+row is `[x, y, z, vx, vy, vz]`; the batch must start at one `z` plane and move
+forward (`vz > 0`). It returns a state and arrival time at the requested final
+plane, stable particle IDs, and hard and smooth aperture survival. Request
+intermediate planes with `z_save` or every integration step with `record_path=True`.
+The ordinary NumPy/SciPy API above remains available as a reference path.
+See [migration notes](MIGRATION.md) for the 0.4.x to 0.5.0 API differences.
+
+Install the optional backend with `pip install centrex-trajectories[differentiable]`.
+For CUDA on Windows, install a compatible PyTorch CUDA wheel using the official
+[PyTorch installation selector](https://pytorch.org/get-started/locally/) and
+check `torch.cuda.is_available()`. The base package does not require PyTorch.
+
+```python
+import torch
+from centrex_trajectories.differentiable import (
+    CircularAperture, HarmonicForce, Segment, propagate_z,
+)
+
+state = torch.tensor(
+    [[0.001, 0.0, 0.0, 0.0, 0.0, 180.0]], dtype=torch.float64
+)
+strength = torch.tensor(10.0, dtype=torch.float64, requires_grad=True)
+result = propagate_z(
+    state,
+    1.0,
+    forces=(Segment(0.2, 0.8, HarmonicForce((strength, strength, 0.0))),),
+    apertures=(CircularAperture(z=0.9, radius=0.01),),
+    z_save=(0.8,),
+)
+loss = result.final_state[:, 0].square().mean() * result.smooth_survival.mean()
+loss.backward()
+print(result.final_time, strength.grad)
+```
+
+For inverse modeling, construct source and component parameters as PyTorch
+tensors, compute an observable from the returned states/times/smooth survival,
+and backpropagate through that observable. Hard aperture pass/fail is provided
+for evaluation; its discontinuity does not provide useful gradients. The tensor
+backend uses fixed longitudinal steps, so check numerical convergence by
+increasing `n_steps`. Custom forces implement
+`acceleration(time, state) -> tensor[N, 3]` in m/s² and must use tensor
+operations to retain gradients. `Examples/inverse/fit_source_and_beamline.py`
+shows a complete synthetic fit. Experiment-specific detector models belong in
+the caller or an example.
+
+`StarkQuadrupole` implements the existing ideal TlF Stark lens with its packaged
+potential curve; `MagneticHexapole.from_legacy(...)` maps the current ideal
+hexapole model. `ElectricQuadrupole` is a simpler effective linear force.
+`PolynomialElectrostaticLens` implements the factorized polynomial field used
+by `ElectrostaticLensPolynomial`: a unit-voltage 2D potential polynomial times
+an optional axial profile. Its default `legacy_force="fast"` follows the force
+used in legacy trajectory propagation; `"full"` follows the legacy `force()`
+method, including that method's approximate axial gradient. A tensor-native
+`DoubleRichardsProfile` supports the axial fit used in the COMSOL lens example.
+`PolynomialElectrostaticLens.from_legacy(...)` copies transverse and Stark
+coefficients from an existing lens; pass a tensor-native axial profile when the
+legacy profile uses NumPy. This is the repository's **fitted COMSOL model**,
+not a reader for arbitrary 3D field grids.
+
+Finite-length `Bore` and `PlateElectrodes` collision geometry can be passed in
+`volumes=(...)`. The solver checks their clearance at integration nodes along
+the active z span, returns hard survival, and uses the minimum clearance for a
+smooth survival weight. Check collision results as `n_steps` increases; a
+trajectory can cross a wall between two nodes. The field and geometry remain
+separate components, so fitting lens voltage does not implicitly change bore
+size. The tensor `Bore(x, y, start, stop, radius)` takes two axial endpoints;
+the legacy `Bore` instead takes a start `z` and `length`. Large gradient graphs
+retain integration intermediates, so use smaller
+particle batches for inverse loops than for forward-only scans.
+
+### Laser scan observation example
+
+[`Examples/inverse/laser_scan_adapter.py`](Examples/inverse/laser_scan_adapter.py)
+turns crossing states and arrival times at a laser plane into one time trace per
+scan height. It accepts a shared `[N, 6]` crossing batch or scan-specific
+`[H, N, 6]` batches. Supply scan heights in metres, time-bin edges in seconds,
+full rectangular footprint widths in metres, and optional hard or smooth
+particle survival weights. The output contains `traces[H, B]` and their
+time-integrated counts `integrated[H]`.
+
+```python
+import torch
+from centrex_trajectories.differentiable import propagate_z
+from Examples.inverse.laser_scan_adapter import laser_height_traces
+
+source_y = torch.tensor(0.0003, dtype=torch.float64, requires_grad=True)
+state = torch.tensor([[0.0, 0.0, 0.0, 0.0, 0.0, 180.0]], dtype=torch.float64)
+state[:, 1] = state[:, 1] + source_y
+result = propagate_z(state, 1.0)
+scan = laser_height_traces(
+    result.final_state,
+    result.final_time,
+    torch.tensor([-0.002, 0.0, 0.002], dtype=torch.float64),
+    torch.linspace(0.0, 0.02, 101, dtype=torch.float64),
+    footprint_width_x=0.004,
+    footprint_width_y=0.001,
+    survival_weight=result.smooth_survival,
+    smooth=True,
+)
+measured_traces = torch.zeros_like(scan["traces"])  # replace with observations
+loss = (scan["traces"] - measured_traces).square().mean()
+loss.backward()
+print(source_y.grad)
+```
+
+The hard mode counts particles inside the footprint and assigns each arrival
+to one half-open time bin. The smooth mode uses soft footprint edges and smooth
+time-bin probabilities so gradients reach source, beamline, and observation
+parameters. The adapter models geometric counts only; detector response,
+background, normalization, and molecule-light interaction can be composed by
+the caller when needed. It is an example outside the simulator package so those
+choices do not become assumptions of the propagation API.
+
+### Ported propagation examples
+
+The [differentiable example index](Examples/differentiable/README.md) links
+runnable tensor ports of an ideal Stark lens, the fitted COMSOL polynomial lens,
+and the CeNTREX voltage scan. It also records their differences from the legacy
+notebooks and the workflows that still use the original API.
+
+## Benchmarks
+
+Run `python benchmarks/run_benchmarks.py --output benchmarks/results/run.json`
+from the repository root. The runner records seeded workload settings, numerical
+error, forward and backward timings, memory, hardware, dependency versions, and
+Git state. See [benchmark instructions](benchmarks/README.md) for comparisons
+and larger workloads. Report a speedup only when the stored runs use equivalent
+outputs, precision, and acceptable numerical error.

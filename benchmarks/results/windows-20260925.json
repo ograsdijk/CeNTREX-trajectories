@@ -1,0 +1,1980 @@
+{
+  "created_utc": "2026-09-25T20:24:38.388062+00:00",
+  "environment": {
+    "cuda_available": true,
+    "cuda_device_name": "NVIDIA GeForce RTX 5070 Ti",
+    "installed_distribution_version": "0.4.1",
+    "joblib": "1.5.3",
+    "joblib_backend": "LokyBackend",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "project_version": "0.5.0",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "scipy": "1.17.1",
+    "torch": "2.11.0+cu128"
+  },
+  "git": {
+    "dirty": true,
+    "dirty_paths": [
+      "Examples/surrogates/CeNTREX EQL surrogate.ipynb",
+      "README.md",
+      "centrex_trajectories/beamline_objects.py",
+      "centrex_trajectories/propagation.py",
+      "centrex_trajectories/propagation_ode.py",
+      "pyproject.toml",
+      "tests/test_propagation_ballistic.py",
+      "uv.lock",
+      "Examples/inverse/",
+      "Examples/surrogates/data_te_full.npz",
+      "Examples/surrogates/data_tr_full.npz",
+      "Examples/surrogates/data_va_full.npz",
+      "MIGRATION.md",
+      "benchmarks/",
+      "centrex_trajectories/differentiable.py",
+      "centrex_trajectories/volume_geometry.py",
+      "tests/test_differentiable.py",
+      "tests/test_reference_propagation.py",
+      "tests/test_volume_geometry.py"
+    ],
+    "revision": "772c6f08a3353b94618eaee8f68c1de6f8a2738f"
+  },
+  "large_runs": [
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_flight_time_s": 0.0,
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0
+      },
+      "backend": "centrex_trajectories.differentiable.propagate_z",
+      "device": "cpu",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.02690889989025891,
+        "median_seconds": 0.02506740007083863,
+        "min_seconds": 0.02464909991249442,
+        "raw_seconds": [
+          0.02464909991249442,
+          0.02506740007083863,
+          0.02690889989025891
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_steps": 128,
+      "numpy_existing_rk4_comparison": null,
+      "particles": 1000000,
+      "peak_memory_bytes": null,
+      "requested_sample_planes": "start and final plane only",
+      "retained_input_bytes": 48000000,
+      "retained_output_bytes": 185000016,
+      "setup_seconds": 5.849997978657484e-05,
+      "workload": "drift endpoint forward"
+    },
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_flight_time_s": 0.0,
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0
+      },
+      "backend": "centrex_trajectories.differentiable.propagate_z",
+      "device": "cuda",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.0025568000273779035,
+        "median_seconds": 0.0025390000082552433,
+        "min_seconds": 0.002526399912312627,
+        "raw_seconds": [
+          0.0025390000082552433,
+          0.002526399912312627,
+          0.0025568000273779035
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_steps": 128,
+      "numpy_existing_rk4_comparison": null,
+      "particles": 1000000,
+      "peak_memory_bytes": 250460672,
+      "requested_sample_planes": "start and final plane only",
+      "retained_input_bytes": 48000000,
+      "retained_output_bytes": 185000016,
+      "setup_seconds": 0.0034386999905109406,
+      "workload": "drift endpoint forward"
+    },
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_flight_time_s": 3.2959746043559335e-17,
+        "max_abs_position_m": 1.1763593571467723e-16,
+        "max_abs_velocity_m_per_s": 8.621575675604731e-15
+      },
+      "backend": "centrex_trajectories.differentiable.propagate_z",
+      "device": "cpu",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.8986671000020579,
+        "median_seconds": 0.8892240000423044,
+        "min_seconds": 0.8790439999429509,
+        "raw_seconds": [
+          0.8986671000020579,
+          0.8790439999429509,
+          0.8892240000423044
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_steps": 128,
+      "numpy_existing_rk4_comparison": {
+        "accuracy_vs_torch": {
+          "max_abs_flight_time_s": 1.734723475976807e-18,
+          "max_abs_position_m": 2.220446049250313e-16,
+          "max_abs_velocity_m_per_s": 1.3877787807814457e-17
+        },
+        "backend": "centrex_trajectories.propagation_ode_vectorized.rk4_batch_fixed_steps",
+        "device": "cpu",
+        "dtype": "float64",
+        "forward": {
+          "max_seconds": 1.589051799965091,
+          "median_seconds": 1.5393615000648424,
+          "min_seconds": 1.527457999996841,
+          "raw_seconds": [
+            1.589051799965091,
+            1.5393615000648424,
+            1.527457999996841
+          ],
+          "repeats": 3,
+          "warmup": 2
+        },
+        "n_steps": 128,
+        "peak_memory_bytes": null,
+        "retained_input_bytes": 4800000,
+        "retained_output_bytes": 5600000
+      },
+      "particles": 100000,
+      "peak_memory_bytes": null,
+      "requested_sample_planes": "start and final plane only",
+      "retained_input_bytes": 4800000,
+      "retained_output_bytes": 18500016,
+      "setup_seconds": 4.139996599406004e-05,
+      "workload": "harmonic endpoint forward"
+    },
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_flight_time_s": 3.2959746043559335e-17,
+        "max_abs_position_m": 1.1763593571467723e-16,
+        "max_abs_velocity_m_per_s": 8.621575675604731e-15
+      },
+      "backend": "centrex_trajectories.differentiable.propagate_z",
+      "device": "cuda",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.3147266999585554,
+        "median_seconds": 0.2712555999169126,
+        "min_seconds": 0.22074409993365407,
+        "raw_seconds": [
+          0.22074409993365407,
+          0.2712555999169126,
+          0.3147266999585554
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_steps": 128,
+      "numpy_existing_rk4_comparison": {
+        "accuracy_vs_torch": {
+          "max_abs_flight_time_s": 1.734723475976807e-18,
+          "max_abs_position_m": 2.220446049250313e-16,
+          "max_abs_velocity_m_per_s": 1.3877787807814457e-17
+        },
+        "backend": "centrex_trajectories.propagation_ode_vectorized.rk4_batch_fixed_steps",
+        "device": "cpu",
+        "dtype": "float64",
+        "forward": {
+          "max_seconds": 1.5971828999463469,
+          "median_seconds": 1.5836896999971941,
+          "min_seconds": 1.575030800071545,
+          "raw_seconds": [
+            1.575030800071545,
+            1.5971828999463469,
+            1.5836896999971941
+          ],
+          "repeats": 3,
+          "warmup": 2
+        },
+        "n_steps": 128,
+        "peak_memory_bytes": null,
+        "retained_input_bytes": 4800000,
+        "retained_output_bytes": 5600000
+      },
+      "particles": 100000,
+      "peak_memory_bytes": 73076224,
+      "requested_sample_planes": "start and final plane only",
+      "retained_input_bytes": 4800000,
+      "retained_output_bytes": 18500016,
+      "setup_seconds": 0.0004319000290706754,
+      "workload": "harmonic endpoint forward"
+    }
+  ],
+  "lens_runs": [
+    {
+      "backend": "legacy scipy.solve_ivp per-particle ODE",
+      "device": "cpu",
+      "failed_trajectories": 0,
+      "forward": {
+        "max_seconds": 0.06543989991769195,
+        "median_seconds": 0.06468579999636859,
+        "min_seconds": 0.06465240009129047,
+        "raw_seconds": [
+          0.06468579999636859,
+          0.06465240009129047,
+          0.06543989991769195
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_cores": 8,
+      "particles": 100,
+      "peak_memory_bytes": null,
+      "retained_input_bytes": 4800,
+      "retained_output_bytes": 4800,
+      "setup_seconds": 7.90000194683671e-05,
+      "solver": "RK45, rtol=1e-7, atol=1e-7, joblib n_cores=8"
+    },
+    {
+      "accuracy_vs_legacy_scipy": {
+        "max_abs_final_time_s": 2.6020852139652106e-17,
+        "max_abs_position_m": 8.379256899882642e-10,
+        "max_abs_velocity_m_per_s": 9.219042507169206e-08,
+        "rms_position_m": 1.9615806288314044e-10,
+        "rms_velocity_m_per_s": 1.8001674932224603e-08
+      },
+      "backend": "centrex_trajectories.differentiable.StarkQuadrupole",
+      "component": {
+        "active_z_m": [
+          0.25,
+          0.75
+        ],
+        "bore_radius_m": 0.022225,
+        "detector_z_m": 1.5,
+        "type": "TlF StarkQuadrupole",
+        "voltage_V": 30000.0
+      },
+      "device": "cpu",
+      "dtype": "float64",
+      "failed_trajectories": 0,
+      "forward": {
+        "max_seconds": 0.06050580006558448,
+        "median_seconds": 0.05651869997382164,
+        "min_seconds": 0.055886499932967126,
+        "raw_seconds": [
+          0.055886499932967126,
+          0.06050580006558448,
+          0.05651869997382164
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_steps_nominal_full_range": 256,
+      "particles": 100,
+      "peak_memory_bytes": null,
+      "retained_input_bytes": 4800,
+      "retained_output_bytes": 18516,
+      "setup_seconds": 0.00038460001815110445,
+      "voltage_scan": {
+        "max_seconds": 0.2854629000648856,
+        "median_seconds": 0.2831004000036046,
+        "min_seconds": 0.28164529998321086,
+        "raw_seconds": [
+          0.28164529998321086,
+          0.2831004000036046,
+          0.2854629000648856
+        ],
+        "repeats": 3,
+        "retained_input_bytes": 4800,
+        "retained_output_bytes": 92580,
+        "voltages_V": [
+          15000.0,
+          22500.0,
+          30000.0,
+          37500.0,
+          45000.0
+        ],
+        "warmup": 2
+      }
+    },
+    {
+      "accuracy_vs_legacy_scipy": {
+        "max_abs_final_time_s": 2.6020852139652106e-17,
+        "max_abs_position_m": 8.379256899882642e-10,
+        "max_abs_velocity_m_per_s": 9.219042507169206e-08,
+        "rms_position_m": 1.9615806288314044e-10,
+        "rms_velocity_m_per_s": 1.8001674932224603e-08
+      },
+      "backend": "centrex_trajectories.differentiable.StarkQuadrupole",
+      "component": {
+        "active_z_m": [
+          0.25,
+          0.75
+        ],
+        "bore_radius_m": 0.022225,
+        "detector_z_m": 1.5,
+        "type": "TlF StarkQuadrupole",
+        "voltage_V": 30000.0
+      },
+      "device": "cuda",
+      "dtype": "float64",
+      "failed_trajectories": 0,
+      "forward": {
+        "max_seconds": 0.3251606000121683,
+        "median_seconds": 0.31916249997448176,
+        "min_seconds": 0.30334130011033267,
+        "raw_seconds": [
+          0.31916249997448176,
+          0.30334130011033267,
+          0.3251606000121683
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_steps_nominal_full_range": 256,
+      "particles": 100,
+      "peak_memory_bytes": 74240,
+      "retained_input_bytes": 4800,
+      "retained_output_bytes": 18516,
+      "setup_seconds": 0.00042290007695555687,
+      "voltage_scan": {
+        "max_seconds": 1.6816134999971837,
+        "median_seconds": 1.6069890999933705,
+        "min_seconds": 1.573293299996294,
+        "raw_seconds": [
+          1.6816134999971837,
+          1.573293299996294,
+          1.6069890999933705
+        ],
+        "repeats": 3,
+        "retained_input_bytes": 4800,
+        "retained_output_bytes": 92580,
+        "voltages_V": [
+          15000.0,
+          22500.0,
+          30000.0,
+          37500.0,
+          45000.0
+        ],
+        "warmup": 2
+      }
+    },
+    {
+      "backend": "legacy scipy.solve_ivp per-particle ODE",
+      "device": "cpu",
+      "failed_trajectories": 0,
+      "forward": {
+        "max_seconds": 0.35993309994228184,
+        "median_seconds": 0.2928503999719396,
+        "min_seconds": 0.2892034000251442,
+        "raw_seconds": [
+          0.2928503999719396,
+          0.35993309994228184,
+          0.2892034000251442
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_cores": 8,
+      "particles": 1000,
+      "peak_memory_bytes": null,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 48000,
+      "setup_seconds": 7.159996312111616e-05,
+      "solver": "RK45, rtol=1e-7, atol=1e-7, joblib n_cores=8"
+    },
+    {
+      "accuracy_vs_legacy_scipy": {
+        "max_abs_final_time_s": 3.122502256758253e-17,
+        "max_abs_position_m": 1.385176545080219e-09,
+        "max_abs_velocity_m_per_s": 1.533216698601514e-07,
+        "rms_position_m": 1.7811789360804702e-10,
+        "rms_velocity_m_per_s": 1.8120555887969283e-08
+      },
+      "backend": "centrex_trajectories.differentiable.StarkQuadrupole",
+      "component": {
+        "active_z_m": [
+          0.25,
+          0.75
+        ],
+        "bore_radius_m": 0.022225,
+        "detector_z_m": 1.5,
+        "type": "TlF StarkQuadrupole",
+        "voltage_V": 30000.0
+      },
+      "device": "cpu",
+      "dtype": "float64",
+      "failed_trajectories": 0,
+      "forward": {
+        "max_seconds": 0.09889769996516407,
+        "median_seconds": 0.08709320006892085,
+        "min_seconds": 0.08089250000193715,
+        "raw_seconds": [
+          0.08089250000193715,
+          0.08709320006892085,
+          0.09889769996516407
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_steps_nominal_full_range": 256,
+      "particles": 1000,
+      "peak_memory_bytes": null,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 185016,
+      "setup_seconds": 0.000354000017978251,
+      "voltage_scan": {
+        "max_seconds": 0.440980099956505,
+        "median_seconds": 0.43444730003830045,
+        "min_seconds": 0.4253392999526113,
+        "raw_seconds": [
+          0.440980099956505,
+          0.43444730003830045,
+          0.4253392999526113
+        ],
+        "repeats": 3,
+        "retained_input_bytes": 48000,
+        "retained_output_bytes": 925080,
+        "voltages_V": [
+          15000.0,
+          22500.0,
+          30000.0,
+          37500.0,
+          45000.0
+        ],
+        "warmup": 2
+      }
+    },
+    {
+      "accuracy_vs_legacy_scipy": {
+        "max_abs_final_time_s": 3.122502256758253e-17,
+        "max_abs_position_m": 1.385176545080219e-09,
+        "max_abs_velocity_m_per_s": 1.533216698601514e-07,
+        "rms_position_m": 1.7811789360804702e-10,
+        "rms_velocity_m_per_s": 1.8120555887969283e-08
+      },
+      "backend": "centrex_trajectories.differentiable.StarkQuadrupole",
+      "component": {
+        "active_z_m": [
+          0.25,
+          0.75
+        ],
+        "bore_radius_m": 0.022225,
+        "detector_z_m": 1.5,
+        "type": "TlF StarkQuadrupole",
+        "voltage_V": 30000.0
+      },
+      "device": "cuda",
+      "dtype": "float64",
+      "failed_trajectories": 0,
+      "forward": {
+        "max_seconds": 0.4072999000782147,
+        "median_seconds": 0.3784956999588758,
+        "min_seconds": 0.3255466000409797,
+        "raw_seconds": [
+          0.3255466000409797,
+          0.3784956999588758,
+          0.4072999000782147
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "n_steps_nominal_full_range": 256,
+      "particles": 1000,
+      "peak_memory_bytes": 655360,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 185016,
+      "setup_seconds": 0.00047719990834593773,
+      "voltage_scan": {
+        "max_seconds": 1.6790716999676079,
+        "median_seconds": 1.6720523000694811,
+        "min_seconds": 1.6300302000017837,
+        "raw_seconds": [
+          1.6300302000017837,
+          1.6720523000694811,
+          1.6790716999676079
+        ],
+        "repeats": 3,
+        "retained_input_bytes": 48000,
+        "retained_output_bytes": 925080,
+        "voltages_V": [
+          15000.0,
+          22500.0,
+          30000.0,
+          37500.0,
+          45000.0
+        ],
+        "warmup": 2
+      }
+    }
+  ],
+  "polynomial_collision_runs": [
+    {
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "legacy scipy.solve_ivp per-particle polynomial lens ODE",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "device": "cpu",
+      "forward": {
+        "max_seconds": 0.45306720002554357,
+        "median_seconds": 0.43971210008021444,
+        "min_seconds": 0.43461240001488477,
+        "raw_seconds": [
+          0.43461240001488477,
+          0.43971210008021444,
+          0.45306720002554357
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "half source particles at x=18 mm with vx=1.5 m/s outward; remainder common source distribution (n_near_wall=500)",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 1000,
+      "peak_memory_bytes": null,
+      "rejected_by_bore": 114,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 49616,
+      "solver": "RK45, rtol=1e-7, atol=1e-7, joblib n_cores=8, LokyBackend",
+      "survivors": 886,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "accuracy_vs_legacy_scipy_on_common_survivors": {
+        "common_survivors": 884,
+        "max_abs_final_time_s": 2.6020852139652106e-17,
+        "max_abs_position_component_m": 5.294614674282699e-08,
+        "max_abs_position_m": 5.294614674282699e-08,
+        "max_abs_velocity_m_per_s": 1.2478980012775587e-05,
+        "rms_position_component_m": 1.0456469056201399e-08,
+        "scipy_only_survivor_ids": [
+          56,
+          150
+        ],
+        "survival_count_difference": -2,
+        "tensor_only_survivor_ids": [],
+        "worst_position_particle_id": 904
+      },
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "centrex_trajectories.differentiable.PolynomialElectrostaticLens",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "collision_disagreement_diagnostics": [
+        {
+          "bore_entry_margin_m": 0.0011560112071123535,
+          "particle_id": 56,
+          "scipy_survived": true,
+          "tensor_min_sampled_bore_margin_m": -8.505218284243776e-07,
+          "tensor_survived": false
+        },
+        {
+          "bore_entry_margin_m": 0.0011383346400594616,
+          "particle_id": 150,
+          "scipy_survived": true,
+          "tensor_min_sampled_bore_margin_m": -1.991972711029924e-05,
+          "tensor_survived": false
+        }
+      ],
+      "device": "cpu",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.3189019999699667,
+        "median_seconds": 0.31707260000985116,
+        "min_seconds": 0.3160177000099793,
+        "raw_seconds": [
+          0.3160177000099793,
+          0.31707260000985116,
+          0.3189019999699667
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "half source particles at x=18 mm with vx=1.5 m/s outward; remainder common source distribution (n_near_wall=500)",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 1000,
+      "peak_memory_bytes": null,
+      "rejected_by_bore": 116,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 185016,
+      "solver": "fixed-step RK4, 256 steps; segmented at lens bounds; finite Bore volume",
+      "survivors": 884,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "accuracy_vs_legacy_scipy_on_common_survivors": {
+        "common_survivors": 884,
+        "max_abs_final_time_s": 2.6020852139652106e-17,
+        "max_abs_position_component_m": 5.294614674293541e-08,
+        "max_abs_position_m": 5.294614674293541e-08,
+        "max_abs_velocity_m_per_s": 1.2478980012803342e-05,
+        "rms_position_component_m": 1.0456469056259775e-08,
+        "scipy_only_survivor_ids": [
+          56,
+          150
+        ],
+        "survival_count_difference": -2,
+        "tensor_only_survivor_ids": [],
+        "worst_position_particle_id": 904
+      },
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "centrex_trajectories.differentiable.PolynomialElectrostaticLens",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "collision_disagreement_diagnostics": [
+        {
+          "bore_entry_margin_m": 0.0011560112071123535,
+          "particle_id": 56,
+          "scipy_survived": true,
+          "tensor_min_sampled_bore_margin_m": -8.505218284243776e-07,
+          "tensor_survived": false
+        },
+        {
+          "bore_entry_margin_m": 0.0011383346400594616,
+          "particle_id": 150,
+          "scipy_survived": true,
+          "tensor_min_sampled_bore_margin_m": -1.991972711029924e-05,
+          "tensor_survived": false
+        }
+      ],
+      "device": "cuda",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.7027558000991121,
+        "median_seconds": 0.6989966999972239,
+        "min_seconds": 0.6871965000173077,
+        "raw_seconds": [
+          0.7027558000991121,
+          0.6871965000173077,
+          0.6989966999972239
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "half source particles at x=18 mm with vx=1.5 m/s outward; remainder common source distribution (n_near_wall=500)",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 1000,
+      "peak_memory_bytes": 37853696,
+      "rejected_by_bore": 116,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 185016,
+      "solver": "fixed-step RK4, 256 steps; segmented at lens bounds; finite Bore volume",
+      "survivors": 884,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    }
+  ],
+  "polynomial_lens_runs": [
+    {
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "legacy scipy.solve_ivp per-particle polynomial lens ODE",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "device": "cpu",
+      "forward": {
+        "max_seconds": 0.10970159992575645,
+        "median_seconds": 0.10930290003307164,
+        "min_seconds": 0.10759120003785938,
+        "raw_seconds": [
+          0.10759120003785938,
+          0.10930290003307164,
+          0.10970159992575645
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 100,
+      "peak_memory_bytes": null,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 4800,
+      "retained_output_bytes": 5600,
+      "solver": "RK45, rtol=1e-7, atol=1e-7, joblib n_cores=8, LokyBackend",
+      "survivors": 100,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "accuracy_vs_legacy_scipy_on_common_survivors": {
+        "common_survivors": 100,
+        "max_abs_final_time_s": 2.42861286636753e-17,
+        "max_abs_position_component_m": 1.8332847143360045e-08,
+        "max_abs_position_m": 1.8332847143360045e-08,
+        "max_abs_velocity_m_per_s": 2.969939157271284e-06,
+        "rms_position_component_m": 5.3745419311560635e-09,
+        "scipy_only_survivor_ids": [],
+        "survival_count_difference": 0,
+        "tensor_only_survivor_ids": [],
+        "worst_position_particle_id": 41
+      },
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "centrex_trajectories.differentiable.PolynomialElectrostaticLens",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "collision_disagreement_diagnostics": null,
+      "device": "cpu",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.2032713999506086,
+        "median_seconds": 0.20321150007657707,
+        "min_seconds": 0.20256749994587153,
+        "raw_seconds": [
+          0.20321150007657707,
+          0.20256749994587153,
+          0.2032713999506086
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 100,
+      "peak_memory_bytes": null,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 4800,
+      "retained_output_bytes": 18516,
+      "solver": "fixed-step RK4, 256 steps; segmented at lens bounds; finite Bore volume",
+      "survivors": 100,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "accuracy_vs_legacy_scipy_on_common_survivors": {
+        "common_survivors": 100,
+        "max_abs_final_time_s": 2.42861286636753e-17,
+        "max_abs_position_component_m": 1.8332847142709524e-08,
+        "max_abs_position_m": 1.8332847142709524e-08,
+        "max_abs_velocity_m_per_s": 2.969939157160262e-06,
+        "rms_position_component_m": 5.3745419311258855e-09,
+        "scipy_only_survivor_ids": [],
+        "survival_count_difference": 0,
+        "tensor_only_survivor_ids": [],
+        "worst_position_particle_id": 41
+      },
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "centrex_trajectories.differentiable.PolynomialElectrostaticLens",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "collision_disagreement_diagnostics": null,
+      "device": "cuda",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.7337025000015274,
+        "median_seconds": 0.7090106999967247,
+        "min_seconds": 0.7073415999766439,
+        "raw_seconds": [
+          0.7073415999766439,
+          0.7090106999967247,
+          0.7337025000015274
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 100,
+      "peak_memory_bytes": 8724480,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 4800,
+      "retained_output_bytes": 18516,
+      "solver": "fixed-step RK4, 256 steps; segmented at lens bounds; finite Bore volume",
+      "survivors": 100,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "legacy scipy.solve_ivp per-particle polynomial lens ODE",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "device": "cpu",
+      "forward": {
+        "max_seconds": 0.4365838000085205,
+        "median_seconds": 0.4234259999357164,
+        "min_seconds": 0.41968110005836934,
+        "raw_seconds": [
+          0.41968110005836934,
+          0.4365838000085205,
+          0.4234259999357164
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 1000,
+      "peak_memory_bytes": null,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 56000,
+      "solver": "RK45, rtol=1e-7, atol=1e-7, joblib n_cores=8, LokyBackend",
+      "survivors": 1000,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "accuracy_vs_legacy_scipy_on_common_survivors": {
+        "common_survivors": 1000,
+        "max_abs_final_time_s": 3.122502256758253e-17,
+        "max_abs_position_component_m": 5.294614674282699e-08,
+        "max_abs_position_m": 5.294614674282699e-08,
+        "max_abs_velocity_m_per_s": 1.2478980012775587e-05,
+        "rms_position_component_m": 5.598125154719872e-09,
+        "scipy_only_survivor_ids": [],
+        "survival_count_difference": 0,
+        "tensor_only_survivor_ids": [],
+        "worst_position_particle_id": 904
+      },
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "centrex_trajectories.differentiable.PolynomialElectrostaticLens",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "collision_disagreement_diagnostics": null,
+      "device": "cpu",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.31768340000417084,
+        "median_seconds": 0.31621169997379184,
+        "min_seconds": 0.30833370005711913,
+        "raw_seconds": [
+          0.31768340000417084,
+          0.31621169997379184,
+          0.30833370005711913
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 1000,
+      "peak_memory_bytes": null,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 185016,
+      "solver": "fixed-step RK4, 256 steps; segmented at lens bounds; finite Bore volume",
+      "survivors": 1000,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "accuracy_vs_legacy_scipy_on_common_survivors": {
+        "common_survivors": 1000,
+        "max_abs_final_time_s": 3.122502256758253e-17,
+        "max_abs_position_component_m": 5.294614674293541e-08,
+        "max_abs_position_m": 5.294614674293541e-08,
+        "max_abs_velocity_m_per_s": 1.2478980012803342e-05,
+        "rms_position_component_m": 5.598125154724312e-09,
+        "scipy_only_survivor_ids": [],
+        "survival_count_difference": 0,
+        "tensor_only_survivor_ids": [],
+        "worst_position_particle_id": 904
+      },
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "centrex_trajectories.differentiable.PolynomialElectrostaticLens",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "collision_disagreement_diagnostics": null,
+      "device": "cuda",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.6926192999817431,
+        "median_seconds": 0.6830787999788299,
+        "min_seconds": 0.6816696000751108,
+        "raw_seconds": [
+          0.6926192999817431,
+          0.6816696000751108,
+          0.6830787999788299
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 1000,
+      "peak_memory_bytes": 10431488,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 185016,
+      "solver": "fixed-step RK4, 256 steps; segmented at lens bounds; finite Bore volume",
+      "survivors": 1000,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "legacy scipy.solve_ivp per-particle polynomial lens ODE",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "device": "cpu",
+      "forward": {
+        "max_seconds": 2.330599099979736,
+        "median_seconds": 2.230399199994281,
+        "min_seconds": 2.214243600028567,
+        "raw_seconds": [
+          2.214243600028567,
+          2.330599099979736,
+          2.230399199994281
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 10000,
+      "peak_memory_bytes": null,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 480000,
+      "retained_output_bytes": 560000,
+      "solver": "RK45, rtol=1e-7, atol=1e-7, joblib n_cores=8, LokyBackend",
+      "survivors": 10000,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "accuracy_vs_legacy_scipy_on_common_survivors": {
+        "common_survivors": 10000,
+        "max_abs_final_time_s": 3.9898639947466563e-17,
+        "max_abs_position_component_m": 2.9849500011295584e-06,
+        "max_abs_position_m": 2.9849500011295584e-06,
+        "max_abs_velocity_m_per_s": 0.0006362177602132757,
+        "rms_position_component_m": 2.9047546230347835e-08,
+        "scipy_only_survivor_ids": [],
+        "survival_count_difference": 0,
+        "tensor_only_survivor_ids": [],
+        "worst_position_particle_id": 3826
+      },
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "centrex_trajectories.differentiable.PolynomialElectrostaticLens",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "collision_disagreement_diagnostics": null,
+      "device": "cpu",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 1.2032731000799686,
+        "median_seconds": 1.1795387999154627,
+        "min_seconds": 1.1675551000516862,
+        "raw_seconds": [
+          1.1795387999154627,
+          1.2032731000799686,
+          1.1675551000516862
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 10000,
+      "peak_memory_bytes": null,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 480000,
+      "retained_output_bytes": 1850016,
+      "solver": "fixed-step RK4, 256 steps; segmented at lens bounds; finite Bore volume",
+      "step_convergence_vs_legacy_scipy": [
+        {
+          "common_survivors": 10000,
+          "forward": {
+            "max_seconds": 2.3259752999292687,
+            "median_seconds": 2.280033800052479,
+            "min_seconds": 2.277462000027299,
+            "raw_seconds": [
+              2.280033800052479,
+              2.3259752999292687,
+              2.277462000027299
+            ],
+            "repeats": 3,
+            "warmup": 2
+          },
+          "max_abs_final_time_s": 6.418476861114186e-17,
+          "max_abs_position_component_m": 2.9849379573087566e-06,
+          "max_abs_velocity_m_per_s": 0.0006362160119277593,
+          "n_steps": 512,
+          "rms_position_component_m": 2.9048302673971953e-08,
+          "survival_count_difference": 0,
+          "survivors": 10000,
+          "worst_position_particle_id": 3826
+        },
+        {
+          "common_survivors": 10000,
+          "forward": {
+            "max_seconds": 4.7522383000468835,
+            "median_seconds": 4.741360099986196,
+            "min_seconds": 4.672647699946538,
+            "raw_seconds": [
+              4.672647699946538,
+              4.741360099986196,
+              4.7522383000468835
+            ],
+            "repeats": 3,
+            "warmup": 2
+          },
+          "max_abs_final_time_s": 1.0928757898653885e-16,
+          "max_abs_position_component_m": 2.984937162755965e-06,
+          "max_abs_velocity_m_per_s": 0.0006362158966090048,
+          "n_steps": 1024,
+          "rms_position_component_m": 2.904835253704612e-08,
+          "survival_count_difference": 0,
+          "survivors": 10000,
+          "worst_position_particle_id": 3826
+        }
+      ],
+      "survivors": 10000,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    },
+    {
+      "accuracy_vs_legacy_scipy_on_common_survivors": {
+        "common_survivors": 10000,
+        "max_abs_final_time_s": 3.9898639947466563e-17,
+        "max_abs_position_component_m": 2.9849500011295584e-06,
+        "max_abs_position_m": 2.9849500011295584e-06,
+        "max_abs_velocity_m_per_s": 0.0006362177602132757,
+        "rms_position_component_m": 2.9047546230347067e-08,
+        "scipy_only_survivor_ids": [],
+        "survival_count_difference": 0,
+        "tensor_only_survivor_ids": [],
+        "worst_position_particle_id": 3826
+      },
+      "axial_profile_coordinate_origin_m": 0.5,
+      "axial_profile_parameters": {
+        "B": 199.16917527732758,
+        "Q": 0.17549989486349324,
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "dy": 1.0,
+        "nu": 3.3589614392622846,
+        "y0": 0.0
+      },
+      "axial_profile_source": "same notebook args_double_richards",
+      "backend": "centrex_trajectories.differentiable.PolynomialElectrostaticLens",
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "collision_model": "finite cylindrical side wall; no end caps",
+        "radius_m": 0.022225
+      },
+      "collision_disagreement_diagnostics": null,
+      "device": "cuda",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.7592373000225052,
+        "median_seconds": 0.7497834999812767,
+        "min_seconds": 0.7454828000627458,
+        "raw_seconds": [
+          0.7497834999812767,
+          0.7592373000225052,
+          0.7454828000627458
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "input_distribution": "common source distribution: x/y normal sigma=1 mm; vx/vy normal sigma=0.01 m/s",
+      "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+      "lens_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
+      "particles": 10000,
+      "peak_memory_bytes": 31212032,
+      "rejected_by_bore": 0,
+      "retained_input_bytes": 480000,
+      "retained_output_bytes": 1850016,
+      "solver": "fixed-step RK4, 256 steps; segmented at lens bounds; finite Bore volume",
+      "step_convergence_vs_legacy_scipy": [
+        {
+          "common_survivors": 10000,
+          "forward": {
+            "max_seconds": 1.4959994000382721,
+            "median_seconds": 1.4740542999934405,
+            "min_seconds": 1.47139540000353,
+            "raw_seconds": [
+              1.4740542999934405,
+              1.47139540000353,
+              1.4959994000382721
+            ],
+            "repeats": 3,
+            "warmup": 2
+          },
+          "max_abs_final_time_s": 6.418476861114186e-17,
+          "max_abs_position_component_m": 2.9849379573091903e-06,
+          "max_abs_velocity_m_per_s": 0.0006362160119278149,
+          "n_steps": 512,
+          "rms_position_component_m": 2.9048302673974944e-08,
+          "survival_count_difference": 0,
+          "survivors": 10000,
+          "worst_position_particle_id": 3826
+        },
+        {
+          "common_survivors": 10000,
+          "forward": {
+            "max_seconds": 3.0639507999876514,
+            "median_seconds": 3.0415881000226364,
+            "min_seconds": 2.9918598000658676,
+            "raw_seconds": [
+              3.0639507999876514,
+              2.9918598000658676,
+              3.0415881000226364
+            ],
+            "repeats": 3,
+            "warmup": 2
+          },
+          "max_abs_final_time_s": 1.0928757898653885e-16,
+          "max_abs_position_component_m": 2.984937162755748e-06,
+          "max_abs_velocity_m_per_s": 0.0006362158966089493,
+          "n_steps": 1024,
+          "rms_position_component_m": 2.904835253704598e-08,
+          "survival_count_difference": 0,
+          "survivors": 10000,
+          "worst_position_particle_id": 3826
+        }
+      ],
+      "survivors": 10000,
+      "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+      "voltage_V": 30000.0
+    }
+  ],
+  "runs": [
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0
+      },
+      "backend": "numpy_analytic_drift",
+      "device": "cpu",
+      "forward": {
+        "max_seconds": 2.4400069378316402e-05,
+        "median_seconds": 2.319994382560253e-05,
+        "min_seconds": 2.2900057956576347e-05,
+        "raw_seconds": [
+          2.4400069378316402e-05,
+          2.319994382560253e-05,
+          2.2900057956576347e-05
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "harmonic_force": {
+        "accuracy_vs_analytic": {
+          "max_abs_flight_time_s": 3.2959746043559335e-17,
+          "max_abs_position_m": 2.220446049250313e-16,
+          "max_abs_velocity_m_per_s": 4.461708780212348e-15
+        },
+        "backend": "centrex_trajectories.propagation_ode_vectorized.rk4_batch_fixed_steps",
+        "component": {
+          "omega2_s-2": [
+            900.0,
+            0.0,
+            0.0
+          ],
+          "type": "HarmonicForce"
+        },
+        "device": "cpu",
+        "forward": {
+          "max_seconds": 0.011044999933801591,
+          "median_seconds": 0.010640099993906915,
+          "min_seconds": 0.010607099975459278,
+          "raw_seconds": [
+            0.010640099993906915,
+            0.011044999933801591,
+            0.010607099975459278
+          ],
+          "repeats": 3,
+          "warmup": 2
+        },
+        "n_steps": 128,
+        "particles": 1000,
+        "peak_memory_bytes": null,
+        "retained_input_bytes": 48000,
+        "retained_output_bytes": 56000
+      },
+      "multiple_crossing_planes": {
+        "max_seconds": 0.00017870008014142513,
+        "median_seconds": 0.00017829996068030596,
+        "min_seconds": 0.00017829996068030596,
+        "plane_count": 8,
+        "planes_m": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "raw_seconds": [
+          0.00017870008014142513,
+          0.00017829996068030596,
+          0.00017829996068030596
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "particles": 1000,
+      "peak_memory_bytes": null,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 48000
+    },
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_flight_time_s": 0.0,
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0
+      },
+      "backend": "centrex_trajectories.differentiable.propagate_z",
+      "device": "cpu",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.00027870002668350935,
+        "median_seconds": 0.00019519997294992208,
+        "min_seconds": 0.0001846000086516142,
+        "raw_seconds": [
+          0.00019519997294992208,
+          0.0001846000086516142,
+          0.00027870002668350935
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "forward_backward": {
+        "max_seconds": 0.00043949997052550316,
+        "median_seconds": 0.0004284000024199486,
+        "min_seconds": 0.00041830004192888737,
+        "raw_seconds": [
+          0.00043949997052550316,
+          0.0004284000024199486,
+          0.00041830004192888737
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "gradient_finite": true,
+      "harmonic_force": {
+        "accuracy_vs_analytic": {
+          "max_abs_flight_time_s": 3.2959746043559335e-17,
+          "max_abs_position_m": 8.120674271916428e-17,
+          "max_abs_velocity_m_per_s": 4.461708780212348e-15
+        },
+        "backend": "centrex_trajectories.differentiable.propagate_z",
+        "component": {
+          "omega2_s-2": [
+            900.0,
+            0.0,
+            0.0
+          ],
+          "type": "HarmonicForce"
+        },
+        "device": "cpu",
+        "dtype": "float64",
+        "forward": {
+          "max_seconds": 0.06727780005894601,
+          "median_seconds": 0.06697539996821433,
+          "min_seconds": 0.06451069994363934,
+          "raw_seconds": [
+            0.06727780005894601,
+            0.06451069994363934,
+            0.06697539996821433
+          ],
+          "repeats": 3,
+          "warmup": 2
+        },
+        "n_steps": 128,
+        "particles": 1000,
+        "peak_memory_bytes": null,
+        "retained_input_bytes": 48000,
+        "retained_output_bytes": 185016
+      },
+      "multiple_crossing_planes": {
+        "max_seconds": 0.0013627000153064728,
+        "median_seconds": 0.0013186999130994081,
+        "min_seconds": 0.0013005000073462725,
+        "plane_count": 8,
+        "planes_m": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "raw_seconds": [
+          0.0013627000153064728,
+          0.0013186999130994081,
+          0.0013005000073462725
+        ],
+        "repeats": 3,
+        "retained_input_bytes": 48000,
+        "retained_output_bytes": 1480128,
+        "warmup": 2
+      },
+      "n_steps": 128,
+      "particles": 1000,
+      "peak_memory_bytes": null,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 185016,
+      "setup_seconds": 0.00010930001735687256
+    },
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_flight_time_s": 0.0,
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0
+      },
+      "backend": "centrex_trajectories.differentiable.propagate_z",
+      "device": "cuda",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.0012992999982088804,
+        "median_seconds": 0.001039199996739626,
+        "min_seconds": 0.0009565999498590827,
+        "raw_seconds": [
+          0.0012992999982088804,
+          0.0009565999498590827,
+          0.001039199996739626
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "forward_backward": {
+        "max_seconds": 0.0021339000668376684,
+        "median_seconds": 0.00202700006775558,
+        "min_seconds": 0.001726799993775785,
+        "raw_seconds": [
+          0.00202700006775558,
+          0.0021339000668376684,
+          0.001726799993775785
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "gradient_finite": true,
+      "harmonic_force": {
+        "accuracy_vs_analytic": {
+          "max_abs_flight_time_s": 3.2959746043559335e-17,
+          "max_abs_position_m": 8.120674271916428e-17,
+          "max_abs_velocity_m_per_s": 4.461708780212348e-15
+        },
+        "backend": "centrex_trajectories.differentiable.propagate_z",
+        "component": {
+          "omega2_s-2": [
+            900.0,
+            0.0,
+            0.0
+          ],
+          "type": "HarmonicForce"
+        },
+        "device": "cuda",
+        "dtype": "float64",
+        "forward": {
+          "max_seconds": 0.2117817000253126,
+          "median_seconds": 0.2087844000197947,
+          "min_seconds": 0.20773620007093996,
+          "raw_seconds": [
+            0.2117817000253126,
+            0.2087844000197947,
+            0.20773620007093996
+          ],
+          "repeats": 3,
+          "warmup": 2
+        },
+        "n_steps": 128,
+        "particles": 1000,
+        "peak_memory_bytes": 929792,
+        "retained_input_bytes": 48000,
+        "retained_output_bytes": 185016
+      },
+      "multiple_crossing_planes": {
+        "max_seconds": 0.008845199947245419,
+        "median_seconds": 0.007742099929600954,
+        "min_seconds": 0.007431300007738173,
+        "plane_count": 8,
+        "planes_m": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "raw_seconds": [
+          0.007431300007738173,
+          0.007742099929600954,
+          0.008845199947245419
+        ],
+        "repeats": 3,
+        "retained_input_bytes": 48000,
+        "retained_output_bytes": 1480128,
+        "warmup": 2
+      },
+      "n_steps": 128,
+      "particles": 1000,
+      "peak_memory_bytes": 245248,
+      "retained_input_bytes": 48000,
+      "retained_output_bytes": 185016,
+      "setup_seconds": 0.06484170001931489
+    },
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0
+      },
+      "backend": "numpy_analytic_drift",
+      "device": "cpu",
+      "forward": {
+        "max_seconds": 0.00015510001685470343,
+        "median_seconds": 0.0001537000061944127,
+        "min_seconds": 0.00015300000086426735,
+        "raw_seconds": [
+          0.00015510001685470343,
+          0.0001537000061944127,
+          0.00015300000086426735
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "harmonic_force": {
+        "accuracy_vs_analytic": {
+          "max_abs_flight_time_s": 3.2959746043559335e-17,
+          "max_abs_position_m": 2.220446049250313e-16,
+          "max_abs_velocity_m_per_s": 6.078471059822732e-15
+        },
+        "backend": "centrex_trajectories.propagation_ode_vectorized.rk4_batch_fixed_steps",
+        "component": {
+          "omega2_s-2": [
+            900.0,
+            0.0,
+            0.0
+          ],
+          "type": "HarmonicForce"
+        },
+        "device": "cpu",
+        "forward": {
+          "max_seconds": 0.07396309997420758,
+          "median_seconds": 0.07060700003057718,
+          "min_seconds": 0.07003850000910461,
+          "raw_seconds": [
+            0.07060700003057718,
+            0.07396309997420758,
+            0.07003850000910461
+          ],
+          "repeats": 3,
+          "warmup": 2
+        },
+        "n_steps": 128,
+        "particles": 10000,
+        "peak_memory_bytes": null,
+        "retained_input_bytes": 480000,
+        "retained_output_bytes": 560000
+      },
+      "multiple_crossing_planes": {
+        "max_seconds": 0.001230600057169795,
+        "median_seconds": 0.0012263000244274735,
+        "min_seconds": 0.0012256000190973282,
+        "plane_count": 8,
+        "planes_m": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "raw_seconds": [
+          0.0012256000190973282,
+          0.0012263000244274735,
+          0.001230600057169795
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "particles": 10000,
+      "peak_memory_bytes": null,
+      "retained_input_bytes": 480000,
+      "retained_output_bytes": 480000
+    },
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_flight_time_s": 0.0,
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0
+      },
+      "backend": "centrex_trajectories.differentiable.propagate_z",
+      "device": "cpu",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.0006881000008434057,
+        "median_seconds": 0.0006614000303670764,
+        "min_seconds": 0.0006382999708876014,
+        "raw_seconds": [
+          0.0006881000008434057,
+          0.0006614000303670764,
+          0.0006382999708876014
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "forward_backward": {
+        "max_seconds": 0.0013812999241054058,
+        "median_seconds": 0.0013620000099763274,
+        "min_seconds": 0.0013583999825641513,
+        "raw_seconds": [
+          0.0013812999241054058,
+          0.0013620000099763274,
+          0.0013583999825641513
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "gradient_finite": true,
+      "harmonic_force": {
+        "accuracy_vs_analytic": {
+          "max_abs_flight_time_s": 3.2959746043559335e-17,
+          "max_abs_position_m": 8.630249292984615e-17,
+          "max_abs_velocity_m_per_s": 6.078471059822732e-15
+        },
+        "backend": "centrex_trajectories.differentiable.propagate_z",
+        "component": {
+          "omega2_s-2": [
+            900.0,
+            0.0,
+            0.0
+          ],
+          "type": "HarmonicForce"
+        },
+        "device": "cpu",
+        "dtype": "float64",
+        "forward": {
+          "max_seconds": 0.4499687000643462,
+          "median_seconds": 0.44941020000260323,
+          "min_seconds": 0.43544359994120896,
+          "raw_seconds": [
+            0.43544359994120896,
+            0.4499687000643462,
+            0.44941020000260323
+          ],
+          "repeats": 3,
+          "warmup": 2
+        },
+        "n_steps": 128,
+        "particles": 10000,
+        "peak_memory_bytes": null,
+        "retained_input_bytes": 480000,
+        "retained_output_bytes": 1850016
+      },
+      "multiple_crossing_planes": {
+        "max_seconds": 0.0035400999477133155,
+        "median_seconds": 0.0035131999757140875,
+        "min_seconds": 0.0034878000151365995,
+        "plane_count": 8,
+        "planes_m": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "raw_seconds": [
+          0.0035131999757140875,
+          0.0034878000151365995,
+          0.0035400999477133155
+        ],
+        "repeats": 3,
+        "retained_input_bytes": 480000,
+        "retained_output_bytes": 14800128,
+        "warmup": 2
+      },
+      "n_steps": 128,
+      "particles": 10000,
+      "peak_memory_bytes": null,
+      "retained_input_bytes": 480000,
+      "retained_output_bytes": 1850016,
+      "setup_seconds": 3.7199934013187885e-05
+    },
+    {
+      "accuracy_vs_analytic": {
+        "max_abs_flight_time_s": 0.0,
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0
+      },
+      "backend": "centrex_trajectories.differentiable.propagate_z",
+      "device": "cuda",
+      "dtype": "float64",
+      "forward": {
+        "max_seconds": 0.0015400000847876072,
+        "median_seconds": 0.0010988999856635928,
+        "min_seconds": 0.0010352999670431018,
+        "raw_seconds": [
+          0.0010988999856635928,
+          0.0010352999670431018,
+          0.0015400000847876072
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "forward_backward": {
+        "max_seconds": 0.0021670000860467553,
+        "median_seconds": 0.001979400054551661,
+        "min_seconds": 0.001850700005888939,
+        "raw_seconds": [
+          0.0021670000860467553,
+          0.001979400054551661,
+          0.001850700005888939
+        ],
+        "repeats": 3,
+        "warmup": 2
+      },
+      "gradient_finite": true,
+      "harmonic_force": {
+        "accuracy_vs_analytic": {
+          "max_abs_flight_time_s": 3.2959746043559335e-17,
+          "max_abs_position_m": 8.630249292984615e-17,
+          "max_abs_velocity_m_per_s": 6.078471059822732e-15
+        },
+        "backend": "centrex_trajectories.differentiable.propagate_z",
+        "component": {
+          "omega2_s-2": [
+            900.0,
+            0.0,
+            0.0
+          ],
+          "type": "HarmonicForce"
+        },
+        "device": "cuda",
+        "dtype": "float64",
+        "forward": {
+          "max_seconds": 0.2327949000755325,
+          "median_seconds": 0.20716970006469637,
+          "min_seconds": 0.204290600027889,
+          "raw_seconds": [
+            0.204290600027889,
+            0.2327949000755325,
+            0.20716970006469637
+          ],
+          "repeats": 3,
+          "warmup": 2
+        },
+        "n_steps": 128,
+        "particles": 10000,
+        "peak_memory_bytes": 9231872,
+        "retained_input_bytes": 480000,
+        "retained_output_bytes": 1850016
+      },
+      "multiple_crossing_planes": {
+        "max_seconds": 0.009503099950961769,
+        "median_seconds": 0.007936700014397502,
+        "min_seconds": 0.006823399919085205,
+        "plane_count": 8,
+        "planes_m": [
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "raw_seconds": [
+          0.006823399919085205,
+          0.009503099950961769,
+          0.007936700014397502
+        ],
+        "repeats": 3,
+        "retained_input_bytes": 480000,
+        "retained_output_bytes": 14800128,
+        "warmup": 2
+      },
+      "n_steps": 128,
+      "particles": 10000,
+      "peak_memory_bytes": 2415104,
+      "retained_input_bytes": 480000,
+      "retained_output_bytes": 1850016,
+      "setup_seconds": 0.00020709994714707136
+    }
+  ],
+  "schema_version": 1,
+  "seed": 20260925,
+  "skipped": [],
+  "workload": {
+    "dtype": "float64",
+    "large_drift_particles": [
+      1000000
+    ],
+    "large_harmonic_particles": [
+      100000
+    ],
+    "legacy_scipy_n_cores": 8,
+    "lens_method": "TlF electrostatic quadrupole: legacy SciPy RK45 vs batched StarkQuadrupole, z=0 to 1.5 m, lens active from 0.25 to 0.75 m",
+    "lens_particles": [
+      100,
+      1000
+    ],
+    "method": "forward z-plane crossing, 128 steps; no forces or apertures",
+    "particles": [
+      1000,
+      10000
+    ],
+    "polynomial_collision_particles": [
+      1000
+    ],
+    "polynomial_lens_method": "TlF COMSOL-fit PolynomialElectrostaticLens with DoubleRichardsProfile and finite Bore, z=0 to 1.5 m, lens active from 0.25 to 0.75 m",
+    "polynomial_lens_particles": [
+      100,
+      1000,
+      10000
+    ],
+    "repeats": 3,
+    "warmup": 2,
+    "z_stop_m": 1.0
+  }
+}

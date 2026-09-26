@@ -1,0 +1,239 @@
+{
+  "created_utc": "2026-09-25T20:29:31.819240+00:00",
+  "diagnostic_timing_note": "The one-particle legacy fast force may trigger first-use Numba compilation; timings are included for context only, not performance claims.",
+  "git_revision": "772c6f08a3353b94618eaee8f68c1de6f8a2738f",
+  "hardware": {
+    "logical_cpu_count": 16,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "torch": "2.11.0+cu128"
+  },
+  "initial_state_xyz_vxyz": [
+    0.0020890272108984036,
+    1.4953035948406318e-05,
+    0.0,
+    0.005046881727871555,
+    0.005394698408913053,
+    162.10744004252692
+  ],
+  "lens_z_bounds_m": [
+    0.25,
+    0.75
+  ],
+  "mass_kg": 3.7304460000000004e-25,
+  "model": "COMSOL-fit PolynomialElectrostaticLens, package transverse coefficients verified identical to notebook array, notebook Double-Richards axial fit",
+  "particle_id": 3826,
+  "profile_parameters": {
+    "B": 199.16917527732758,
+    "Q": 0.17549989486349324,
+    "c1": -0.2772285477882198,
+    "c2": 0.2772285477882198,
+    "dy": 1.0,
+    "nu": 3.3589614392622846,
+    "y0": 0.0
+  },
+  "scipy": {
+    "default": {
+      "error_vs_tight": {
+        "max_abs_position_m": 2.984937921262504e-06,
+        "max_abs_velocity_m_per_s": 0.0006362160667582328,
+        "signed_position_error_m": [
+          -2.984937921262504e-06,
+          -6.899406618663859e-08,
+          -2.220446049250313e-16
+        ],
+        "signed_velocity_error_m_per_s": [
+          -0.0006362160667582328,
+          -1.4690215480624592e-05,
+          0.0
+        ]
+      },
+      "nfev": 78,
+      "segments": [
+        {
+          "elapsed_seconds": 0.0004237999673932791,
+          "final_z_m": 0.24999999999999975,
+          "nfev": 8,
+          "success": true,
+          "z_stop_m": 0.25
+        },
+        {
+          "elapsed_seconds": 0.4931231999071315,
+          "final_z_m": 0.75,
+          "nfev": 62,
+          "success": true,
+          "z_stop_m": 0.75
+        },
+        {
+          "elapsed_seconds": 0.0001743000466376543,
+          "final_z_m": 1.4999999999999993,
+          "nfev": 8,
+          "success": true,
+          "z_stop_m": 1.5
+        }
+      ],
+      "state": [
+        -0.0008681810655462451,
+        2.0121551393422613e-05,
+        1.4999999999999993,
+        -0.4734727121700102,
+        -0.0019253562804954884,
+        162.10744004252692
+      ],
+      "time": 0.009253122494602915,
+      "total_elapsed_seconds": 0.49374589999206364
+    },
+    "tight": {
+      "error_vs_tight": {
+        "max_abs_position_m": 0.0,
+        "max_abs_velocity_m_per_s": 0.0,
+        "signed_position_error_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "signed_velocity_error_m_per_s": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "nfev": 276,
+      "segments": [
+        {
+          "elapsed_seconds": 0.00020649994257837534,
+          "final_z_m": 0.24999999999999983,
+          "nfev": 20,
+          "success": true,
+          "z_stop_m": 0.25
+        },
+        {
+          "elapsed_seconds": 0.0016961999936029315,
+          "final_z_m": 0.75,
+          "nfev": 242,
+          "success": true,
+          "z_stop_m": 0.75
+        },
+        {
+          "elapsed_seconds": 0.00016499997582286596,
+          "final_z_m": 1.4999999999999996,
+          "nfev": 14,
+          "success": true,
+          "z_stop_m": 1.5
+        }
+      ],
+      "state": [
+        -0.0008651961276249826,
+        2.019054545960925e-05,
+        1.4999999999999996,
+        -0.47283649610325196,
+        -0.0019106660650148638,
+        162.10744004252692
+      ],
+      "time": 0.009253122494602918,
+      "total_elapsed_seconds": 0.002080500009469688
+    }
+  },
+  "scipy_version": "1.17.1",
+  "seed": 20260925,
+  "solver": "SciPy solve_ivp RK45 over exact free/lens/free segments; no bore event needed for this interior particle",
+  "solver_tolerances": {
+    "default": {
+      "atol": 1e-07,
+      "rtol": 1e-07
+    },
+    "tight": {
+      "atol": 1e-12,
+      "rtol": 1e-10
+    }
+  },
+  "source_distribution": "common source distribution: x/y normal sigma=1mm; vx/vy normal sigma=0.01m/s; vz uniform 100..200m/s",
+  "tensor": {
+    "1024": {
+      "arrival_time_error_vs_tight_s": -1.5612511283791264e-17,
+      "elapsed_seconds": 0.5632423999486491,
+      "error_vs_tight": {
+        "max_abs_position_m": 7.585065388282519e-13,
+        "max_abs_velocity_m_per_s": 1.701492280403727e-10,
+        "signed_position_error_m": [
+          -7.585065388282519e-13,
+          -1.6972900407190294e-14,
+          4.440892098500626e-16
+        ],
+        "signed_velocity_error_m_per_s": [
+          -1.701492280403727e-10,
+          -3.770201381994576e-12,
+          0.0
+        ]
+      },
+      "final_state": [
+        -0.0008651961283834891,
+        2.019054544263635e-05,
+        1.5,
+        -0.4728364962734012,
+        -0.0019106660687850652,
+        162.10744004252692
+      ],
+      "final_time_s": 0.009253122494602903,
+      "survived_bore": true
+    },
+    "256": {
+      "arrival_time_error_vs_tight_s": 5.204170427930421e-18,
+      "elapsed_seconds": 0.13176240003667772,
+      "error_vs_tight": {
+        "max_abs_position_m": 1.2079867054565208e-11,
+        "max_abs_velocity_m_per_s": 1.693455042861558e-09,
+        "signed_position_error_m": [
+          1.2079867054565208e-11,
+          1.7168423394097257e-13,
+          4.440892098500626e-16
+        ],
+        "signed_velocity_error_m_per_s": [
+          1.693455042861558e-09,
+          2.7532975031829832e-11,
+          0.0
+        ]
+      },
+      "final_state": [
+        -0.0008651961155451155,
+        2.0190545631293485e-05,
+        1.5,
+        -0.4728364944097969,
+        -0.0019106660374818888,
+        162.10744004252692
+      ],
+      "final_time_s": 0.009253122494602924,
+      "survived_bore": true
+    },
+    "512": {
+      "arrival_time_error_vs_tight_s": -1.734723475976807e-18,
+      "elapsed_seconds": 0.26147320005111396,
+      "error_vs_tight": {
+        "max_abs_position_m": 3.604625278819107e-14,
+        "max_abs_velocity_m_per_s": 5.4830473494860144e-11,
+        "signed_position_error_m": [
+          3.604625278819107e-14,
+          -5.296642708848068e-15,
+          4.440892098500626e-16
+        ],
+        "signed_velocity_error_m_per_s": [
+          -5.4830473494860144e-11,
+          -1.8328678418749744e-12,
+          0.0
+        ]
+      },
+      "final_state": [
+        -0.0008651961275889363,
+        2.019054545431261e-05,
+        1.5,
+        -0.47283649615808243,
+        -0.0019106660668477317,
+        162.10744004252692
+      ],
+      "final_time_s": 0.009253122494602917,
+      "survived_bore": true
+    }
+  },
+  "voltage_V": 30000.0,
+  "z_stop_m": 1.5
+}

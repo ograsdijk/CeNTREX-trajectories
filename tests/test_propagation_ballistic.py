@@ -1,6 +1,8 @@
+import unittest
+
 import numpy as np
 
-from centrex_trajectories.data_structures import Coordinates, Force, Velocities
+from centrex_trajectories.data_structures import Acceleration, Coordinates, Velocities
 from centrex_trajectories.propagation_ballistic import (
     calculate_time_ballistic,
     propagate_ballistic,
@@ -19,7 +21,7 @@ def test_propagate_ballistic():
         vy=np.linspace(-1, 1, len(t)),
         vz=np.linspace(180, 190, len(t)),
     )
-    gravity = Force(0, -9.81, 0)
+    gravity = Acceleration(0, -9.81, 0)
     stop_coords, stop_vels = propagate_ballistic(t, origin, velocities, gravity)
     true_coords = Coordinates(
         x=np.array(
@@ -150,3 +152,11 @@ def test_calculate_time_ballistic():
 
     assert calculate_time_ballistic(1, 1, -1 / 2) == 2.0
     assert calculate_time_ballistic(1, 1, 1 / 2) == 0.8284271247461903
+
+
+class BallisticRegressionTests(unittest.TestCase):
+    def test_propagate_ballistic(self):
+        test_propagate_ballistic()
+
+    def test_calculate_time_ballistic(self):
+        test_calculate_time_ballistic()

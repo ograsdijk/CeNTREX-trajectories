@@ -40,10 +40,9 @@ Key Functions
 
 Performance Notes
 -----------------
-- Columnar (2D array) storage is ~10x faster than per-trajectory storage for ballistic
-- ODE integration is ~100x slower than ballistic, use sparingly
-- Pre-filtering trajectories by aperture acceptance reduces unnecessary ODE integrations
-- Numba-accelerated collision detection provides significant speedup
+- Columnar storage avoids one Python object per particle in ballistic sections.
+- Adaptive ODE integration incurs more work than analytic ballistic propagation.
+- See ``benchmarks/`` for measured timings on named workloads and hardware.
 
 See Also
 --------
@@ -55,12 +54,20 @@ See Also
 
 import copy
 import math
+from functools import partial
 from typing import List, Optional, Tuple, Union, cast
 
 import numpy as np
 import numpy.typing as npt
 
-from .beamline_objects import Bore, LinearSection, ODESection, Section
+from .beamline_objects import (
+    Bore,
+    CircularAperture,
+    LinearSection,
+    ODESection,
+    RectangularAperture,
+    Section,
+)
 from .common_types import ForceType
 from .data_structures import (
     Acceleration,
@@ -74,11 +81,33 @@ from .data_structures import (
 from .particles import Particle, TlF
 from .propagation_ballistic import propagate_ballistic_trajectories
 from .propagation_linear import propagate_linear_trajectories
-from .propagation_ode import propagate_ODE_trajectories
+from .propagation_ode import (
+    propagate_ODE_trajectories,
+    propagate_ODE_trajectories_through_planes,
+)
 from .propagation_ode_vectorized import ode_fun_batch, rk4_batch_fixed_steps
 from .propagation_options import PropagationOptions, PropagationType
 
 __all__: List[str] = ["PropagationType", "propagate_trajectories", "PropagationOptions"]
+
+
+def _accepts_at_aperture_plane(
+    obj: Union[CircularAperture, RectangularAperture],
+    mass: float,
+    force_cst: Force,
+    state: npt.NDArray[np.float64],
+) -> bool:
+    """Evaluate a thin aperture at the particle's exact plane-crossing state."""
+    position = Coordinates(
+        np.asarray([state[0]]), np.asarray([state[1]]), np.asarray([state[2]])
+    )
+    velocity = Velocities(
+        np.asarray([state[3]]), np.asarray([state[4]]), np.asarray([state[5]])
+    )
+    acceleration = Acceleration(
+        force_cst.fx / mass, force_cst.fy / mass, force_cst.fz / mass
+    )
+    return bool(obj.get_acceptance(position, position, velocity, acceleration)[0])
 
 
 def do_ballistic(
@@ -483,8 +512,22 @@ def propagate_trajectories(
                 for index, t, c, v in zip(
                     indices, timestamps_tracked, coordinates_tracked, velocities_tracked
                 ):
+                    # Iterating a one-dimensional Coordinates/Velocities object
+                    # yields scalar Coordinate/Velocity values.  Trajectory's
+                    # append_from_ode path expects array-backed containers, so
+                    # normalize the initial sample before storing it.
+                    if not isinstance(c, Coordinates):
+                        c = Coordinates(
+                            np.atleast_1d(c.x), np.atleast_1d(c.y), np.atleast_1d(c.z)
+                        )
+                    if not isinstance(v, Velocities):
+                        v = Velocities(
+                            np.atleast_1d(v.vx),
+                            np.atleast_1d(v.vy),
+                            np.atleast_1d(v.vz),
+                        )
                     trajectories.add_data(
-                        index, t, cast(Coordinates, c), cast(Velocities, v)
+                        index, np.atleast_1d(t), c, v
                     )
 
             # Set up force function for ODE integration
@@ -506,75 +549,60 @@ def propagate_trajectories(
 
                 force_cst = force + section.force
 
-            nr_trajectories = len(trajectories)
-
-            # PRE-FILTER: Check transverse acceptance before ODE integration
-            # ============================================================
-            # For performance, check if trajectories are within object apertures using
-            # fast ballistic calculation. This only works if objects start exactly at
-            # the ODE section start.
-            #
-            # TODO: Implement additional ODE stop event for out-of-aperture trajectories
-            # during integration (would catch trajectories that start inside but drift out)
-            acceleration = Acceleration(
-                force_cst.fx / particle.mass,
-                force_cst.fy / particle.mass,
-                force_cst.fz / particle.mass,
-            )
-            masks = [
-                obj.get_acceptance(
-                    coordinates_tracked.get_last(),
-                    coordinates_tracked.get_last(),
-                    velocities_tracked.get_last(),
-                    acceleration,
-                )
-                for obj in section.objects
-            ]
-
+            # A section object can be inside the ODE section rather than at its
+            # entrance.  Calling get_acceptance on the entrance state is invalid
+            # for plane apertures (and can reject trajectories before the force
+            # field has had a chance to steer them).  Let the ODE collision events
+            # handle objects during integration instead of testing them at the
+            # wrong z coordinate.
+            nr_trajectories = len(indices)
             nr_collisions = 0
             collisions = []
 
-            # Apply acceptance filters from all objects in this section
-            if len(masks) > 0:
-                # Combine all acceptance masks (trajectory must pass all apertures)
-                mask = np.bitwise_and.reduce(masks)
-
-                # Count and optionally save collision data
-                nr_collisions += (~mask).sum()
-                if section.save_collisions:
-                    collisions.append(
-                        (
-                            coordinates_tracked.get_last()[~mask],
-                            velocities_tracked.get_last()[~mask],
-                        )
-                    )
-
-                # Filter out trajectories that failed acceptance check
-                timestamps_tracked = timestamps_tracked[mask]
-                coordinates_tracked = coordinates_tracked.get_masked(mask)
-                velocities_tracked = velocities_tracked.get_masked(mask)
-                indices = indices[mask]
-
-                # Remove from trajectories container
-                if len(trajectories) != 0:
-                    remove = [k for k in trajectories.keys() if k not in indices]
-                    trajectories.delete_trajectories(remove)
-
             # Integrate equations of motion using ODE solver
             # This handles position-dependent forces (e.g., electrostatic lenses)
-            solutions = propagate_ODE_trajectories(
-                t_start=timestamps_tracked[:, -1]
-                if timestamps_tracked.ndim > 1
-                else timestamps_tracked[-1],
+            thin_apertures = [
+                obj
+                for obj in section.objects
+                if isinstance(obj, (CircularAperture, RectangularAperture))
+            ]
+            other_objects = [
+                obj
+                for obj in section.objects
+                if not isinstance(obj, (CircularAperture, RectangularAperture))
+            ]
+            ode_arguments = dict(
+                t_start=(
+                    timestamps_tracked[:, -1]
+                    if timestamps_tracked.ndim > 1
+                    else timestamps_tracked
+                ),
                 origin=coordinates_tracked.get_last(),
                 velocities=velocities_tracked.get_last(),
                 z_stop=section.stop,
                 mass=particle.mass,
                 force_fun=force_fun,
                 force_cst=force_cst,
-                events=[obj.collision_event_function for obj in section.objects],
+                events=[obj.collision_event_function for obj in other_objects],
                 options=options,
             )
+            if thin_apertures:
+                # Other section objects keep their existing collision callbacks.
+                # Those callbacks must be continuous signed-distance functions for
+                # solve_ivp event detection to be reliable; thin point apertures
+                # are checked explicitly at their planes above.
+                acceptance_planes = [
+                    (
+                        obj.z,
+                        partial(_accepts_at_aperture_plane, obj, particle.mass, force_cst),
+                    )
+                    for obj in sorted(thin_apertures, key=lambda item: item.z)
+                ]
+                solutions = propagate_ODE_trajectories_through_planes(
+                    **ode_arguments, acceptance_planes=acceptance_planes
+                )
+            else:
+                solutions = propagate_ODE_trajectories(**ode_arguments)
 
             # Extract final states from ODE solutions and update tracking structures
             timestamps = []
@@ -599,8 +627,11 @@ def propagate_trajectories(
             # ODE solver stops integration when collision events are triggered
             mask = np.ones(len(solutions), dtype=bool)
             for idx, (sol, index) in enumerate(zip(solutions, indices)):
-                # If final z position doesn't match section stop, trajectory hit an object
-                if not math.isclose(sol.y[2, -1], section.stop):
+                # Discrete aperture rejection is recorded explicitly because an
+                # aperture at section.stop has the same final z as a survivor.
+                if getattr(sol, "rejected", False) or not math.isclose(
+                    sol.y[2, -1], section.stop
+                ):
                     mask[idx] = False
 
             # Handle trajectories that collided during ODE integration
@@ -670,8 +701,9 @@ def propagate_trajectories(
             tstart = (
                 timestamps_tracked[:, -1]
                 if timestamps_tracked.ndim > 1
-                else timestamps_tracked[-1]
+                else timestamps_tracked
             )
+            n_entered = len(indices)
             if options.section_options.get(section.name) is None:
                 raise ValueError("Options for vectorized ODE solver required")
             t, d, survived = rk4_batch_fixed_steps(
@@ -725,7 +757,10 @@ def propagate_trajectories(
                 )
 
             # Create section statistics
-            section_data = SectionData(section.name, [], ~survived.sum(), len(t))
+            n_survived = int(np.count_nonzero(survived))
+            section_data.append(
+                SectionData(section.name, [], n_entered - n_survived, n_entered)
+            )
 
         # Linear (harmonic) propagation for sections with linear restoring forces
         elif section.propagation_type == PropagationType.linear:

@@ -1,0 +1,913 @@
+"""Optional PyTorch backend for differentiable particle propagation.
+
+This module deliberately does not import PyTorch at module import time.  Install
+PyTorch separately, then import this module and call :func:`propagate_z`.
+
+States use ``[x, y, z, vx, vy, vz]`` in SI units.  The integrator advances with
+``z`` as the independent variable, so every particle must move forward with
+positive longitudinal velocity.  Continuous force and aperture parameters can
+be PyTorch tensors and remain connected to autograd.
+
+The built-in electric models represent ideal quadrupole fields and the legacy
+2D polynomial potential lens. The polynomial model supports a tensor-native
+axial profile; arbitrary tabulated 3D COMSOL field maps and physical electrode
+geometry are not represented by these force components.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import pickle
+from typing import Any, Iterable, Optional, Sequence, Tuple
+
+from .volume_geometry import Bore, PlateElectrodes
+
+__all__ = [
+    "ForceComponent",
+    "Gravity",
+    "HarmonicForce",
+    "ElectricQuadrupole",
+    "StarkQuadrupole",
+    "PolynomialElectrostaticLens",
+    "DoubleRichardsProfile",
+    "MagneticHexapole",
+    "Aperture",
+    "Segment",
+    "CircularAperture",
+    "RectangularAperture",
+    "Bore",
+    "PlateElectrodes",
+    "SimulationResult",
+    "propagate_z",
+]
+
+
+def _torch():
+    try:
+        import torch
+    except ImportError as exc:  # pragma: no cover - depends on optional install
+        raise ImportError(
+            "The differentiable backend requires PyTorch. Install torch separately."
+        ) from exc
+    return torch
+
+
+def _parameter(value: Any, reference: Any):
+    """Convert constants while preserving gradients for tensor parameters."""
+    torch = _torch()
+    if isinstance(value, torch.Tensor):
+        return value.to(device=reference.device, dtype=reference.dtype)
+    return torch.as_tensor(value, device=reference.device, dtype=reference.dtype)
+
+
+def _tuple3(value: Any) -> Tuple[Any, Any, Any]:
+    if isinstance(value, (tuple, list)):
+        if len(value) != 3:
+            raise ValueError("Expected a scalar or a sequence of three values.")
+        return value[0], value[1], value[2]
+    return value, value, value
+
+
+class ForceComponent:
+    """Base protocol for a force returning batched acceleration in m/s²."""
+
+    def acceleration(self, time: Any, state: Any) -> Any:
+        raise NotImplementedError
+
+
+@dataclass
+class Gravity(ForceComponent):
+    """Constant acceleration, defaulting to terrestrial gravity along ``-y``."""
+
+    acceleration_vector: Sequence[Any] = (0.0, -9.80665, 0.0)
+
+    def acceleration(self, time: Any, state: Any) -> Any:
+        torch = _torch()
+        return torch.stack(
+            [_parameter(v, state) for v in self.acceleration_vector]
+        ).expand(state.shape[0], 3)
+
+
+@dataclass
+class HarmonicForce(ForceComponent):
+    """Linear restoring acceleration ``a_i = -omega2_i * (r_i-center_i)``.
+
+    ``omega2`` is angular frequency squared in s⁻² and may be a scalar or a
+    three-tuple. Tensor values are supported for optimization.
+    """
+
+    omega2: Any
+    center: Sequence[Any] = (0.0, 0.0, 0.0)
+
+    def acceleration(self, time: Any, state: Any) -> Any:
+        omega2 = _tuple3(self.omega2)
+        center = _tuple3(self.center)
+        return -_torch().stack(
+            [
+                _parameter(omega2[i], state)
+                * (state[:, i] - _parameter(center[i], state))
+                for i in range(3)
+            ],
+            dim=1,
+        )
+
+
+@dataclass
+class ElectricQuadrupole(ForceComponent):
+    """Ideal transverse quadrupole acceleration in its rotated frame.
+
+    ``gradient`` is the signed acceleration gradient in s⁻². The model uses
+    ``(a_x, a_y) = gradient * (x, -y)`` relative to ``center``; this compact
+    component is useful for differentiable beamline studies and does not model
+    electrode fringe fields or a molecule-specific Stark curve.
+    """
+
+    gradient: Any
+    center: Sequence[Any] = (0.0, 0.0)
+    angle: Any = 0.0
+
+    def acceleration(self, time: Any, state: Any) -> Any:
+        torch = _torch()
+        cx, cy = (_parameter(v, state) for v in self.center)
+        angle = _parameter(self.angle, state)
+        c, s = torch.cos(angle), torch.sin(angle)
+        dx, dy = state[:, 0] - cx, state[:, 1] - cy
+        xr, yr = c * dx + s * dy, -s * dx + c * dy
+        gradient = _parameter(self.gradient, state)
+        axr, ayr = gradient * xr, -gradient * yr
+        ax, ay = c * axr - s * ayr, s * axr + c * ayr
+        return torch.stack((ax, ay, torch.zeros_like(ax)), dim=1)
+
+
+class StarkQuadrupole(ForceComponent):
+    """Tensor-native quadrupole Stark force using a potential polynomial.
+
+    The polynomial follows ``V(E) = sum(c[i] * E**i)`` with electric field in
+    V/m and potential energy in joules, matching the packaged TlF Stark data.
+    ``voltage``, bore radius, mass, transverse center, and x-axis ``tilt`` may
+    be tensors. Passing explicit coefficients
+    supports other species and field shifts.
+    """
+
+    def __init__(
+        self,
+        voltage: Any,
+        bore_radius: float,
+        mass: float,
+        center: Sequence[Any] = (0.0, 0.0),
+        tilt: Any = 0.0,
+        stark_coefficients: Optional[Sequence[Any]] = None,
+    ):
+        torch = _torch()
+        bore_radius_check = float(bore_radius.detach().cpu()) if isinstance(bore_radius, torch.Tensor) else float(bore_radius)
+        mass_check = float(mass.detach().cpu()) if isinstance(mass, torch.Tensor) else float(mass)
+        if bore_radius_check <= 0 or mass_check <= 0:
+            raise ValueError("bore_radius and mass must be positive")
+        self.voltage = voltage
+        self.bore_radius = bore_radius
+        self.mass = mass
+        self.center = center
+        self.tilt = tilt
+        if stark_coefficients is None:
+            data_path = Path(__file__).resolve().parent / "saved_data" / "stark_poly.pkl"
+            with data_path.open("rb") as f:
+                stark_coefficients = pickle.load(f).tolist()
+        self.stark_coefficients = tuple(stark_coefficients)
+        if len(self.stark_coefficients) < 2:
+            raise ValueError("stark_coefficients must define a nonconstant polynomial")
+
+    def acceleration(self, time: Any, state: Any) -> Any:
+        torch = _torch()
+        cx, cy = (_parameter(v, state) for v in self.center)
+        tilt = _parameter(self.tilt, state)
+        c, s = torch.cos(tilt), torch.sin(tilt)
+        dx, dy = state[:, 0] - cx, state[:, 1] - cy
+        # Match ElectrostaticQuadrupoleLens: translate in x/y and rotate
+        # coordinates about the x-axis, coupling lab y and z.
+        xr, yr = dx, dy * c - state[:, 2] * s
+        radius = torch.linalg.vector_norm(torch.stack((xr, yr), dim=1), dim=1)
+        bore_radius = _parameter(self.bore_radius, state)
+        mass = _parameter(self.mass, state)
+        field_gradient = 2 * _parameter(self.voltage, state) / bore_radius**2
+        electric_field = field_gradient * radius
+        derivative_coefficients = tuple(
+            i * self.stark_coefficients[i] for i in range(1, len(self.stark_coefficients))
+        )
+        d_energy_d_field = _parameter(derivative_coefficients[-1], state).expand_as(electric_field)
+        for coefficient in reversed(derivative_coefficients[:-1]):
+            d_energy_d_field = d_energy_d_field * electric_field + _parameter(coefficient, state)
+        # Unit radial vector is zero at the axis, where the ideal radial model
+        # has no preferred direction.
+        safe_radius = torch.where(radius > 0, radius, torch.ones_like(radius))
+        scale = -d_energy_d_field * field_gradient / (mass * safe_radius)
+        axr, ayr = scale * xr, scale * yr
+        # Inverse x-axis rotation maps the lens-frame force to the lab frame.
+        ax, ay, az = axr, ayr * c, -ayr * s
+        return torch.stack((ax, ay, az), dim=1)
+
+
+class PolynomialElectrostaticLens(ForceComponent):
+    """Tensor equivalent of ``ElectrostaticLensPolynomial``.
+
+    ``potential_xy_coefficients[i, j]`` is the coefficient of ``x**i*y**j``
+    in the unit-voltage ``Polynomial2D``. The legacy force evaluates the
+    measured/fitted transverse polynomial, an optional axial potential profile,
+    and a polynomial Stark energy. The voltage, center, tilt, and polynomial
+    coefficients may be tensors for autograd. ``potential_z`` and
+    ``potential_z_derivative`` are optional tensor-native callables receiving
+    lens-frame z; by default the axial profile is constant.
+
+    This reproduces the legacy force model, including its approximation that
+    omits the second derivative of the axial profile in the longitudinal field
+    gradient. It is not a general 3D COMSOL field-map reader.
+    """
+
+    def __init__(
+        self,
+        voltage: Any,
+        potential_xy_coefficients: Any,
+        mass: Any,
+        *,
+        center: Sequence[Any] = (0.0, 0.0),
+        tilt: Any = 0.0,
+        stark_coefficients: Optional[Sequence[Any]] = None,
+        potential_z: Optional[Any] = None,
+        potential_z_derivative: Optional[Any] = None,
+        legacy_force: str = "fast",
+    ):
+        torch = _torch()
+        coeffs = torch.as_tensor(potential_xy_coefficients)
+        if coeffs.ndim != 2 or not coeffs.numel():
+            raise ValueError("potential_xy_coefficients must be a nonempty 2D matrix")
+        self.voltage = voltage
+        self.potential_xy_coefficients = potential_xy_coefficients
+        self.mass = mass
+        self.center = center
+        self.tilt = tilt
+        if legacy_force not in ("fast", "full"):
+            raise ValueError("legacy_force must be 'fast' or 'full'")
+        if legacy_force == "full" and potential_z is not None and potential_z_derivative is None:
+            raise ValueError("full force with a custom potential_z requires its derivative")
+        self.legacy_force = legacy_force
+        self.potential_z = potential_z or (lambda z: torch.ones_like(z))
+        self.potential_z_derivative = potential_z_derivative or (lambda z: torch.zeros_like(z))
+        if stark_coefficients is None:
+            data_path = Path(__file__).resolve().parent / "saved_data" / "stark_poly.pkl"
+            with data_path.open("rb") as f:
+                stark_coefficients = pickle.load(f).tolist()
+        self.stark_coefficients = tuple(stark_coefficients)
+        if len(self.stark_coefficients) < 2:
+            raise ValueError("stark_coefficients must define a nonconstant polynomial")
+
+    @classmethod
+    def from_legacy(
+        cls,
+        lens: Any,
+        *,
+        mass: Any = None,
+        potential_z: Optional[Any] = None,
+        potential_z_derivative: Optional[Any] = None,
+        legacy_force: str = "fast",
+    ) -> "PolynomialElectrostaticLens":
+        """Map an ``ElectrostaticLensPolynomial`` and its particle mass.
+
+        Legacy axial-profile callables are passed through after checking that
+        they accept a torch tensor. NumPy-only callables require tensor-native
+        replacements via ``potential_z`` and, for full-force mode,
+        ``potential_z_derivative``.
+        """
+        torch = _torch()
+        if legacy_force == "full" and potential_z is not None and potential_z_derivative is None:
+            raise ValueError("overriding potential_z in full mode also requires potential_z_derivative")
+        if mass is None:
+            particle = getattr(lens, "particle", None)
+            if particle is None:
+                raise ValueError("mass is required when the legacy lens has no particle")
+            mass = particle.mass
+        profile = potential_z if potential_z is not None else lens.potential_z
+        profile_derivative = (
+            potential_z_derivative
+            if potential_z_derivative is not None
+            else lens.potential_z_derivative
+        )
+        try:
+            probe = torch.zeros((), dtype=torch.float64)
+            torch.as_tensor(profile(probe))
+            if legacy_force == "full" and profile_derivative is not None:
+                torch.as_tensor(profile_derivative(probe))
+        except Exception as exc:
+            raise ValueError(
+                "legacy axial profile is not torch-compatible; pass tensor-native "
+                "potential_z and potential_z_derivative callables"
+            ) from exc
+        stark_coefficients = lens._stark_potential.coef.tolist()
+        return cls(
+            lens.V,
+            lens._potential_xy_at_unit_voltage.coeffs,
+            mass,
+            center=(lens.x0, lens.y0),
+            tilt=lens.tilt,
+            stark_coefficients=stark_coefficients,
+            potential_z=profile,
+            potential_z_derivative=profile_derivative,
+            legacy_force=legacy_force,
+        )
+
+    @staticmethod
+    def _poly2d_bundle(coefficients: Any, x: Any, y: Any):
+        """Evaluate a polynomial and its first/second derivatives together.
+
+        Building each monomial basis once and contracting all six polynomial
+        forms in one tensor operation avoids hundreds of small eager-torch
+        operations per force call. Coefficient transforms stay in the graph,
+        so coefficient tensors retain their gradients.
+        """
+        torch = _torch()
+        coeff = _parameter(coefficients, x)
+        nx, ny = coeff.shape
+        # Explicit powers avoid torch.vander's cumprod autograd workspace, which
+        # can be versioned across repeated force evaluations in an RK graph.
+        px = torch.stack([x.pow(i) for i in range(nx)], dim=1)
+        py = torch.stack([y.pow(j) for j in range(ny)], dim=1)
+        if nx > 1:
+            x_orders = torch.arange(1, nx, dtype=x.dtype, device=x.device)
+            dpx = torch.nn.functional.pad(px[:, :-1] * x_orders, (1, 0))
+        else:
+            dpx = torch.zeros_like(px)
+        if nx > 2:
+            x_orders2 = torch.arange(2, nx, dtype=x.dtype, device=x.device)
+            ddpx = torch.nn.functional.pad(px[:, :-2] * (x_orders2 * (x_orders2 - 1)), (2, 0))
+        else:
+            ddpx = torch.zeros_like(px)
+        if ny > 1:
+            y_orders = torch.arange(1, ny, dtype=y.dtype, device=y.device)
+            dpy = torch.nn.functional.pad(py[:, :-1] * y_orders, (1, 0))
+        else:
+            dpy = torch.zeros_like(py)
+        if ny > 2:
+            y_orders2 = torch.arange(2, ny, dtype=y.dtype, device=y.device)
+            ddpy = torch.nn.functional.pad(py[:, :-2] * (y_orders2 * (y_orders2 - 1)), (2, 0))
+        else:
+            ddpy = torch.zeros_like(py)
+
+        basis_x = torch.stack((px, dpx, px, ddpx, dpx, px), dim=0)
+        basis_y = torch.stack((py, py, dpy, py, dpy, ddpy), dim=0)
+        # Output order: potential, d/dx, d/dy, d²/dx², d²/dxdy, d²/dy².
+        return torch.einsum(
+            "kni,ij,knj->kn", basis_x, coeff, basis_y
+        )
+
+    def acceleration(self, time: Any, state: Any) -> Any:
+        torch = _torch()
+        cx, cy = (_parameter(v, state) for v in self.center)
+        tilt = _parameter(self.tilt, state)
+        c, s = torch.cos(tilt), torch.sin(tilt)
+        x = state[:, 0] - cx
+        y0 = state[:, 1] - cy
+        y, z = y0 * c - state[:, 2] * s, y0 * s + state[:, 2] * c
+        coeff = _parameter(self.potential_xy_coefficients, state) * _parameter(self.voltage, state)
+        polynomial_values = self._poly2d_bundle(coeff, x, y)
+        pz = _parameter(self.potential_z(z), state)
+        ex, ey = pz * polynomial_values[1], pz * polynomial_values[2]
+        exx, exy = pz * polynomial_values[3], pz * polynomial_values[4]
+        eyx, eyy = pz * polynomial_values[4], pz * polynomial_values[5]
+
+        if self.legacy_force == "fast":
+            # Production legacy propagation uses force_fast_scalar[_tilt]:
+            # it evaluates only the transverse field and ignores pz' and Ez.
+            emag = torch.sqrt(ex.square() + ey.square())
+            inv_emag = torch.where(emag > 1e-15, emag.reciprocal(), torch.zeros_like(emag))
+            dmag_dx = (ex * exx + ey * eyx) * inv_emag
+            dmag_dy = (ex * exy + ey * eyy) * inv_emag
+            dmag_dz = torch.zeros_like(emag)
+        else:
+            potential = polynomial_values[0]
+            pz_prime = _parameter(self.potential_z_derivative(z), state)
+            ez = -potential * pz_prime
+            safe_pz = torch.where(pz.abs() > 1e-15, pz, torch.ones_like(pz))
+            ezx = torch.where(pz.abs() > 1e-15, pz_prime * ex / safe_pz, torch.zeros_like(ex))
+            ezy = torch.where(pz.abs() > 1e-15, pz_prime * ey / safe_pz, torch.zeros_like(ey))
+            emag = torch.sqrt(ex.square() + ey.square() + ez.square())
+            inv_emag = torch.where(emag > 1e-15, emag.reciprocal(), torch.zeros_like(emag))
+            dmag_dx = (ex * exx + ey * eyx + ez * ezx) * inv_emag
+            dmag_dy = (ex * exy + ey * eyy + ez * ezy) * inv_emag
+            safe_pz = torch.where(pz.abs() > 1e-15, pz, torch.ones_like(pz))
+            ex_poly = torch.where(pz.abs() > 1e-15, ex / safe_pz, torch.zeros_like(ex))
+            ey_poly = torch.where(pz.abs() > 1e-15, ey / safe_pz, torch.zeros_like(ey))
+            dmag_dz = (ex * pz_prime * ex_poly + ey * pz_prime * ey_poly) * inv_emag
+
+        derivative_coefficients = tuple(i * self.stark_coefficients[i] for i in range(1, len(self.stark_coefficients)))
+        d_energy_d_field = _parameter(derivative_coefficients[-1], state).expand_as(emag)
+        for value in reversed(derivative_coefficients[:-1]):
+            d_energy_d_field = d_energy_d_field * emag + _parameter(value, state)
+        fx, fy, fz = -d_energy_d_field * dmag_dx, -d_energy_d_field * dmag_dy, -d_energy_d_field * dmag_dz
+        ax = fx
+        ay, az = fy * c + fz * s, -fy * s + fz * c
+        mass = _parameter(self.mass, state)
+        return torch.stack((ax / mass, ay / mass, az / mass), dim=1)
+
+
+class DoubleRichardsProfile:
+    """Tensor-native symmetric double-Richards axial potential profile.
+
+    Parameters follow ``utils.double_richards_symmetric``. Values may be
+    tensors, so profile shape parameters remain connected to autograd. Pass
+    ``profile`` as ``potential_z`` and ``profile.derivative`` as
+    ``potential_z_derivative`` for the legacy full-force variant.
+    """
+
+    def __init__(self, c1: Any, c2: Any, y0: Any, dy: Any, Q: Any, B: Any, nu: Any):
+        self.c1, self.c2, self.y0, self.dy = c1, c2, y0, dy
+        self.Q, self.B, self.nu = Q, B, nu
+
+    def _richards(self, z: Any, center: Any, rate: Any):
+        torch = _torch()
+        reference = z
+        c = _parameter(center, reference)
+        q, b, nu = (_parameter(value, reference) for value in (self.Q, rate, self.nu))
+        exponential = torch.exp(-b * (z - c))
+        base = 1 + q * exponential
+        return base.pow(-1 / nu)
+
+    def __call__(self, z: Any):
+        torch = _torch()
+        c1 = _parameter(self.c1, z)
+        c2 = _parameter(self.c2, z)
+        y0, dy = (_parameter(value, z) for value in (self.y0, self.dy))
+        rising = self._richards(z, c1, self.B)
+        falling = self._richards(z, c2, -_parameter(self.B, z))
+        return y0 + dy * (rising + falling - 1)
+
+    def derivative(self, z: Any):
+        torch = _torch()
+
+        def richards_derivative(center: Any, rate: Any):
+            c = _parameter(center, z)
+            b = _parameter(rate, z)
+            q, nu = _parameter(self.Q, z), _parameter(self.nu, z)
+            exponential = torch.exp(-b * (z - c))
+            base = 1 + q * exponential
+            return (b * q / nu) * exponential * base.pow(-1 / nu - 1)
+
+        return _parameter(self.dy, z) * (
+            richards_derivative(self.c1, self.B)
+            + richards_derivative(self.c2, -_parameter(self.B, z))
+        )
+
+
+@dataclass
+class MagneticHexapole(ForceComponent):
+    """Effective linear transverse acceleration for an ideal hexapole.
+
+    The signed ``gradient`` parameter is an effective acceleration gradient
+    (s⁻²), incorporating the particle's magnetic response and field strength.
+    This avoids imposing a particular species or magnetic-state convention.
+    The idealized field is transverse and has no fringe or longitudinal term.
+    ``from_geometry`` maps the legacy ideal geometry and particle response to
+    this gradient, including the legacy segmented-magnet aperture factor. The
+    model still assumes a fixed magnetic moment aligned with the local field.
+    """
+
+    gradient: Any
+    center: Sequence[Any] = (0.0, 0.0)
+
+    @classmethod
+    def from_geometry(
+        cls,
+        Rin: Any,
+        Rout: Any,
+        M: int,
+        magnetic_moment: Any,
+        mass: Any,
+        *,
+        n: int = 3,
+        center: Sequence[Any] = (0.0, 0.0),
+    ) -> "MagneticHexapole":
+        """Build the effective gradient from legacy hexapole parameters.
+
+        ``Rin``, ``Rout``, magnetic moment, and mass can be tensors. ``M`` and
+        ``n`` are discrete geometry choices and cannot be optimized by autograd.
+        The magnet field scale uses the legacy implementation's ``B0=1 T``.
+        """
+        torch = _torch()
+        values = (Rin, Rout, magnetic_moment, mass)
+        refs = [value for value in values if isinstance(value, torch.Tensor)]
+        reference = refs[0] if refs else torch.tensor(0.0, dtype=torch.float64)
+        rin, rout, mu, particle_mass = (_parameter(value, reference) for value in values)
+        m_segments = torch.as_tensor(M, dtype=reference.dtype, device=reference.device)
+        if n > 1:
+            order = torch.as_tensor(n, dtype=reference.dtype, device=reference.device)
+            bar = (
+                order
+                / (order - 1)
+                * torch.cos(torch.pi / m_segments) ** n
+                * torch.sin(n * torch.pi / m_segments)
+                / (n * torch.pi / m_segments)
+                * (1 - (rin / rout) ** (n - 1))
+            )
+        elif n == 1:
+            bar = torch.sin(torch.pi / m_segments) / (2 * torch.pi / m_segments) * torch.log(rout / rin)
+        else:
+            raise ValueError("n must be at least 1")
+        gradient = -2 * bar * mu / (rin**2 * particle_mass)
+        return cls(gradient=gradient, center=center)
+
+    @classmethod
+    def from_legacy(cls, lens: Any, center: Optional[Sequence[Any]] = None) -> "MagneticHexapole":
+        """Map an existing ``MagnetostaticHexapoleLens`` instance."""
+        particle = lens.particle
+        if center is None:
+            center = (0.0, 0.0)
+        return cls.from_geometry(
+            lens.Rin,
+            lens.Rout,
+            lens.M,
+            particle.magnetic_moment,
+            particle.mass,
+            n=lens.n,
+            center=center,
+        )
+
+    def acceleration(self, time: Any, state: Any) -> Any:
+        torch = _torch()
+        cx, cy = (_parameter(v, state) for v in self.center)
+        gradient = _parameter(self.gradient, state)
+        ax = gradient * (state[:, 0] - cx)
+        ay = gradient * (state[:, 1] - cy)
+        return torch.stack((ax, ay, torch.zeros_like(ax)), dim=1)
+
+
+class Aperture:
+    """A thin aperture plane with differentiable soft and hard acceptance."""
+
+    def __init__(self, z: float):
+        # Keep tensor-valued plane locations intact for autograd. Sorting uses
+        # detached scalar keys only; integration retains the original tensor.
+        self.z = z
+
+    def signed_margin(self, state: Any) -> Any:
+        raise NotImplementedError
+
+    def hard_acceptance(self, state: Any) -> Any:
+        return self.signed_margin(state) >= 0
+
+    def smooth_acceptance(self, state: Any, width: float) -> Any:
+        return _torch().sigmoid(self.signed_margin(state) / width)
+
+
+@dataclass
+class Segment:
+    """A force active between two longitudinal planes (half-open interval)."""
+
+    start: Any
+    stop: Any
+    force: ForceComponent
+
+
+class CircularAperture(Aperture):
+    """Circular clear aperture with tensor-valued radius and center allowed."""
+
+    def __init__(
+        self, z: float, radius: Any, center: Sequence[Any] = (0.0, 0.0)
+    ):
+        super().__init__(z)
+        self.radius, self.center = radius, center
+
+    def signed_margin(self, state: Any) -> Any:
+        cx, cy = (_parameter(v, state) for v in self.center)
+        radius = _parameter(self.radius, state)
+        radial_distance = _torch().linalg.vector_norm(
+            _torch().stack((state[:, 0] - cx, state[:, 1] - cy), dim=1), dim=1
+        )
+        return radius - radial_distance
+
+
+class RectangularAperture(Aperture):
+    """Axis-aligned rectangular aperture with full widths ``width_x/y``."""
+
+    def __init__(
+        self,
+        z: float,
+        width_x: Any,
+        width_y: Any,
+        center: Sequence[Any] = (0.0, 0.0),
+    ):
+        super().__init__(z)
+        self.width_x, self.width_y, self.center = width_x, width_y, center
+
+    def signed_margin(self, state: Any) -> Any:
+        cx, cy = (_parameter(v, state) for v in self.center)
+        wx, wy = _parameter(self.width_x, state), _parameter(self.width_y, state)
+        mx = wx / 2 - (state[:, 0] - cx).abs()
+        my = wy / 2 - (state[:, 1] - cy).abs()
+        return _torch().minimum(mx, my)
+
+
+@dataclass
+class SimulationResult:
+    """Propagation outputs; every leading dimension retains particle identity."""
+
+    final_state: Any  # [N, 6]
+    final_time: Any  # [N]
+    particle_ids: Any  # [N]
+    hard_survival: Any  # [N] bool
+    smooth_survival: Any  # [N], differentiable product of aperture weights
+    sampled_z: Any  # [K], includes start and stop
+    sampled_states: Any  # [K, N, 6]
+    sampled_times: Any  # [K, N]
+
+
+def _derivative(state: Any, time: Any, forces: Sequence[ForceComponent]):
+    torch = _torch()
+    vz = state[:, 5]
+    accelerations = [force.acceleration(time, state) for force in forces]
+    if accelerations:
+        acceleration = torch.stack(accelerations, dim=0).sum(dim=0)
+    else:
+        acceleration = torch.zeros_like(state[:, 3:6])
+    return torch.cat((state[:, 3:5] / vz[:, None], torch.ones_like(vz[:, None]), acceleration / vz[:, None]), dim=1), 1.0 / vz
+
+
+def _rk4_step(state: Any, time: Any, dz: Any, forces: Sequence[ForceComponent]):
+    torch = _torch()
+    d1, t1 = _derivative(state, time, forces)
+    state2 = state + (dz / 2) * d1
+    d2, t2 = _derivative(state2, time + (dz / 2) * t1, forces)
+    state3 = state + (dz / 2) * d2
+    d3, t3 = _derivative(state3, time + (dz / 2) * t2, forces)
+    state4 = state + dz * d3
+    d4, t4 = _derivative(state4, time + dz * t3, forces)
+    next_state = state + dz / 6 * (d1 + 2 * d2 + 2 * d3 + d4)
+    next_time = time + dz / 6 * (t1 + 2 * t2 + 2 * t3 + t4)
+    valid_vz = torch.all(
+        torch.isfinite(state[:, 5])
+        & (state[:, 5] > 0)
+        & torch.isfinite(state2[:, 5])
+        & (state2[:, 5] > 0)
+        & torch.isfinite(state3[:, 5])
+        & (state3[:, 5] > 0)
+        & torch.isfinite(state4[:, 5])
+        & (state4[:, 5] > 0)
+        & torch.isfinite(next_state[:, 5])
+        & (next_state[:, 5] > 0)
+    )
+    # One async device assertion per full RK4 step (rather than one per stage)
+    # preserves the forward-motion invariant without a host synchronization.
+    if state.is_cuda and hasattr(torch, "_assert_async"):
+        torch._assert_async(valid_vz, "vz must remain finite and positive during propagation")
+    elif not bool(valid_vz.item()):
+        raise ValueError("vz must remain finite and positive during propagation")
+    return next_state, next_time
+
+
+def propagate_z(
+    initial_state: Any,
+    z_stop: Any,
+    *,
+    t_start: Optional[Any] = None,
+    particle_ids: Optional[Any] = None,
+    n_steps: int = 128,
+    forces: Iterable[ForceComponent] = (),
+    apertures: Iterable[Aperture] = (),
+    volumes: Iterable[Any] = (),
+    z_save: Optional[Iterable[float]] = None,
+    smooth_width: float = 1e-4,
+    record_path: bool = False,
+) -> SimulationResult:
+    """Propagate a batch between longitudinal planes with fixed-step RK4.
+
+    Args:
+        initial_state: Floating tensor shaped ``[N, 6]`` as ``[x,y,z,vx,vy,vz]``.
+        z_stop: Final plane in metres. Must be greater than every start z.
+        t_start: Scalar or ``[N]`` source time in seconds (defaults to zero).
+        particle_ids: Optional stable integer identifiers, shaped ``[N]``.
+        n_steps: Target number of RK4 steps across the full beamline. Each
+            interval is split so its step size does not exceed the nominal
+            full-line step. Adding output planes does not lower the resolution.
+        forces: Iterable of :class:`ForceComponent` instances.
+        apertures: Thin aperture planes. Particles remain in the batch after a
+            collision; acceptance is reported by hard and smooth weights.
+        volumes: Finite-length collision geometry such as ``Bore`` or
+            ``PlateElectrodes``. Its margin is checked at each integration
+            node within its z span. Increase ``n_steps`` to check convergence
+            of volume collision detection.
+        z_save: Additional output planes, strictly within the propagation range.
+        smooth_width: Positive signed-distance scale in metres for smooth masks.
+        record_path: If true, also return each internal integration step in the
+            sampled arrays. Otherwise arrays contain the start, requested
+            ``z_save`` planes, and stop only.
+
+    Returns:
+        :class:`SimulationResult`, with exact states at all requested planes.
+
+    Notes:
+        The number/order of z intervals is discrete, but scalar tensor values
+        for ``z_stop``, ``z_save``, segment boundaries, and aperture plane
+        coordinates remain connected through interval lengths. Force
+        parameters, source state, aperture or volume geometry, and transverse
+        centers can
+        also be tensors and remain differentiable. All input particles must have
+        positive ``vz`` and are propagated, including those rejected by an
+        aperture; use ``hard_survival`` for hard predictions and
+        ``smooth_survival`` inside a gradient-based objective.
+        Reverse-mode autograd retains intermediate RK4 tensors until backward;
+        use smaller particle batches or accumulate objective gradients in chunks
+        when memory is limited.
+    """
+    torch = _torch()
+    if not isinstance(initial_state, torch.Tensor):
+        raise TypeError("initial_state must be a torch.Tensor")
+    if initial_state.ndim != 2 or initial_state.shape[1] != 6:
+        raise ValueError("initial_state must have shape [N, 6]")
+    if not initial_state.is_floating_point():
+        raise TypeError("initial_state must use a floating-point dtype")
+    if n_steps < 1:
+        raise ValueError("n_steps must be at least 1")
+    if smooth_width <= 0:
+        raise ValueError("smooth_width must be positive")
+
+    forces = tuple(forces)
+    apertures = tuple(apertures)
+    volumes = tuple(volumes)
+    n = initial_state.shape[0]
+    z_start = initial_state[:, 2]
+    initial_vz = initial_state[:, 5]
+    if not torch.all(torch.isfinite(initial_vz) & (initial_vz > 0)).item():
+        raise ValueError("all initial longitudinal velocities vz must be finite and positive")
+    if torch.any(z_start >= z_stop).item():
+        raise ValueError("z_stop must be greater than every initial z")
+
+    if t_start is None:
+        time = initial_state.new_zeros(n)
+    else:
+        time = _parameter(t_start, initial_state)
+        if time.ndim == 0:
+            time = time.expand(n)
+        if time.shape != (n,):
+            raise ValueError("t_start must be scalar or have shape [N]")
+
+    if particle_ids is None:
+        particle_ids = torch.arange(n, device=initial_state.device, dtype=torch.int64)
+    elif not isinstance(particle_ids, torch.Tensor):
+        particle_ids = torch.as_tensor(particle_ids, device=initial_state.device)
+    if particle_ids.shape != (n,):
+        raise ValueError("particle_ids must have shape [N]")
+
+    start_z_key = float(z_start.detach()[0].cpu()) if n else 0.0
+    stop_tensor = _parameter(z_stop, initial_state)
+    if stop_tensor.ndim != 0:
+        raise ValueError("z_stop must be a scalar")
+    stop_key = float(stop_tensor.detach().cpu())
+    if z_save is None:
+        save_planes = []
+    else:
+        save_planes = list(z_save)
+
+    def z_key(value: Any) -> float:
+        if isinstance(value, torch.Tensor):
+            if value.ndim != 0:
+                raise ValueError("z planes must be scalar")
+            return float(value.detach().cpu())
+        return float(value)
+
+    segments = tuple(force for force in forces if isinstance(force, Segment))
+    global_forces = tuple(force for force in forces if not isinstance(force, Segment))
+    if any(z_key(segment.stop) <= z_key(segment.start) for segment in segments):
+        raise ValueError("each force segment must have stop greater than start")
+    if any(z_key(volume.stop) <= z_key(volume.start) for volume in volumes):
+        raise ValueError("each volume must have stop greater than start")
+    segment_boundaries = [plane for segment in segments for plane in (segment.start, segment.stop)]
+    volume_boundaries = [plane for volume in volumes for plane in (volume.start, volume.stop)]
+    configured_planes = save_planes + [aperture.z for aperture in apertures] + segment_boundaries + volume_boundaries
+    for plane in configured_planes:
+        key = z_key(plane)
+        if key < start_z_key or key > stop_key:
+            raise ValueError("output, aperture, force, and volume planes must lie in the propagation range")
+    # Detached keys determine the fixed schedule order. The actual tensor
+    # values below still determine each interval length and retain gradients.
+    scheduled = [(z_key(a.z), a.z) for a in apertures]
+    scheduled.extend((z_key(plane), plane) for plane in segment_boundaries)
+    scheduled.extend((z_key(plane), plane) for plane in volume_boundaries)
+    scheduled.extend((z_key(z), z) for z in save_planes)
+    scheduled.append((stop_key, stop_tensor))
+    knot_groups = {}
+    for key, plane in scheduled:
+        knot_groups.setdefault(key, []).append(plane)
+    knots = sorted(knot_groups.items())
+    output_plane_keys = {z_key(z) for z in save_planes} | {stop_key}
+
+    state = initial_state
+    hard = torch.ones(n, dtype=torch.bool, device=initial_state.device)
+    smooth = initial_state.new_ones(n)
+    volume_minimum_margins = [initial_state.new_full((n,), float("inf")) for _ in volumes]
+
+    def check_volumes_at(state_at_plane: Any, plane_key: float) -> None:
+        for index, volume in enumerate(volumes):
+            if z_key(volume.start) <= plane_key <= z_key(volume.stop):
+                margin = volume.signed_margin(state_at_plane)
+                if margin.shape != (n,):
+                    raise ValueError("volume signed_margin must return shape [N]")
+                volume_minimum_margins[index] = torch.minimum(
+                    volume_minimum_margins[index], margin
+                )
+
+    states, times, planes = [state], [time], [state[0, 2] if n else initial_state.new_zeros(())]
+    current_z = state[0, 2] if n else initial_state.new_zeros(())
+    check_volumes_at(state, start_z_key)
+    for aperture in apertures:
+        if z_key(aperture.z) == start_z_key:
+            hard = hard & aperture.hard_acceptance(state)
+            smooth = smooth * aperture.smooth_acceptance(state, smooth_width)
+    # Different particles may have slightly different starting z. This API
+    # expects one common source plane; enforce that to keep a shared RK schedule.
+    if n and not torch.all(z_start == z_start[0]).item():
+        raise ValueError("all particles must start on the same z plane")
+    nominal_step = (stop_tensor - current_z) / n_steps
+    for target_key, target_values in knots:
+        if target_key <= start_z_key:
+            continue
+        target_z = sum((_parameter(value, initial_state) for value in target_values)) / len(target_values)
+        target_z_tensor = _parameter(target_z, initial_state)
+        interval_length = target_key - current_z.detach().item()
+        interval_steps = max(1, int(torch.ceil(initial_state.new_tensor(interval_length) / nominal_step.detach()).item()))
+        dz = (target_z_tensor - current_z) / interval_steps
+        midpoint_key = (target_key + current_z.detach().item()) / 2
+        active_forces = global_forces + tuple(
+            segment.force
+            for segment in segments
+            if z_key(segment.start) <= midpoint_key < z_key(segment.stop)
+        )
+        active_volumes = tuple(
+            (index, volume)
+            for index, volume in enumerate(volumes)
+            if z_key(volume.start) <= midpoint_key < z_key(volume.stop)
+        )
+        if not active_forces and not record_path and not active_volumes:
+            # Exact drift avoids hundreds of tensor launches on empty sections
+            # and keeps gradients through source/stop positions analytic.
+            step_time = time + (target_z_tensor - current_z) / state[:, 5]
+            state = torch.cat(
+                (
+                    state[:, 0:1] + state[:, 3:4] * (step_time - time)[:, None],
+                    state[:, 1:2] + state[:, 4:5] * (step_time - time)[:, None],
+                    target_z_tensor.expand(n, 1),
+                    state[:, 3:6],
+                ),
+                dim=1,
+            )
+            time = step_time
+        else:
+            for step_index in range(interval_steps):
+                if active_forces:
+                    state, time = _rk4_step(state, time, dz, active_forces)
+                else:
+                    step_time = dz / state[:, 5]
+                    state = torch.cat(
+                        (
+                            state[:, :2] + state[:, 3:5] * step_time[:, None],
+                            state[:, 2:3] + dz,
+                            state[:, 3:6],
+                        ),
+                        dim=1,
+                    )
+                    time = time + step_time
+                for index, volume in active_volumes:
+                    margin = volume.signed_margin(state)
+                    if margin.shape != (n,):
+                        raise ValueError("volume signed_margin must return shape [N]")
+                    volume_minimum_margins[index] = torch.minimum(
+                        volume_minimum_margins[index], margin
+                    )
+                if record_path:
+                    states.append(state)
+                    times.append(time)
+                    planes.append(state[0, 2] if n else current_z + dz * (step_index + 1))
+        # Set the longitudinal coordinate exactly to the configured plane.
+        state = torch.cat((state[:, :2], target_z_tensor.expand(n, 1), state[:, 3:]), dim=1)
+        check_volumes_at(state, target_key)
+        for aperture in apertures:
+            if z_key(aperture.z) == target_key:
+                hard = hard & aperture.hard_acceptance(state)
+                smooth = smooth * aperture.smooth_acceptance(state, smooth_width)
+        if not record_path and target_key in output_plane_keys:
+            states.append(state)
+            times.append(time)
+            planes.append(state[0, 2] if n else target_z_tensor)
+        current_z = target_z_tensor
+
+    sampled_states = torch.stack(states, dim=0)
+    sampled_times = torch.stack(times, dim=0)
+    for margin in volume_minimum_margins:
+        hard = hard & (margin >= 0)
+        smooth = smooth * torch.sigmoid(margin / smooth_width)
+    return SimulationResult(
+        final_state=state,
+        final_time=time,
+        particle_ids=particle_ids,
+        hard_survival=hard,
+        smooth_survival=smooth,
+        sampled_z=torch.stack(planes),
+        sampled_states=sampled_states,
+        sampled_times=sampled_times,
+    )
