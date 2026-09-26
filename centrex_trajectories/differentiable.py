@@ -17,6 +17,7 @@ geometry are not represented by these force components.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import numbers
 from pathlib import Path
 import pickle
 from typing import Any, Iterable, Optional, Sequence, Tuple
@@ -633,6 +634,8 @@ class HardSimulationResult:
     still alive after collision checks at that plane. Rejection kind is 0 for
     survivors, 1 for an aperture, and 2 for a volume; rejection indices refer
     to the corresponding input ``apertures`` or ``volumes`` sequence.
+    ``rejection_z``, ``rejection_time``, and ``rejection_state`` describe the
+    first detected collision in source order; survivors have NaN values.
 
     Selection is discrete and has no gradient. Surviving state trajectories
     and force parameters remain connected to autograd through tensor indexing.
@@ -648,6 +651,8 @@ class HardSimulationResult:
     rejection_kind: Any  # [N_source] int: 0 alive, 1 aperture, 2 volume
     rejection_index: Any  # [N_source] int: index in corresponding input sequence
     rejection_z: Any  # [N_source], NaN for survivors
+    rejection_time: Any  # [N_source], NaN for survivors
+    rejection_state: Any  # [N_source, 6], NaN for survivors
     final_source_indices: Any  # [N_survivors], row indices into source arrays
     sampled_z: Any  # [K]
     sampled_states: Any  # tuple of [N_alive_at_plane, 6]
@@ -667,7 +672,14 @@ def _derivative(state: Any, time: Any, forces: Sequence[ForceComponent]):
     return torch.cat((state[:, 3:5] / vz[:, None], torch.ones_like(vz[:, None]), acceleration / vz[:, None]), dim=1), 1.0 / vz
 
 
-def _rk4_step(state: Any, time: Any, dz: Any, forces: Sequence[ForceComponent]):
+def _rk4_step(
+    state: Any,
+    time: Any,
+    dz: Any,
+    forces: Sequence[ForceComponent],
+    *,
+    return_derivatives: bool = False,
+):
     torch = _torch()
     d1, t1 = _derivative(state, time, forces)
     state2 = state + (dz / 2) * d1
@@ -696,7 +708,115 @@ def _rk4_step(state: Any, time: Any, dz: Any, forces: Sequence[ForceComponent]):
         torch._assert_async(valid_vz, "vz must remain finite and positive during propagation")
     elif not bool(valid_vz.item()):
         raise ValueError("vz must remain finite and positive during propagation")
+    if return_derivatives:
+        # d1 is already the derivative at the left endpoint. One extra force
+        # evaluation supplies the right endpoint derivative for dense output.
+        d_end, t_end = _derivative(next_state, next_time, forces)
+        return next_state, next_time, d1, d_end, t1, t_end
     return next_state, next_time
+
+
+def _hermite_state(
+    state0: Any,
+    state1: Any,
+    time0: Any,
+    time1: Any,
+    dz: Any,
+    derivative0: Any,
+    derivative1: Any,
+    time_derivative0: Any,
+    time_derivative1: Any,
+    fraction: Any,
+):
+    """Evaluate cubic Hermite dense output at scalar or per-particle fractions."""
+    torch = _torch()
+    s = fraction if isinstance(fraction, torch.Tensor) else state0.new_tensor(fraction)
+    if s.ndim == 0:
+        s_state = s
+    else:
+        s_state = s[:, None]
+    s2, s3 = s_state * s_state, s_state * s_state * s_state
+    h00, h10 = 2 * s3 - 3 * s2 + 1, s3 - 2 * s2 + s_state
+    h01, h11 = -2 * s3 + 3 * s2, s3 - s2
+    state = (
+        h00 * state0
+        + h10 * dz * derivative0
+        + h01 * state1
+        + h11 * dz * derivative1
+    )
+    if s.ndim:
+        h00_time, h10_time = h00.squeeze(-1), h10.squeeze(-1)
+        h01_time, h11_time = h01.squeeze(-1), h11.squeeze(-1)
+    else:
+        h00_time, h10_time, h01_time, h11_time = h00, h10, h01, h11
+    time = (
+        h00_time * time0
+        + h10_time * dz * time_derivative0
+        + h01_time * time1
+        + h11_time * dz * time_derivative1
+    )
+    return state, time
+
+
+def _locate_hermite_crossing(
+    volume: Any,
+    state0: Any,
+    state1: Any,
+    time0: Any,
+    time1: Any,
+    dz: Any,
+    derivative0: Any,
+    derivative1: Any,
+    time_derivative0: Any,
+    time_derivative1: Any,
+    fraction0: Any,
+    fraction1: Any,
+    crossed: Any,
+):
+    """Bisect a sampled clear-to-collision bracket on a Hermite step."""
+    torch = _torch()
+    rows = torch.nonzero(crossed, as_tuple=False).flatten()
+    root_fraction = torch.full_like(time0, float("inf"))
+    if rows.numel() == 0:
+        return crossed, root_fraction
+    selected_state0 = state0[rows]
+    selected_state1 = state1[rows]
+    selected_time0 = time0[rows]
+    selected_time1 = time1[rows]
+    selected_derivative0 = derivative0[rows]
+    selected_derivative1 = derivative1[rows]
+    selected_time_derivative0 = time_derivative0[rows]
+    selected_time_derivative1 = time_derivative1[rows]
+    low = (
+        fraction0[rows]
+        if isinstance(fraction0, torch.Tensor)
+        else torch.full_like(time0[rows], fraction0)
+    )
+    high = (
+        fraction1[rows]
+        if isinstance(fraction1, torch.Tensor)
+        else torch.full_like(time1[rows], fraction1)
+    )
+    for _ in range(32):
+        middle = (low + high) / 2
+        middle_state, _ = _hermite_state(
+            selected_state0,
+            selected_state1,
+            selected_time0,
+            selected_time1,
+            dz,
+            selected_derivative0,
+            selected_derivative1,
+            selected_time_derivative0,
+            selected_time_derivative1,
+            middle,
+        )
+        middle_margin = volume.signed_margin(middle_state)
+        on_clear_side = middle_margin >= 0
+        low = torch.where(on_clear_side, middle, low)
+        high = torch.where(~on_clear_side, middle, high)
+    root_fraction[rows] = (low + high) / 2
+    return crossed, root_fraction
 
 
 def propagate_z(
@@ -712,6 +832,8 @@ def propagate_z(
     z_save: Optional[Iterable[float]] = None,
     smooth_width: float = 1e-4,
     record_path: bool = False,
+    collision_detection: str = "events",
+    collision_substeps: int = 8,
 ) -> SimulationResult:
     """Propagate a batch between longitudinal planes with fixed-step RK4.
 
@@ -727,14 +849,19 @@ def propagate_z(
         apertures: Thin aperture planes. Particles remain in the batch after a
             collision; acceptance is reported by hard and smooth weights.
         volumes: Finite-length collision geometry such as ``Bore`` or
-            ``PlateElectrodes``. Its margin is checked at each integration
-            node within its z span. Increase ``n_steps`` to check convergence
-            of volume collision detection.
+            ``PlateElectrodes``. In ``events`` mode, margins are checked at
+            interior Hermite dense-output probes as well as integration nodes.
         z_save: Additional output planes, strictly within the propagation range.
         smooth_width: Positive signed-distance scale in metres for smooth masks.
         record_path: If true, also return each internal integration step in the
             sampled arrays. Otherwise arrays contain the start, requested
             ``z_save`` planes, and stop only.
+        collision_detection: ``"events"`` samples each RK4 step at
+            ``collision_substeps`` equally spaced Hermite fractions;
+            ``"nodes"`` preserves integration-node-only volume checks.
+        collision_substeps: Positive number of interior collision intervals
+            per RK4 step in event mode. A negative-margin excursion wholly
+            between probes can still be missed for arbitrary geometries.
 
     Returns:
         :class:`SimulationResult`, with exact states at all requested planes.
@@ -762,6 +889,14 @@ def propagate_z(
         raise TypeError("initial_state must use a floating-point dtype")
     if n_steps < 1:
         raise ValueError("n_steps must be at least 1")
+    if collision_detection not in ("events", "nodes"):
+        raise ValueError("collision_detection must be 'events' or 'nodes'")
+    if isinstance(collision_substeps, bool) or not isinstance(
+        collision_substeps, numbers.Integral
+    ):
+        raise TypeError("collision_substeps must be an integer")
+    if collision_substeps < 1:
+        raise ValueError("collision_substeps must be at least 1")
     if smooth_width <= 0:
         raise ValueError("smooth_width must be positive")
 
@@ -913,8 +1048,15 @@ def propagate_z(
             time = step_time
         else:
             for step_index in range(interval_steps):
+                step_state0, step_time0 = state, time
+                use_events = collision_detection == "events" and bool(active_volumes)
                 if active_forces:
-                    state, time = _rk4_step(state, time, dz, active_forces)
+                    if use_events:
+                        state, time, derivative0, derivative1, time_derivative0, time_derivative1 = _rk4_step(
+                            state, time, dz, active_forces, return_derivatives=True
+                        )
+                    else:
+                        state, time = _rk4_step(state, time, dz, active_forces)
                 else:
                     step_time = dz / state[:, 5]
                     state = torch.cat(
@@ -926,13 +1068,44 @@ def propagate_z(
                         dim=1,
                     )
                     time = time + step_time
-                for index, volume in active_volumes:
-                    margin = volume.signed_margin(state)
-                    if margin.shape != (n,):
-                        raise ValueError("volume signed_margin must return shape [N]")
-                    volume_minimum_margins[index] = torch.minimum(
-                        volume_minimum_margins[index], margin
-                    )
+                    if use_events:
+                        derivative0, time_derivative0 = _derivative(
+                            step_state0, step_time0, ()
+                        )
+                        derivative1, time_derivative1 = _derivative(state, time, ())
+                if use_events:
+                    for probe_index in range(1, collision_substeps + 1):
+                        fraction = probe_index / collision_substeps
+                        if probe_index == collision_substeps:
+                            probe_state = state
+                        else:
+                            probe_state, _ = _hermite_state(
+                                step_state0,
+                                state,
+                                step_time0,
+                                time,
+                                dz,
+                                derivative0,
+                                derivative1,
+                                time_derivative0,
+                                time_derivative1,
+                                fraction,
+                            )
+                        for index, volume in active_volumes:
+                            margin = volume.signed_margin(probe_state)
+                            if margin.shape != (n,):
+                                raise ValueError("volume signed_margin must return shape [N]")
+                            volume_minimum_margins[index] = torch.minimum(
+                                volume_minimum_margins[index], margin
+                            )
+                else:
+                    for index, volume in active_volumes:
+                        margin = volume.signed_margin(state)
+                        if margin.shape != (n,):
+                            raise ValueError("volume signed_margin must return shape [N]")
+                        volume_minimum_margins[index] = torch.minimum(
+                            volume_minimum_margins[index], margin
+                        )
                 if record_path:
                     states.append(state)
                     times.append(time)
@@ -990,15 +1163,20 @@ def propagate_z_hard(
     apertures: Iterable[Aperture] = (),
     volumes: Iterable[Any] = (),
     z_save: Optional[Iterable[float]] = None,
+    collision_detection: str = "events",
+    collision_substeps: int = 8,
 ) -> HardSimulationResult:
     """Propagate and remove particles immediately after hard collisions.
 
     This forward simulation compacts the active batch at thin aperture planes
-    and at each sampled node inside finite volumes. Volume collisions are
-    detected at the entrance, integration nodes, and span endpoints; a wall
-    crossing between nodes can be missed, so increase ``n_steps`` to refine
-    detection. Requested observations are ragged tuples containing only
-    particles still alive after collision checks at that plane.
+    at thin aperture planes. In ``events`` mode, finite-volume margins are
+    sampled at Hermite dense-output probes within each RK4 step and first
+    clear-to-collision crossings are localized on that interpolant. The
+    ``nodes`` mode preserves integration-node-only volume checks. A negative
+    excursion wholly between probes can still be missed; increase ``n_steps``
+    or ``collision_substeps`` to refine detection. Requested observations are
+    ragged tuples containing only particles still alive after collision
+    checks at that plane.
 
     Survival decisions are discrete and have no gradient. Tensor indexing
     preserves gradients through states and forces for the surviving particles,
@@ -1018,6 +1196,14 @@ def propagate_z_hard(
         raise TypeError("initial_state must use a floating-point dtype")
     if n_steps < 1:
         raise ValueError("n_steps must be at least 1")
+    if collision_detection not in ("events", "nodes"):
+        raise ValueError("collision_detection must be 'events' or 'nodes'")
+    if isinstance(collision_substeps, bool) or not isinstance(
+        collision_substeps, numbers.Integral
+    ):
+        raise TypeError("collision_substeps must be an integer")
+    if collision_substeps < 1:
+        raise ValueError("collision_substeps must be at least 1")
 
     forces, apertures, volumes = tuple(forces), tuple(apertures), tuple(volumes)
     n_source = initial_state.shape[0]
@@ -1055,6 +1241,8 @@ def propagate_z_hard(
     rejection_kind = torch.zeros(n_source, dtype=torch.int8, device=initial_state.device)
     rejection_index = torch.full((n_source,), -1, dtype=torch.int64, device=initial_state.device)
     rejection_z = initial_state.new_full((n_source,), float("nan"))
+    rejection_time = initial_state.new_full((n_source,), float("nan"))
+    rejection_state = initial_state.new_full((n_source, 6), float("nan"))
     state = initial_state
 
     stop_key = float(stop_tensor.detach().cpu())
@@ -1094,18 +1282,38 @@ def propagate_z_hard(
     knots = sorted(knot_groups.items())
     output_plane_keys = {z_key(z) for z in save_planes} | {stop_key}
 
-    def compact(keep: Any, kind: int, index: int, detected_z: Any) -> None:
+    def compact(
+        keep: Any,
+        kind: int,
+        index: Any,
+        detected_z: Any,
+        detected_time: Any = None,
+        detected_state: Any = None,
+        confirmed_rejection: bool = False,
+    ) -> None:
         nonlocal state, time, particle_ids, source_rows
         if keep.shape != (state.shape[0],):
             raise ValueError("collision acceptance must return shape [N_active]")
-        if keep.numel() == 0 or bool(torch.all(keep).item()):
+        if keep.numel() == 0 or (
+            not confirmed_rejection and bool(torch.all(keep).item())
+        ):
             return
         dead_rows = source_rows[~keep]
         if dead_rows.numel():
             hard_survival[dead_rows] = False
             rejection_kind[dead_rows] = kind
-            rejection_index[dead_rows] = index
-            rejection_z[dead_rows] = _parameter(detected_z, initial_state)
+            if isinstance(index, torch.Tensor):
+                rejection_index[dead_rows] = index[~keep]
+            else:
+                rejection_index[dead_rows] = index
+            z_values = _parameter(detected_z, initial_state)
+            rejection_z[dead_rows] = (
+                z_values[~keep] if z_values.ndim else z_values
+            ).detach()
+            time_values = time if detected_time is None else detected_time
+            state_values = state if detected_state is None else detected_state
+            rejection_time[dead_rows] = time_values[~keep].detach()
+            rejection_state[dead_rows] = state_values[~keep].detach()
         state = state[keep]
         time = time[keep]
         particle_ids = particle_ids[keep]
@@ -1178,8 +1386,15 @@ def propagate_z_hard(
             for _ in range(interval_steps):
                 if state.shape[0] == 0:
                     break
+                step_state0, step_time0 = state, time
+                use_events = collision_detection == "events" and bool(active_volumes)
                 if active_forces:
-                    state, time = _rk4_step(state, time, dz, active_forces)
+                    if use_events:
+                        state, time, derivative0, derivative1, time_derivative0, time_derivative1 = _rk4_step(
+                            state, time, dz, active_forces, return_derivatives=True
+                        )
+                    else:
+                        state, time = _rk4_step(state, time, dz, active_forces)
                 else:
                     step_time = dz / state[:, 5]
                     state = torch.cat((
@@ -1188,13 +1403,128 @@ def propagate_z_hard(
                         state[:, 3:6],
                     ), dim=1)
                     time = time + step_time
-                for index, volume in active_volumes:
-                    if state.shape[0] == 0:
-                        break
-                    margin = volume.signed_margin(state)
-                    if margin.shape != (state.shape[0],):
-                        raise ValueError("volume signed_margin must return shape [N_active]")
-                    compact(margin >= 0, 2, index, state[0, 2])
+                    if use_events:
+                        derivative0, time_derivative0 = _derivative(step_state0, step_time0, ())
+                        derivative1, time_derivative1 = _derivative(state, time, ())
+                if use_events:
+                    previous_fraction = 0.0
+                    previous_margins = {
+                        index: volume.signed_margin(step_state0)
+                        for index, volume in active_volumes
+                    }
+                    candidate_masks = {
+                        index: torch.zeros(
+                            state.shape[0], dtype=torch.bool, device=state.device
+                        )
+                        for index, _ in active_volumes
+                    }
+                    candidate_fraction0 = {
+                        index: torch.zeros_like(time) for index, _ in active_volumes
+                    }
+                    candidate_fraction1 = {
+                        index: torch.zeros_like(time) for index, _ in active_volumes
+                    }
+                    for probe_index in range(1, collision_substeps + 1):
+                        fraction = probe_index / collision_substeps
+                        if probe_index == collision_substeps:
+                            probe_state = state
+                        else:
+                            probe_state, _ = _hermite_state(
+                                step_state0,
+                                state,
+                                step_time0,
+                                time,
+                                dz,
+                                derivative0,
+                                derivative1,
+                                time_derivative0,
+                                time_derivative1,
+                                fraction,
+                            )
+                        current_margins = {}
+                        for index, volume in active_volumes:
+                            margin = volume.signed_margin(probe_state)
+                            if margin.shape != (state.shape[0],):
+                                raise ValueError("volume signed_margin must return shape [N_active]")
+                            current_margins[index] = margin
+                            crossed = (
+                                (previous_margins[index] >= 0)
+                                & (margin < 0)
+                                & ~candidate_masks[index]
+                            )
+                            candidate_fraction0[index] = torch.where(
+                                crossed,
+                                torch.full_like(time, previous_fraction),
+                                candidate_fraction0[index],
+                            )
+                            candidate_fraction1[index] = torch.where(
+                                crossed,
+                                torch.full_like(time, fraction),
+                                candidate_fraction1[index],
+                            )
+                            candidate_masks[index] = candidate_masks[index] | crossed
+                        previous_fraction = fraction
+                        previous_margins = current_margins
+                    best_fraction = torch.full_like(time, float("inf"))
+                    best_index = torch.full(
+                        (state.shape[0],), -1, dtype=torch.int64, device=state.device
+                    )
+                    for index, volume in active_volumes:
+                        crossed, root_fraction = _locate_hermite_crossing(
+                            volume,
+                            step_state0,
+                            state,
+                            step_time0,
+                            time,
+                            dz,
+                            derivative0,
+                            derivative1,
+                            time_derivative0,
+                            time_derivative1,
+                            candidate_fraction0[index],
+                            candidate_fraction1[index],
+                            candidate_masks[index],
+                        )
+                        earlier = crossed & (root_fraction < best_fraction)
+                        best_fraction = torch.where(earlier, root_fraction, best_fraction)
+                        best_index = torch.where(
+                            earlier,
+                            torch.full_like(best_index, index),
+                            best_index,
+                        )
+                    already_hit = torch.isfinite(best_fraction)
+                    hit_fraction = best_fraction
+                    hit_index = best_index
+                    if bool(torch.any(already_hit).item()):
+                        contact_state, contact_time = _hermite_state(
+                            step_state0,
+                            state,
+                            step_time0,
+                            time,
+                            dz,
+                            derivative0,
+                            derivative1,
+                            time_derivative0,
+                            time_derivative1,
+                            hit_fraction.clamp(0, 1),
+                        )
+                        compact(
+                            ~already_hit,
+                            2,
+                            hit_index,
+                            contact_state[:, 2],
+                            detected_time=contact_time,
+                            detected_state=contact_state,
+                            confirmed_rejection=True,
+                        )
+                else:
+                    for index, volume in active_volumes:
+                        if state.shape[0] == 0:
+                            break
+                        margin = volume.signed_margin(state)
+                        if margin.shape != (state.shape[0],):
+                            raise ValueError("volume signed_margin must return shape [N_active]")
+                        compact(margin >= 0, 2, index, state[0, 2])
 
         if state.shape[0]:
             state = torch.cat((state[:, :2], target_z_tensor.expand(state.shape[0], 1), state[:, 3:]), dim=1)
@@ -1217,6 +1547,8 @@ def propagate_z_hard(
         rejection_kind=rejection_kind,
         rejection_index=rejection_index,
         rejection_z=rejection_z,
+        rejection_time=rejection_time,
+        rejection_state=rejection_state,
         final_source_indices=source_rows,
         sampled_z=torch.stack(sampled_z),
         sampled_states=tuple(sampled_states),

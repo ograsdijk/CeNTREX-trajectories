@@ -35,6 +35,10 @@ def test_named_beamline_element_compiles_force_and_geometry_maps():
         rejection_kind=torch.tensor([2, 1, 0]),
         rejection_index=torch.tensor([0, 0, -1]),
         rejection_z=torch.tensor([0.4, 0.9, float("nan")]),
+        rejection_time=torch.tensor([0.04, 0.09, float("nan")]),
+        rejection_state=torch.tensor(
+            [[1.0, 2.0, 0.4, 3.0, 4.0, 5.0], [6.0, 7.0, 0.9, 8.0, 9.0, 10.0], [float("nan")] * 6]
+        ),
     )
     volume_record, aperture_record = compiled.rejection_records(result)
     assert (volume_record.source_index, volume_record.particle_id, volume_record.kind, volume_record.element_name) == (
@@ -45,6 +49,8 @@ def test_named_beamline_element_compiles_force_and_geometry_maps():
     )
     assert volume_record.z == pytest.approx(0.4)
     assert aperture_record.z == pytest.approx(0.9)
+    assert volume_record.time == pytest.approx(0.04)
+    assert volume_record.state == pytest.approx((1.0, 2.0, 0.4, 3.0, 4.0, 5.0))
 
 
 def test_named_force_and_volume_spans_must_match_unless_explicit():

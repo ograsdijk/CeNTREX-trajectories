@@ -30,6 +30,14 @@ collisions are sampled along the path, so refine `n_steps` near walls. The tenso
 `Bore` accepts `start` and `stop` endpoints, while the legacy `Bore` accepts
 `z` and `length`.
 
+Finite-volume collisions now default to `collision_detection="events"` in both
+tensor propagation functions. This probes within each RK4 step and can change
+survival counts compared with earlier 0.5.0 runs that checked nodes only. Use
+`collision_detection="nodes"` to reproduce those runs. Increase `n_steps` or
+`collision_substeps` to check event resolution; a crossing entirely between
+probes can still be missed. Hard-pruned results also include source-ordered
+`rejection_state` and `rejection_time`, with NaNs for survivors.
+
 For inverse modeling, define trainable tensors for source or component
 parameters, compute your observable from the result, and call `.backward()` on
 its loss. Use smooth survival for transmission objectives; hard pass/fail

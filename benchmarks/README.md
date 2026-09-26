@@ -95,7 +95,84 @@ small-batch CUDA cases are slower. The harmonic CPU case at 10,000 particles is
 also slower than the existing NumPy RK4. They are measurements for this run,
 not general speed guarantees.
 
+## Finite-wall crossing localization
+
+`run_collision_event_benchmark.py` compares finite-volume `collision_detection="nodes"`
+with `collision_detection="events"` and the legacy per-particle SciPy event
+solver. Its exact regression uses `x(z)=4z(1-z)`, `vz=1 m/s`, and a cylindrical
+bore of radius `0.5 m` over `0 <= z <= 1 m`. The trajectory leaves the bore at
+`z=(1-sqrt(0.5))/2`, re-enters before the endpoint, and finishes inside. A
+single-step node check therefore sees only clear endpoints; event mode must
+report the first crossing and agree with the analytic state and SciPy event.
+The runner also checks that dense and hard tensor propagation agree on the
+survival mask.
+
+A second exact parabola has a brief wall excursion centered at `z=0.47 m`.
+The default eight probes per RK4 interval can miss this narrow excursion; the
+runner compares eight and thirty-two probes to make the finite event-probe
+resolution explicit. For performance, the runner reuses the seeded TlF-like
+source, fitted COMSOL lens, early aperture, transport bore, and lens bore from
+the pruning benchmark. It times mild and severe transmission
+cases with node/event hard propagation on CPU and available CUDA. The legacy
+SciPy CPU event baseline is recorded separately on the exact analytic
+trajectory, where all solvers perform equivalent work. Each tensor pair uses
+identical inputs and records survival-ID parity, rejection counts, raw timing
+samples, solver settings, hardware/software versions, and Git status in the
+result JSON.
+
+Run the default stored workload from the repository root:
+
+```powershell
+python benchmarks/run_collision_event_benchmark.py `
+  --output benchmarks/results/collision-events-windows.json
+```
+
+Use `--particles`, `--steps`, `--collision-substeps`, `--warmups`, and
+`--repeats` to select another timing workload. Keep the recorded configuration
+and machine metadata with each result; these measurements describe the tested
+workload and do not imply a universal event-mode overhead.
+
+### Measured run
+
+Runs were collected on Windows 11, Python 3.13.9, NumPy 2.2.6, PyTorch
+2.11.0+cu128, an NVIDIA RTX 5070 Ti, and a 16-logical-CPU AMD processor. Each
+used float64, 128 RK4 steps, and eight event probes per step. The 10k run used
+two warmups and three repeats; 100k and 1m used one warmup and two repeats.
+All mild/severe CPU/CUDA pairs had identical node/event survivor IDs.
+
+| Particles | Attrition | Survivors | CPU nodes / events | CUDA nodes / events |
+| ---: | --- | ---: | ---: | ---: |
+| 10,000 | Severe | 1,271 | 0.301 / 0.515 s (1.71×) | 0.624 / 1.430 s (2.29×) |
+| 10,000 | Mild | 9,971 | 0.987 / 1.555 s (1.58×) | 0.616 / 1.270 s (2.06×) |
+| 100,000 | Severe | 12,127 | 1.091 / 1.688 s (1.55×) | 0.679 / 1.453 s (2.14×) |
+| 100,000 | Mild | 99,615 | 3.977 / 5.631 s (1.42×) | 1.279 / 2.178 s (1.70×) |
+| 1,000,000 | Severe | 120,422 | 4.936 / 7.141 s (1.45×) | 1.341 / 2.406 s (1.79×) |
+| 1,000,000 | Mild | 996,222 | 45.839 / 70.690 s (1.54×) | 8.661 / 12.427 s (1.43×) |
+
+The raw samples and run metadata are in the [10k](results/collision-events-windows-20260926.json),
+[100k](results/collision-events-100000-windows-20260926.json), and
+[1m](results/collision-events-1000000-windows-20260926.json) records. At one
+million particles, CUDA peak allocation reached 2.58 GB for mild event mode.
+
+The analytic trajectory's first crossing is at `z=0.14644660940673 m` and
+`t=0.14644660940673 s`. SciPy and tensor event mode both reject it; tensor
+event mode reports `z=0.14644660941849 m` (1.18×10⁻¹¹ m error), while node mode
+keeps it because both sampled endpoints are clear. The narrow excursion's
+first crossing is at `z=0.45513729499721 m`: eight probes miss it and 32 probes
+locate it within 4.9×10⁻¹⁴ m. This establishes the resolution limit: event
+mode samples a finite number of interpolated positions, so sufficiently brief
+excursions can still fall between probes. Dense 1,000-particle forward/backward
+measurements use mean smooth survival as the objective and differentiate the
+transport-bore radius. Node/event gradients are finite and agree at
+33.745974 m⁻¹ on CPU and CUDA; the raw timings are included in each result.
+
 ## Dense versus hard-pruned propagation
+
+The checked-in pruning measurements below are historical: they were collected
+before event mode became the default and used integration-node-only finite
+volume checks. Their timings should not be compared directly with the current
+event-mode results above. Set `collision_detection="nodes"` to reproduce that
+collision-check policy.
 
 `run_pruning_benchmark.py` compares `differentiable.propagate_z` with
 `differentiable.propagate_z_hard` on identical seeded inputs. It uses the

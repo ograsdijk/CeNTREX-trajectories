@@ -115,9 +115,19 @@ class CompiledBeamline:
         """Resolve hard result rejection codes/indices to named elements.
 
         This is an on-demand diagnostic conversion; propagation itself keeps
-        tensor metadata and does not copy collision records to the host.
+        tensor metadata and does not copy collision records to the host. Each
+        returned record carries the first-crossing ``(x, y, z, vx, vy, vz)``
+        state and time, and records follow original source-row order.
         """
-        required = ("source_particle_ids", "hard_survival", "rejection_kind", "rejection_index", "rejection_z")
+        required = (
+            "source_particle_ids",
+            "hard_survival",
+            "rejection_kind",
+            "rejection_index",
+            "rejection_z",
+            "rejection_time",
+            "rejection_state",
+        )
         if any(not hasattr(result, name) for name in required):
             raise TypeError("result does not contain hard rejection metadata")
         ids = result.source_particle_ids.detach().cpu().tolist()
@@ -125,6 +135,8 @@ class CompiledBeamline:
         kinds = result.rejection_kind.detach().cpu().tolist()
         indices = result.rejection_index.detach().cpu().tolist()
         locations = result.rejection_z.detach().cpu().tolist()
+        times = result.rejection_time.detach().cpu().tolist()
+        states = result.rejection_state.detach().cpu().tolist()
         records = []
         for source_index, (particle_id, survived, code, index, z) in enumerate(
             zip(ids, alive, kinds, indices, locations)
@@ -141,6 +153,8 @@ class CompiledBeamline:
                     kind=kind,
                     element_name=self.rejection_element(kind, int(index)),
                     z=float(z),
+                    time=float(times[source_index]),
+                    state=tuple(float(value) for value in states[source_index]),
                 )
             )
         return tuple(records)
@@ -148,11 +162,15 @@ class CompiledBeamline:
 
 @dataclass(frozen=True)
 class RejectionRecord:
+    """One rejected source particle and its first collision state/time."""
+
     source_index: int
     particle_id: int
     kind: str
     element_name: str
     z: float
+    time: float
+    state: tuple[float, float, float, float, float, float]
 
 
 class Beamline:

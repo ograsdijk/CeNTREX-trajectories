@@ -181,22 +181,29 @@ not a reader for arbitrary 3D field grids.
 
 Finite-length `Bore` and `PlateElectrodes` collision geometry can be passed in
 `volumes=(...)`. The solver checks their clearance at integration nodes along
-the active z span, returns hard survival, and uses the minimum clearance for a
-smooth survival weight. Check collision results as `n_steps` increases; a
-trajectory can cross a wall between two nodes. The field and geometry remain
-separate components, so fitting lens voltage does not implicitly change bore
-size. The tensor `Bore(x, y, start, stop, radius)` takes two axial endpoints;
+the active z span and, by default, at seven interior probes per RK4 step
+before checking the endpoint. It returns hard survival and uses the minimum
+sampled clearance for a smooth survival weight.
+`collision_detection="nodes"` selects the former node-only behavior;
+`collision_substeps` changes the event probe resolution.
+The event mode locates the first detected crossing on a cubic interpolation of
+the step. It can still miss an excursion entirely between probes, so check
+collision results as `n_steps` and `collision_substeps` increase. The field and
+geometry remain separate components, so fitting lens voltage does not
+implicitly change bore size. The tensor `Bore(x, y, start, stop, radius)` takes two axial endpoints;
 the legacy `Bore` instead takes a start `z` and `length`. Large gradient graphs
 retain integration intermediates, so use smaller
 particle batches for inverse loops than for forward-only scans.
 
 For physical forward counts, use `propagate_z_hard`. It removes particles at
-aperture planes and sampled nodes inside finite volumes, so later forces run
+aperture planes and after volume crossing checks, so later forces run
 on the surviving batch. Its `final_state` and `final_time` contain survivors
 only; `hard_survival`, rejection kind/index/z, and source IDs retain the input
-order. `sampled_states`, `sampled_times`, and `sampled_source_indices` are
+order. Rejected particles also retain `rejection_state` and `rejection_time`
+at their detected first crossing; survivors have NaNs in those fields.
+`sampled_states`, `sampled_times`, and `sampled_source_indices` are
 ragged tuples containing survivors at each requested plane. Geometry crossings
-between integration nodes can be missed, so check results as `n_steps` grows.
+between event probes can be missed, so check results as the resolution grows.
 Use dense `propagate_z` for inverse objectives that need smooth survival
 weights. Its `sampled_hard_survival` and `sampled_smooth_survival` describe
 cumulative acceptance at each sampled plane, so an earlier observation is not

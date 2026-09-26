@@ -1,0 +1,594 @@
+{
+  "benchmark": "finite-wall event localization versus integration-node checks",
+  "configuration": {
+    "collision_substeps": 8,
+    "exact_steps": 1,
+    "particles": 10000,
+    "repeats": 3,
+    "steps": 128,
+    "warmups": 2
+  },
+  "environment": {
+    "cuda_available": true,
+    "cuda_device": "NVIDIA GeForce RTX 5070 Ti",
+    "git": {
+      "dirty": true,
+      "dirty_paths": [
+        "Examples/surrogates/CeNTREX EQL surrogate.ipynb",
+        "MIGRATION.md",
+        "README.md",
+        "benchmarks/README.md",
+        "centrex_trajectories/beamline_elements.py",
+        "centrex_trajectories/beamline_objects.py",
+        "centrex_trajectories/differentiable.py",
+        "tests/test_beamline_inverse_helpers.py",
+        "Examples/surrogates/data_te_full.npz",
+        "Examples/surrogates/data_tr_full.npz",
+        "Examples/surrogates/data_va_full.npz",
+        "benchmarks/results/collision-events-preoptimization-diagnostic-20260926.json",
+        "benchmarks/results/collision-events-windows-20260926.json",
+        "benchmarks/run_collision_event_benchmark.py",
+        "tests/test_collision_events.py",
+        "tests/test_collision_records.py"
+      ],
+      "revision": "3bb6c11bf2562302491e114a23374929bad55c23"
+    },
+    "installed_distribution_version": "0.4.1",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "project_version": "0.5.0",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "timestamp_utc": "2026-09-26T18:19:16.173600+00:00",
+    "torch": "2.11.0+cu128"
+  },
+  "exact_exit_reentry_validation": {
+    "analytic": {
+      "endpoint_inside_bore": true,
+      "first_collision_state": [
+        0.5,
+        0.0,
+        0.1464466094067262,
+        2.8284271247461903,
+        0.0,
+        1.0
+      ],
+      "first_collision_z_m": 0.1464466094067262,
+      "reentry_z_m": 0.8535533905932737
+    },
+    "legacy_scipy": {
+      "collisions": 1,
+      "first_collision_state": [
+        0.5,
+        0.0,
+        0.1464466094067262,
+        2.82842712474619,
+        0.0,
+        1.0
+      ],
+      "first_collision_time_s": 0.14644660940672624,
+      "first_collision_z_m": 0.1464466094067262,
+      "survivors": 0
+    },
+    "tensor_hard": [
+      {
+        "collision_state": null,
+        "collision_time_s": null,
+        "collision_z_m": null,
+        "dense_survival_matches_hard": true,
+        "device": "cpu",
+        "max_abs_z_error_vs_analytic_m": null,
+        "mode": "nodes",
+        "survived": true
+      },
+      {
+        "collision_state": [
+          0.5000000000332728,
+          0.0,
+          0.14644660941848997,
+          2.8284271246520802,
+          0.0,
+          1.0
+        ],
+        "collision_time_s": 0.14644660941848997,
+        "collision_z_m": 0.14644660941848997,
+        "dense_survival_matches_hard": true,
+        "device": "cpu",
+        "max_abs_z_error_vs_analytic_m": 1.1763756635474465e-11,
+        "mode": "events",
+        "survived": false
+      },
+      {
+        "collision_state": null,
+        "collision_time_s": null,
+        "collision_z_m": null,
+        "dense_survival_matches_hard": true,
+        "device": "cuda",
+        "max_abs_z_error_vs_analytic_m": null,
+        "mode": "nodes",
+        "survived": true
+      },
+      {
+        "collision_state": [
+          0.5000000000332728,
+          0.0,
+          0.14644660941848997,
+          2.8284271246520802,
+          0.0,
+          1.0
+        ],
+        "collision_time_s": 0.14644660941848997,
+        "collision_z_m": 0.14644660941848997,
+        "dense_survival_matches_hard": true,
+        "device": "cuda",
+        "max_abs_z_error_vs_analytic_m": 1.1763756635474465e-11,
+        "mode": "events",
+        "survived": false
+      }
+    ],
+    "workload": {
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "radius_m": 0.5,
+        "z_bounds_m": [
+          0.0,
+          1.0
+        ]
+      },
+      "collision_substeps": 8,
+      "description": "exact parabolic exit/re-entry trajectory; collision occurs between integration nodes",
+      "equation": "x(z)=4z(1-z), y=0, z=t, ax=-8 m/s^2, vz=1 m/s",
+      "initial_state": [
+        0.0,
+        0.0,
+        0.0,
+        4.0,
+        0.0,
+        1.0
+      ],
+      "n_steps": 1
+    }
+  },
+  "inverse_forward_backward": {
+    "tensor_dense": [
+      {
+        "device": "cpu",
+        "modes": {
+          "event_vs_node_gradient": {
+            "absolute_difference_per_m": 0.0,
+            "relative_difference": 0.0
+          },
+          "events": {
+            "forward_backward_timing": {
+              "max_seconds": 0.45166740007698536,
+              "median_seconds": 0.43092620000243187,
+              "min_seconds": 0.42004979995545,
+              "repeats": 3,
+              "samples_seconds": [
+                0.43092620000243187,
+                0.42004979995545,
+                0.45166740007698536
+              ],
+              "warmups": 2
+            },
+            "gradient_abs": 33.74597446675567,
+            "gradient_finite": true,
+            "objective_gradient_wrt_transport_bore_radius_per_m": 33.74597446675567,
+            "peak_cuda_memory_bytes": null,
+            "smooth_survival_mean": 0.11566350205332769
+          },
+          "nodes": {
+            "forward_backward_timing": {
+              "max_seconds": 0.2689548999769613,
+              "median_seconds": 0.2684673999901861,
+              "min_seconds": 0.26770560001023114,
+              "repeats": 3,
+              "samples_seconds": [
+                0.2689548999769613,
+                0.2684673999901861,
+                0.26770560001023114
+              ],
+              "warmups": 2
+            },
+            "gradient_abs": 33.74597446675567,
+            "gradient_finite": true,
+            "objective_gradient_wrt_transport_bore_radius_per_m": 33.74597446675567,
+            "peak_cuda_memory_bytes": null,
+            "smooth_survival_mean": 0.11566350205332769
+          }
+        }
+      },
+      {
+        "device": "cuda",
+        "modes": {
+          "event_vs_node_gradient": {
+            "absolute_difference_per_m": 0.0,
+            "relative_difference": 0.0
+          },
+          "events": {
+            "forward_backward_timing": {
+              "max_seconds": 0.972719099954702,
+              "median_seconds": 0.9698981000110507,
+              "min_seconds": 0.9603226999752223,
+              "repeats": 3,
+              "samples_seconds": [
+                0.9698981000110507,
+                0.972719099954702,
+                0.9603226999752223
+              ],
+              "warmups": 2
+            },
+            "gradient_abs": 33.74597446675567,
+            "gradient_finite": true,
+            "objective_gradient_wrt_transport_bore_radius_per_m": 33.74597446675567,
+            "peak_cuda_memory_bytes": 12618240,
+            "smooth_survival_mean": 0.1156635020533277
+          },
+          "nodes": {
+            "forward_backward_timing": {
+              "max_seconds": 0.6341640999307856,
+              "median_seconds": 0.6051735000219196,
+              "min_seconds": 0.5872030999744311,
+              "repeats": 3,
+              "samples_seconds": [
+                0.6341640999307856,
+                0.6051735000219196,
+                0.5872030999744311
+              ],
+              "warmups": 2
+            },
+            "gradient_abs": 33.74597446675567,
+            "gradient_finite": true,
+            "objective_gradient_wrt_transport_bore_radius_per_m": 33.74597446675567,
+            "peak_cuda_memory_bytes": 10776064,
+            "smooth_survival_mean": 0.1156635020533277
+          }
+        }
+      }
+    ],
+    "workload": {
+      "collision_substeps": 8,
+      "description": "dense differentiable COMSOL lens propagation with backward pass",
+      "differentiable_parameter": "upstream transport bore radius",
+      "dtype": "float64",
+      "initial_parameter_value_m": 0.0042,
+      "n_steps": 128,
+      "objective": "mean smooth_survival; smooth_width=5e-4 m",
+      "particles": 1000,
+      "source_seed": 20260926,
+      "source_severity": "severe",
+      "source_sigma_xy_m": 0.008
+    }
+  },
+  "narrow_excursion_resolution": {
+    "legacy_scipy": {
+      "collisions": 1,
+      "first_collision_state": [
+        0.9989999999999999,
+        0.0,
+        0.45513729499720657,
+        0.13456500681569405,
+        0.0,
+        1.0
+      ],
+      "first_collision_time_s": 0.45513729499720657,
+      "first_collision_z_m": 0.45513729499720657,
+      "survivors": 0
+    },
+    "tensor_hard": [
+      {
+        "collision_substeps": 8,
+        "collision_z_m": null,
+        "device": "cpu",
+        "max_abs_z_error_vs_analytic_m": null,
+        "mode": "nodes",
+        "survived": true
+      },
+      {
+        "collision_substeps": 8,
+        "collision_z_m": null,
+        "device": "cpu",
+        "max_abs_z_error_vs_analytic_m": null,
+        "mode": "events",
+        "survived": true
+      },
+      {
+        "collision_substeps": 32,
+        "collision_z_m": 0.45513729499725747,
+        "device": "cpu",
+        "max_abs_z_error_vs_analytic_m": 4.884981308350689e-14,
+        "mode": "events",
+        "survived": false
+      },
+      {
+        "collision_substeps": 8,
+        "collision_z_m": null,
+        "device": "cuda",
+        "max_abs_z_error_vs_analytic_m": null,
+        "mode": "nodes",
+        "survived": true
+      },
+      {
+        "collision_substeps": 8,
+        "collision_z_m": null,
+        "device": "cuda",
+        "max_abs_z_error_vs_analytic_m": null,
+        "mode": "events",
+        "survived": true
+      },
+      {
+        "collision_substeps": 32,
+        "collision_z_m": 0.45513729499725747,
+        "device": "cuda",
+        "max_abs_z_error_vs_analytic_m": 4.884981308350689e-14,
+        "mode": "events",
+        "survived": false
+      }
+    ],
+    "workload": {
+      "analytic_first_collision_z_m": 0.4551372949972086,
+      "analytic_peak_z_m": 0.47,
+      "bore": {
+        "center_m": [
+          0.0,
+          0.0
+        ],
+        "radius_m": 0.999,
+        "z_bounds_m": [
+          0.0,
+          1.0
+        ]
+      },
+      "description": "brief exit/re-entry excursion with its maximum between the default event probes",
+      "equation": "x(z)=1-(z-0.47)^2/(0.47^2), z=t; ax=-2/0.47^2 m/s^2",
+      "initial_state": [
+        0.0,
+        0.0,
+        0.0,
+        4.25531914893617,
+        0.0,
+        1.0
+      ],
+      "integration_steps": 1
+    }
+  },
+  "realistic_timing_and_attrition": {
+    "tensor_hard": [
+      {
+        "device": "cpu",
+        "modes": {
+          "events": {
+            "first_volume_collision_z_min_m": 0.12,
+            "peak_cuda_memory_bytes": null,
+            "rejected": 8729,
+            "rejected_at_aperture": 8466,
+            "rejected_at_volume": 263,
+            "survivor_id_sha256": "979604be827a336068671eb72b78d048e6644dc7a63b8911c6496b825e6106a2",
+            "survivors": 1271,
+            "timing": {
+              "max_seconds": 0.5389362999703735,
+              "median_seconds": 0.5152313999133185,
+              "min_seconds": 0.5100836000638083,
+              "repeats": 3,
+              "samples_seconds": [
+                0.5152313999133185,
+                0.5100836000638083,
+                0.5389362999703735
+              ],
+              "warmups": 2
+            }
+          },
+          "nodes": {
+            "first_volume_collision_z_min_m": 0.12,
+            "peak_cuda_memory_bytes": null,
+            "rejected": 8729,
+            "rejected_at_aperture": 8466,
+            "rejected_at_volume": 263,
+            "survivor_id_sha256": "979604be827a336068671eb72b78d048e6644dc7a63b8911c6496b825e6106a2",
+            "survivors": 1271,
+            "timing": {
+              "max_seconds": 0.3068482999224216,
+              "median_seconds": 0.3006108000408858,
+              "min_seconds": 0.27659979998134077,
+              "repeats": 3,
+              "samples_seconds": [
+                0.27659979998134077,
+                0.3006108000408858,
+                0.3068482999224216
+              ],
+              "warmups": 2
+            }
+          }
+        },
+        "severity": "severe",
+        "survivor_masks_match": true
+      },
+      {
+        "device": "cuda",
+        "modes": {
+          "events": {
+            "first_volume_collision_z_min_m": 0.12,
+            "peak_cuda_memory_bytes": 13942784,
+            "rejected": 8729,
+            "rejected_at_aperture": 8466,
+            "rejected_at_volume": 263,
+            "survivor_id_sha256": "979604be827a336068671eb72b78d048e6644dc7a63b8911c6496b825e6106a2",
+            "survivors": 1271,
+            "timing": {
+              "max_seconds": 1.4597003000089899,
+              "median_seconds": 1.4300010000588372,
+              "min_seconds": 1.375353500014171,
+              "repeats": 3,
+              "samples_seconds": [
+                1.375353500014171,
+                1.4300010000588372,
+                1.4597003000089899
+              ],
+              "warmups": 2
+            }
+          },
+          "nodes": {
+            "first_volume_collision_z_min_m": 0.12,
+            "peak_cuda_memory_bytes": 12411392,
+            "rejected": 8729,
+            "rejected_at_aperture": 8466,
+            "rejected_at_volume": 263,
+            "survivor_id_sha256": "979604be827a336068671eb72b78d048e6644dc7a63b8911c6496b825e6106a2",
+            "survivors": 1271,
+            "timing": {
+              "max_seconds": 0.6562979000154883,
+              "median_seconds": 0.6238779999548569,
+              "min_seconds": 0.6033533998997882,
+              "repeats": 3,
+              "samples_seconds": [
+                0.6562979000154883,
+                0.6033533998997882,
+                0.6238779999548569
+              ],
+              "warmups": 2
+            }
+          }
+        },
+        "severity": "severe",
+        "survivor_masks_match": true
+      },
+      {
+        "device": "cpu",
+        "modes": {
+          "events": {
+            "first_volume_collision_z_min_m": 0.12,
+            "peak_cuda_memory_bytes": null,
+            "rejected": 29,
+            "rejected_at_aperture": 0,
+            "rejected_at_volume": 29,
+            "survivor_id_sha256": "f38ab6d0ecc1ccd21f352d9dc7ee56d3f106261e9c8aa8445df980691606f502",
+            "survivors": 9971,
+            "timing": {
+              "max_seconds": 1.5636011000024155,
+              "median_seconds": 1.555171399959363,
+              "min_seconds": 1.5346272999886423,
+              "repeats": 3,
+              "samples_seconds": [
+                1.5346272999886423,
+                1.5636011000024155,
+                1.555171399959363
+              ],
+              "warmups": 2
+            }
+          },
+          "nodes": {
+            "first_volume_collision_z_min_m": 0.12,
+            "peak_cuda_memory_bytes": null,
+            "rejected": 29,
+            "rejected_at_aperture": 0,
+            "rejected_at_volume": 29,
+            "survivor_id_sha256": "f38ab6d0ecc1ccd21f352d9dc7ee56d3f106261e9c8aa8445df980691606f502",
+            "survivors": 9971,
+            "timing": {
+              "max_seconds": 0.9927299000555649,
+              "median_seconds": 0.9872152999741957,
+              "min_seconds": 0.9831876000389457,
+              "repeats": 3,
+              "samples_seconds": [
+                0.9872152999741957,
+                0.9831876000389457,
+                0.9927299000555649
+              ],
+              "warmups": 2
+            }
+          }
+        },
+        "severity": "mild",
+        "survivor_masks_match": true
+      },
+      {
+        "device": "cuda",
+        "modes": {
+          "events": {
+            "first_volume_collision_z_min_m": 0.12,
+            "peak_cuda_memory_bytes": 34157056,
+            "rejected": 29,
+            "rejected_at_aperture": 0,
+            "rejected_at_volume": 29,
+            "survivor_id_sha256": "f38ab6d0ecc1ccd21f352d9dc7ee56d3f106261e9c8aa8445df980691606f502",
+            "survivors": 9971,
+            "timing": {
+              "max_seconds": 1.3059101999970153,
+              "median_seconds": 1.2697208999888971,
+              "min_seconds": 1.253645300050266,
+              "repeats": 3,
+              "samples_seconds": [
+                1.3059101999970153,
+                1.2697208999888971,
+                1.253645300050266
+              ],
+              "warmups": 2
+            }
+          },
+          "nodes": {
+            "first_volume_collision_z_min_m": 0.12,
+            "peak_cuda_memory_bytes": 28910592,
+            "rejected": 29,
+            "rejected_at_aperture": 0,
+            "rejected_at_volume": 29,
+            "survivor_id_sha256": "f38ab6d0ecc1ccd21f352d9dc7ee56d3f106261e9c8aa8445df980691606f502",
+            "survivors": 9971,
+            "timing": {
+              "max_seconds": 0.637249100022018,
+              "median_seconds": 0.6157087000319734,
+              "min_seconds": 0.6147332000546157,
+              "repeats": 3,
+              "samples_seconds": [
+                0.637249100022018,
+                0.6147332000546157,
+                0.6157087000319734
+              ],
+              "warmups": 2
+            }
+          }
+        },
+        "severity": "mild",
+        "survivor_masks_match": true
+      }
+    ],
+    "workload": {
+      "aperture_radii_m": {
+        "mild": 0.018,
+        "severe": 0.0045
+      },
+      "aperture_z_m": 0.1,
+      "collision_substeps": 8,
+      "description": "existing seeded TlF-like source through the COMSOL-fit polynomial lens beamline",
+      "dtype": "float64",
+      "endpoint_z_m": 1.0,
+      "lens_bore": {
+        "radius_m": 0.022225,
+        "z_bounds_m": [
+          0.25,
+          0.75
+        ]
+      },
+      "n_steps": 128,
+      "particles": 10000,
+      "reference_n_steps_in_pruning_benchmark": 128,
+      "source_distribution": "x/y Gaussian, vx/vy Gaussian sigma 0.50 m/s, vz uniform 120-180 m/s",
+      "source_seed": 20260926,
+      "source_severities": [
+        "severe",
+        "mild"
+      ],
+      "transport_bore": {
+        "radius_m": 0.0042,
+        "z_bounds_m": [
+          0.12,
+          0.22
+        ]
+      }
+    }
+  },
+  "schema_version": 1
+}
