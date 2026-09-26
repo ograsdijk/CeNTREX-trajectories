@@ -289,6 +289,14 @@ checks an independent source seed and hard-pruned counts. The measured run,
 including gradient checks, timings, and memory, is recorded in the
 [inverse benchmark results](benchmarks/README.md#million-particle-synthetic-inverse-fit).
 
+**Planned inverse uncertainty work:** after converging the fit, propagate laser
+scan-height calibration errors through the fitted optimum to report how the
+recovered source and lens parameters shift. Support both a shared height offset
+and correlated per-height errors, and validate the local sensitivities against
+small height perturbations followed by refits. Record timing and memory for the
+million-particle calculation. The current inverse benchmark does not report
+parameter uncertainties.
+
 ### Ported propagation examples
 
 The [differentiable example index](Examples/differentiable/README.md) links
