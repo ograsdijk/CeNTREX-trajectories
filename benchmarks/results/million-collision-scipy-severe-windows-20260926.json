@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "benchmark": "chunked legacy SciPy RK45 on seeded COMSOL-fit lens collision workload",
+  "created_utc": "2026-09-26T18:59:00.237858+00:00",
+  "git": {
+    "revision": "104811310719c711f359b888d53adea5605f3587",
+    "dirty": true,
+    "dirty_paths": [
+      "Examples/surrogates/CeNTREX EQL surrogate.ipynb",
+      "centrex_trajectories/beamline_objects.py",
+      "Examples/surrogates/data_te_full.npz",
+      "Examples/surrogates/data_tr_full.npz",
+      "Examples/surrogates/data_va_full.npz",
+      "benchmarks/run_million_collision_vs_scipy.py"
+    ]
+  },
+  "environment": {
+    "timestamp_utc": "2026-09-26T18:59:00.318020+00:00",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "logical_cpu_count": 16,
+    "project_version": "0.5.0",
+    "numpy": "2.2.6",
+    "scipy": "1.17.1",
+    "joblib": "1.5.3",
+    "git": {
+      "revision": "104811310719c711f359b888d53adea5605f3587",
+      "dirty": true,
+      "dirty_paths": [
+        "Examples/surrogates/CeNTREX EQL surrogate.ipynb",
+        "centrex_trajectories/beamline_objects.py",
+        "Examples/surrogates/data_te_full.npz",
+        "Examples/surrogates/data_tr_full.npz",
+        "Examples/surrogates/data_va_full.npz",
+        "benchmarks/run_million_collision_vs_scipy.py"
+      ]
+    }
+  },
+  "settings": {
+    "particles_per_case": 1000000,
+    "chunk_size": 10000,
+    "workers": 8,
+    "parallel_backend": "joblib Loky process workers",
+    "repeats": 2,
+    "warmups": 0,
+    "pool_startup_included_in_first_timed_repetition": false,
+    "worker_pool_warmup_seconds": 0.2624797999160364,
+    "solver": "legacy solve_ode: SciPy RK45, rtol=1e-7, atol=1e-7",
+    "endpoint_z_m": 1.0,
+    "tensor_comparison_reference": {
+      "steps": 128,
+      "dtype": "float64",
+      "collision_detection": "events",
+      "collision_substeps": 8
+    }
+  },
+  "workload": {
+    "description": "existing seeded TlF-like source through early aperture, finite transport bore, and COMSOL-fit polynomial lens bore",
+    "state_order": [
+      "x_m",
+      "y_m",
+      "z_m",
+      "vx_m_per_s",
+      "vy_m_per_s",
+      "vz_m_per_s"
+    ],
+    "source_distribution": "x/y independent normal; vx/vy independent normal sigma 0.50 m/s; vz uniform 120-180 m/s",
+    "source_seed": 20260926,
+    "free_flight": "exact constant-velocity drift; zero force, same SI state evolution",
+    "aperture": {
+      "z_m": 0.1,
+      "radius_m_by_severity": {
+        "severe": 0.0045,
+        "mild": 0.018
+      }
+    },
+    "transport_bore": {
+      "z_bounds_m": [
+        0.12,
+        0.22
+      ],
+      "radius_m": 0.0042,
+      "collision_rule": "analytic free-flight wall check; rejects if outside at either endpoint (radial squared is convex along linear drift)"
+    },
+    "lens": {
+      "model": "ElectrostaticLensPolynomial with package lens_coeffs_default and COMSOL-fit double Richards axial profile",
+      "voltage_V": 30000.0,
+      "z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "bore_radius_m": 0.022225,
+      "collision_rule": "SciPy terminal event r^2 - bore_radius^2; particles outside at lens entrance rejected explicitly",
+      "event_limitation": "solve_ivp events detect sign changes over accepted adaptive steps, so an exceptionally brief exit and re-entry within one accepted step could be missed",
+      "profile_parameters": {
+        "c1": -0.2772285477882198,
+        "c2": 0.2772285477882198,
+        "y0": 0.0,
+        "dy": 1.0,
+        "Q": 0.17549989486349324,
+        "B": 199.16917527732758,
+        "nu": 3.3589614392622846
+      },
+      "legacy_force": "force_fast_scalar with tensor-equivalent safe-axis zero-force guard outside bore"
+    },
+    "chunking": "input source generated exactly once; solve_ivp results released per chunk; only surviving particle IDs retained"
+  },
+  "cases": [
+    {
+      "severity": "severe",
+      "particles": 1000000,
+      "source_seed": 20260926,
+      "source_sigma_xy_m": 0.008,
+      "aperture_radius_m": 0.0045,
+      "timing_seconds": {
+        "raw": [
+          21.46613700001035,
+          19.935439500026405
+        ],
+        "median": 20.700788250018377,
+        "min": 19.935439500026405,
+        "max": 21.46613700001035,
+        "repeats": 2
+      },
+      "survivors": 120422,
+      "rejected_at_aperture": 853832,
+      "rejected_at_transport_bore": 25746,
+      "rejected_at_lens_bore": 0,
+      "lens_particles_solved": 120422,
+      "survivor_id_sha256": "60d9905811c8905040d2d5d89c1c379016bd8237c799a332ebba1c5cf440b4dc"
+    }
+  ]
+}

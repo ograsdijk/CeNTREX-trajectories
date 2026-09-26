@@ -166,7 +166,46 @@ measurements use mean smooth survival as the objective and differentiate the
 transport-bore radius. Node/event gradients are finite and agree at
 33.745974 m⁻¹ on CPU and CUDA; the raw timings are included in each result.
 
-### Current event checks versus parallel SciPy
+### Million-particle comparison with parallel SciPy
+
+`run_million_collision_vs_scipy.py` measures the existing seeded COMSOL-fit
+lens workload with one million particles per severity. The severe and mild
+cases use the same early aperture, transport bore, lens force, and lens bore as
+the tensor event benchmark above. SciPy uses eight parallel RK45 workers for
+the lens; force-free drift and the straight transport-bore check are exact and
+vectorized. The lens force uses the same outside-bore guard as the tensor run.
+It processes fixed-size chunks and retains survivor IDs rather than all SciPy
+solver histories. The tensor reference is hard propagation with 128 nominal
+RK4 steps and eight event probes. Runs were on the same Windows machine and
+used two timed repeats each, but were collected in separate sessions.
+
+| One-million-particle case | SciPy, 8 workers | Tensor CPU events | Tensor CUDA events | Survivors |
+| --- | ---: | ---: | ---: | ---: |
+| Severe early loss | 20.70 s | 7.14 s (2.90× faster) | 2.41 s (8.60× faster) | 120,422 |
+| Mild loss | 130.44 s | 70.69 s (1.85× faster) | 12.43 s (10.50× faster) | 996,222 |
+
+SciPy and tensor survivor-ID hashes match exactly in both cases. The severe
+case loses 853,832 particles at the aperture and 25,746 at the transport
+bore. The mild case loses 3,778 at the transport bore. Neither case hits the
+lens bore, so these measurements test full beamline attrition and the cost of
+checking the lens wall, but not many lens-wall event localizations. SciPy uses
+adaptive RK45 with `rtol=atol=1e-7`; tensor propagation uses fixed-step RK4.
+
+Raw SciPy samples and run metadata are in [severe](results/million-collision-scipy-severe-windows-20260926.json)
+and [mild](results/million-collision-scipy-mild-windows-20260926.json); the
+[tensor reference](results/collision-events-1000000-windows-20260926.json)
+contains its CPU/CUDA samples and metadata. To rerun a case from the repository
+root, use:
+
+```powershell
+python benchmarks/run_million_collision_vs_scipy.py --particles 1000000 `
+  --severities severe --chunk-size 10000 --workers 8 --repeats 2 `
+  --output benchmarks/results/million-collision-scipy-severe-local.json
+```
+
+Use `--severities mild` for the low-attrition case.
+
+### Small-batch event diagnostic versus parallel SciPy
 
 `run_current_collision_vs_scipy.py` runs the same COMSOL-fit polynomial lens,
 finite lens bore, initial particles, and 0–1.5 m propagation through the legacy
@@ -195,7 +234,8 @@ those hits. Dense and hard tensor survival IDs agree in both batches. The
 10,000-particle batch had no hits, so it measures bore-check and compaction
 overhead with many active particles. SciPy uses adaptive RK45 steps and the
 tensor path uses fixed RK4 steps, so the ratio also reflects different
-integration work and tolerances.
+integration work and tolerances. These small batches are diagnostic and do not
+represent the usual million-particle run.
 
 ## Dense versus hard-pruned propagation
 
