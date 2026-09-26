@@ -190,6 +190,42 @@ the legacy `Bore` instead takes a start `z` and `length`. Large gradient graphs
 retain integration intermediates, so use smaller
 particle batches for inverse loops than for forward-only scans.
 
+For physical forward counts, use `propagate_z_hard`. It removes particles at
+aperture planes and sampled nodes inside finite volumes, so later forces run
+on the surviving batch. Its `final_state` and `final_time` contain survivors
+only; `hard_survival`, rejection kind/index/z, and source IDs retain the input
+order. `sampled_states`, `sampled_times`, and `sampled_source_indices` are
+ragged tuples containing survivors at each requested plane. Geometry crossings
+between integration nodes can be missed, so check results as `n_steps` grows.
+Use dense `propagate_z` for inverse objectives that need smooth survival
+weights. Its `sampled_hard_survival` and `sampled_smooth_survival` describe
+cumulative acceptance at each sampled plane, so an earlier observation is not
+discarded by a later obstacle.
+
+Named physical elements can bind a force span and collision geometry together:
+
+```python
+from centrex_trajectories.beamline_elements import Beamline, BeamlineElement
+from centrex_trajectories.differentiable import Bore, propagate_z_hard
+
+beamline = Beamline([
+    BeamlineElement(
+        "lens", force=lens, start=lens_start, stop=lens_stop,
+        geometry=Bore(0.0, 0.0, lens_start, lens_stop, bore_radius),
+    ),
+])
+compiled = beamline.compile()
+result = propagate_z_hard(
+    source, detector_z, forces=compiled.forces,
+    apertures=compiled.apertures, volumes=compiled.volumes,
+)
+```
+
+`compiled.rejection_records(result)` resolves collision indices to element
+names for inspection. Force and volume spans must agree unless
+`allow_span_mismatch=True` is set on the element. Low-level global forces such
+as gravity can still be passed alongside compiled forces.
+
 ### Laser scan observation example
 
 [`Examples/inverse/laser_scan_adapter.py`](Examples/inverse/laser_scan_adapter.py)
@@ -232,6 +268,13 @@ parameters. The adapter models geometric counts only; detector response,
 background, normalization, and molecule-light interaction can be composed by
 the caller when needed. It is an example outside the simulator package so those
 choices do not become assumptions of the propagation API.
+`laser_height_traces_from_result` accepts a propagation result and an explicit
+`physical_survival="hard"` or `"smooth"`. It selects acceptance at the
+chosen `plane_index` and maps any source particle weights through hard
+compaction. Set `smooth=True` for differentiable laser footprint and time-bin
+edges. [`chunked_laser_fit.py`](Examples/inverse/chunked_laser_fit.py) shows a
+two-pass additive trace loss that recomputes one deterministic particle chunk
+at a time to limit inverse-model memory use.
 
 ### Ported propagation examples
 
@@ -248,3 +291,6 @@ error, forward and backward timings, memory, hardware, dependency versions, and
 Git state. See [benchmark instructions](benchmarks/README.md) for comparisons
 and larger workloads. Report a speedup only when the stored runs use equivalent
 outputs, precision, and acceptable numerical error.
+The [pruning benchmark](benchmarks/README.md#dense-versus-hard-pruned-propagation)
+stores dense versus hard-pruned CPU/CUDA timings, survivor parity, and memory
+for 10,000 to 1,000,000 particles under severe and mild collision loss.

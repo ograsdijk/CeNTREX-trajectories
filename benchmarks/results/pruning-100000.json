@@ -1,0 +1,590 @@
+{
+  "benchmark": "dense versus hard-pruned finite-volume propagation",
+  "dtype": "float64",
+  "environment": {
+    "cuda": {
+      "available": true,
+      "devices": [
+        "NVIDIA GeForce RTX 5070 Ti"
+      ],
+      "torch_cuda_version": "12.8"
+    },
+    "git": {
+      "dirty": true,
+      "dirty_paths": [
+        "Examples/differentiable/README.md",
+        "Examples/differentiable/beamline_voltage_scan.py",
+        "Examples/differentiable/comsol_polynomial_lens.py",
+        "Examples/differentiable/ideal_stark_lens.py",
+        "Examples/inverse/laser_scan_adapter.py",
+        "Examples/surrogates/CeNTREX EQL surrogate.ipynb",
+        "README.md",
+        "benchmarks/README.md",
+        "centrex_trajectories/beamline_objects.py",
+        "centrex_trajectories/differentiable.py",
+        "Examples/inverse/chunked_laser_fit.py",
+        "Examples/surrogates/data_te_full.npz",
+        "Examples/surrogates/data_tr_full.npz",
+        "Examples/surrogates/data_va_full.npz",
+        "benchmarks/results/pruning-10000.json",
+        "benchmarks/results/pruning-smoke.json",
+        "benchmarks/run_pruning_benchmark.py",
+        "centrex_trajectories/beamline_elements.py",
+        "tests/test_beamline_inverse_helpers.py",
+        "tests/test_pruned_propagation.py"
+      ],
+      "revision": "ee3f5eafebd05923460866d66a8dc3ef6a165ef8"
+    },
+    "logical_cpus": 16,
+    "numpy": "2.2.6",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "project_version": "0.5.0",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "timestamp_utc": "2026-09-26T17:11:23.112471+00:00",
+    "torch": "2.11.0+cu128"
+  },
+  "input_sizes": [
+    100000
+  ],
+  "n_steps": 128,
+  "repeats": 5,
+  "runs": [
+    {
+      "dense": {
+        "backend": "differentiable.propagate_z",
+        "peak_cuda_allocated_bytes": null,
+        "peak_cuda_reserved_bytes": null,
+        "retained_result_bytes": 39800040,
+        "stage_counts": {
+          "after_bore": 12127,
+          "after_early_aperture": 14747,
+          "after_upstream_transport_bore": 12127,
+          "final_survivors": 12127,
+          "input": 100000,
+          "rejected_at_aperture": 85253,
+          "rejected_by_bore": 2620,
+          "source_id_count": 100000
+        },
+        "survivor_ids_sha256": "26d1bf9ec810bc47f63a5ad45d870d47f1297c0a2a03cd9cd56b50c6f2a4e4bd",
+        "timing": {
+          "max_seconds": 4.024758399929851,
+          "median_seconds": 3.901073099928908,
+          "min_seconds": 3.830120800063014,
+          "raw_seconds": [
+            3.9946188000030816,
+            4.024758399929851,
+            3.87092360004317,
+            3.901073099928908,
+            3.830120800063014
+          ],
+          "repeats": 5,
+          "warmup": 2
+        }
+      },
+      "device": "cpu",
+      "dtype": "float64",
+      "early_aperture_radius_m": 0.0045,
+      "hard_pruned": {
+        "backend": "differentiable.propagate_z_hard",
+        "peak_cuda_allocated_bytes": null,
+        "peak_cuda_reserved_bytes": null,
+        "retained_result_bytes": 12293192,
+        "stage_counts": {
+          "after_bore": 12127,
+          "after_early_aperture": 14747,
+          "after_upstream_transport_bore": 12127,
+          "final_survivors": 12127,
+          "input": 100000,
+          "rejected_at_aperture": 85253,
+          "rejected_by_bore": 2620,
+          "source_id_count": 100000
+        },
+        "survivor_ids_sha256": "26d1bf9ec810bc47f63a5ad45d870d47f1297c0a2a03cd9cd56b50c6f2a4e4bd",
+        "timing": {
+          "max_seconds": 1.1258295000297949,
+          "median_seconds": 1.1036807999480516,
+          "min_seconds": 1.0497498998884112,
+          "raw_seconds": [
+            1.1258295000297949,
+            1.124696100014262,
+            1.1036807999480516,
+            1.0661751000443473,
+            1.0497498998884112
+          ],
+          "repeats": 5,
+          "warmup": 2
+        }
+      },
+      "n_steps": 128,
+      "parity": {
+        "active_counts_match_at_sampled_stages": true,
+        "dense_stage_counts": {
+          "after_bore": 12127,
+          "after_early_aperture": 14747,
+          "after_upstream_transport_bore": 12127,
+          "final_survivors": 12127,
+          "input": 100000,
+          "rejected_at_aperture": 85253,
+          "rejected_by_bore": 2620,
+          "source_id_count": 100000
+        },
+        "dense_survivors": 12127,
+        "endpoint_errors_on_survivors": {
+          "max_abs_position_m": 0.0,
+          "max_abs_time_s": 0.0,
+          "max_abs_velocity_m_per_s": 0.0,
+          "rms_position_m": 0.0,
+          "rms_time_s": 0.0,
+          "rms_velocity_m_per_s": 0.0
+        },
+        "hard_stage_counts": {
+          "after_bore": 12127,
+          "after_early_aperture": 14747,
+          "after_upstream_transport_bore": 12127,
+          "final_survivors": 12127,
+          "input": 100000,
+          "rejected_at_aperture": 85253,
+          "rejected_by_bore": 2620,
+          "source_id_count": 100000
+        },
+        "hard_survivors": 12127,
+        "speedup_dense_over_hard": 3.5346026678297973,
+        "survivor_ids_and_masks_equal": true
+      },
+      "particles": 100000,
+      "physics": {
+        "aperture_z_m": 0.1,
+        "bore": {
+          "center_m": [
+            0.0,
+            0.0
+          ],
+          "radius_m": 0.022225
+        },
+        "endpoint_z_m": 1.0,
+        "force_guard": "BoreLimitedForce: field evaluated at the axis and set to zero for RK states outside the 22.225 mm lens bore; matches Examples/differentiable/comsol_polynomial_lens.py",
+        "initial_distribution": "x/y Gaussian sigma 8 mm; vx/vy Gaussian sigma 0.50 m/s; vz uniform 120\u2013180 m/s",
+        "lens_z_bounds_m": [
+          0.25,
+          0.75
+        ],
+        "mass_kg": 3.7304460000000004e-25,
+        "model": "TlF COMSOL-fit PolynomialElectrostaticLens (legacy fast-force mapping)",
+        "upstream_transport_bore": {
+          "radius_m": 0.0042,
+          "z_bounds_m": [
+            0.12,
+            0.22
+          ]
+        },
+        "voltage_V": 30000.0
+      },
+      "severity": "severe",
+      "source_transverse_sigma_m": 0.008
+    },
+    {
+      "dense": {
+        "backend": "differentiable.propagate_z",
+        "peak_cuda_allocated_bytes": 219779072,
+        "peak_cuda_reserved_bytes": 270532608,
+        "retained_result_bytes": 39800040,
+        "stage_counts": {
+          "after_bore": 12127,
+          "after_early_aperture": 14747,
+          "after_upstream_transport_bore": 12127,
+          "final_survivors": 12127,
+          "input": 100000,
+          "rejected_at_aperture": 85253,
+          "rejected_by_bore": 2620,
+          "source_id_count": 100000
+        },
+        "survivor_ids_sha256": "26d1bf9ec810bc47f63a5ad45d870d47f1297c0a2a03cd9cd56b50c6f2a4e4bd",
+        "timing": {
+          "max_seconds": 1.2185351999942213,
+          "median_seconds": 1.1598707999801263,
+          "min_seconds": 1.1554769999347627,
+          "raw_seconds": [
+            1.1554769999347627,
+            1.2185351999942213,
+            1.1879278999986127,
+            1.156082500005141,
+            1.1598707999801263
+          ],
+          "repeats": 5,
+          "warmup": 2
+        }
+      },
+      "device": "cuda",
+      "dtype": "float64",
+      "early_aperture_radius_m": 0.0045,
+      "hard_pruned": {
+        "backend": "differentiable.propagate_z_hard",
+        "peak_cuda_allocated_bytes": 82886144,
+        "peak_cuda_reserved_bytes": 270532608,
+        "retained_result_bytes": 12293192,
+        "stage_counts": {
+          "after_bore": 12127,
+          "after_early_aperture": 14747,
+          "after_upstream_transport_bore": 12127,
+          "final_survivors": 12127,
+          "input": 100000,
+          "rejected_at_aperture": 85253,
+          "rejected_by_bore": 2620,
+          "source_id_count": 100000
+        },
+        "survivor_ids_sha256": "26d1bf9ec810bc47f63a5ad45d870d47f1297c0a2a03cd9cd56b50c6f2a4e4bd",
+        "timing": {
+          "max_seconds": 0.7214231999823824,
+          "median_seconds": 0.6667155000614002,
+          "min_seconds": 0.6334576000226662,
+          "raw_seconds": [
+            0.6334576000226662,
+            0.7214231999823824,
+            0.6667155000614002,
+            0.641249000094831,
+            0.6709896000102162
+          ],
+          "repeats": 5,
+          "warmup": 2
+        }
+      },
+      "n_steps": 128,
+      "parity": {
+        "active_counts_match_at_sampled_stages": true,
+        "dense_stage_counts": {
+          "after_bore": 12127,
+          "after_early_aperture": 14747,
+          "after_upstream_transport_bore": 12127,
+          "final_survivors": 12127,
+          "input": 100000,
+          "rejected_at_aperture": 85253,
+          "rejected_by_bore": 2620,
+          "source_id_count": 100000
+        },
+        "dense_survivors": 12127,
+        "endpoint_errors_on_survivors": {
+          "max_abs_position_m": 0.0,
+          "max_abs_time_s": 0.0,
+          "max_abs_velocity_m_per_s": 0.0,
+          "rms_position_m": 0.0,
+          "rms_time_s": 0.0,
+          "rms_velocity_m_per_s": 0.0
+        },
+        "hard_stage_counts": {
+          "after_bore": 12127,
+          "after_early_aperture": 14747,
+          "after_upstream_transport_bore": 12127,
+          "final_survivors": 12127,
+          "input": 100000,
+          "rejected_at_aperture": 85253,
+          "rejected_by_bore": 2620,
+          "source_id_count": 100000
+        },
+        "hard_survivors": 12127,
+        "speedup_dense_over_hard": 1.7396787683401835,
+        "survivor_ids_and_masks_equal": true
+      },
+      "particles": 100000,
+      "physics": {
+        "aperture_z_m": 0.1,
+        "bore": {
+          "center_m": [
+            0.0,
+            0.0
+          ],
+          "radius_m": 0.022225
+        },
+        "endpoint_z_m": 1.0,
+        "force_guard": "BoreLimitedForce: field evaluated at the axis and set to zero for RK states outside the 22.225 mm lens bore; matches Examples/differentiable/comsol_polynomial_lens.py",
+        "initial_distribution": "x/y Gaussian sigma 8 mm; vx/vy Gaussian sigma 0.50 m/s; vz uniform 120\u2013180 m/s",
+        "lens_z_bounds_m": [
+          0.25,
+          0.75
+        ],
+        "mass_kg": 3.7304460000000004e-25,
+        "model": "TlF COMSOL-fit PolynomialElectrostaticLens (legacy fast-force mapping)",
+        "upstream_transport_bore": {
+          "radius_m": 0.0042,
+          "z_bounds_m": [
+            0.12,
+            0.22
+          ]
+        },
+        "voltage_V": 30000.0
+      },
+      "severity": "severe",
+      "source_transverse_sigma_m": 0.008
+    },
+    {
+      "dense": {
+        "backend": "differentiable.propagate_z",
+        "peak_cuda_allocated_bytes": null,
+        "peak_cuda_reserved_bytes": null,
+        "retained_result_bytes": 39800040,
+        "stage_counts": {
+          "after_bore": 99615,
+          "after_early_aperture": 100000,
+          "after_upstream_transport_bore": 99615,
+          "final_survivors": 99615,
+          "input": 100000,
+          "rejected_at_aperture": 0,
+          "rejected_by_bore": 385,
+          "source_id_count": 100000
+        },
+        "survivor_ids_sha256": "4b18a4bb7e58552b19d2144136d08922e4d0e82e9ac2d0baab1fbe3d701c9df5",
+        "timing": {
+          "max_seconds": 4.076412499998696,
+          "median_seconds": 3.9704221000429243,
+          "min_seconds": 3.9195489999838173,
+          "raw_seconds": [
+            3.95772169996053,
+            3.9704221000429243,
+            3.9195489999838173,
+            4.0173888999270275,
+            4.076412499998696
+          ],
+          "repeats": 5,
+          "warmup": 2
+        }
+      },
+      "device": "cpu",
+      "dtype": "float64",
+      "early_aperture_radius_m": 0.018,
+      "hard_pruned": {
+        "backend": "differentiable.propagate_z_hard",
+        "peak_cuda_allocated_bytes": null,
+        "peak_cuda_reserved_bytes": null,
+        "retained_result_bytes": 32929200,
+        "stage_counts": {
+          "after_bore": 99615,
+          "after_early_aperture": 100000,
+          "after_upstream_transport_bore": 99615,
+          "final_survivors": 99615,
+          "input": 100000,
+          "rejected_at_aperture": 0,
+          "rejected_by_bore": 385,
+          "source_id_count": 100000
+        },
+        "survivor_ids_sha256": "4b18a4bb7e58552b19d2144136d08922e4d0e82e9ac2d0baab1fbe3d701c9df5",
+        "timing": {
+          "max_seconds": 4.102736599976197,
+          "median_seconds": 3.959839000017382,
+          "min_seconds": 3.916944299940951,
+          "raw_seconds": [
+            3.959839000017382,
+            4.102736599976197,
+            4.0981552000157535,
+            3.916944299940951,
+            3.9543307999847457
+          ],
+          "repeats": 5,
+          "warmup": 2
+        }
+      },
+      "n_steps": 128,
+      "parity": {
+        "active_counts_match_at_sampled_stages": true,
+        "dense_stage_counts": {
+          "after_bore": 99615,
+          "after_early_aperture": 100000,
+          "after_upstream_transport_bore": 99615,
+          "final_survivors": 99615,
+          "input": 100000,
+          "rejected_at_aperture": 0,
+          "rejected_by_bore": 385,
+          "source_id_count": 100000
+        },
+        "dense_survivors": 99615,
+        "endpoint_errors_on_survivors": {
+          "max_abs_position_m": 0.0,
+          "max_abs_time_s": 0.0,
+          "max_abs_velocity_m_per_s": 0.0,
+          "rms_position_m": 0.0,
+          "rms_time_s": 0.0,
+          "rms_velocity_m_per_s": 0.0
+        },
+        "hard_stage_counts": {
+          "after_bore": 99615,
+          "after_early_aperture": 100000,
+          "after_upstream_transport_bore": 99615,
+          "final_survivors": 99615,
+          "input": 100000,
+          "rejected_at_aperture": 0,
+          "rejected_by_bore": 385,
+          "source_id_count": 100000
+        },
+        "hard_survivors": 99615,
+        "speedup_dense_over_hard": 1.002672608665528,
+        "survivor_ids_and_masks_equal": true
+      },
+      "particles": 100000,
+      "physics": {
+        "aperture_z_m": 0.1,
+        "bore": {
+          "center_m": [
+            0.0,
+            0.0
+          ],
+          "radius_m": 0.022225
+        },
+        "endpoint_z_m": 1.0,
+        "force_guard": "BoreLimitedForce: field evaluated at the axis and set to zero for RK states outside the 22.225 mm lens bore; matches Examples/differentiable/comsol_polynomial_lens.py",
+        "initial_distribution": "x/y Gaussian sigma 1 mm; vx/vy Gaussian sigma 0.50 m/s; vz uniform 120\u2013180 m/s",
+        "lens_z_bounds_m": [
+          0.25,
+          0.75
+        ],
+        "mass_kg": 3.7304460000000004e-25,
+        "model": "TlF COMSOL-fit PolynomialElectrostaticLens (legacy fast-force mapping)",
+        "upstream_transport_bore": {
+          "radius_m": 0.0042,
+          "z_bounds_m": [
+            0.12,
+            0.22
+          ]
+        },
+        "voltage_V": 30000.0
+      },
+      "severity": "mild",
+      "source_transverse_sigma_m": 0.001
+    },
+    {
+      "dense": {
+        "backend": "differentiable.propagate_z",
+        "peak_cuda_allocated_bytes": 219778560,
+        "peak_cuda_reserved_bytes": 270532608,
+        "retained_result_bytes": 39800040,
+        "stage_counts": {
+          "after_bore": 99615,
+          "after_early_aperture": 100000,
+          "after_upstream_transport_bore": 99615,
+          "final_survivors": 99615,
+          "input": 100000,
+          "rejected_at_aperture": 0,
+          "rejected_by_bore": 385,
+          "source_id_count": 100000
+        },
+        "survivor_ids_sha256": "4b18a4bb7e58552b19d2144136d08922e4d0e82e9ac2d0baab1fbe3d701c9df5",
+        "timing": {
+          "max_seconds": 1.2517041999381036,
+          "median_seconds": 1.1847715000621974,
+          "min_seconds": 1.1595351001014933,
+          "raw_seconds": [
+            1.2074495000997558,
+            1.1847715000621974,
+            1.2517041999381036,
+            1.1711985999718308,
+            1.1595351001014933
+          ],
+          "repeats": 5,
+          "warmup": 2
+        }
+      },
+      "device": "cuda",
+      "dtype": "float64",
+      "early_aperture_radius_m": 0.018,
+      "hard_pruned": {
+        "backend": "differentiable.propagate_z_hard",
+        "peak_cuda_allocated_bytes": 258716160,
+        "peak_cuda_reserved_bytes": 306184192,
+        "retained_result_bytes": 32929200,
+        "stage_counts": {
+          "after_bore": 99615,
+          "after_early_aperture": 100000,
+          "after_upstream_transport_bore": 99615,
+          "final_survivors": 99615,
+          "input": 100000,
+          "rejected_at_aperture": 0,
+          "rejected_by_bore": 385,
+          "source_id_count": 100000
+        },
+        "survivor_ids_sha256": "4b18a4bb7e58552b19d2144136d08922e4d0e82e9ac2d0baab1fbe3d701c9df5",
+        "timing": {
+          "max_seconds": 1.2826628000475466,
+          "median_seconds": 1.192656800034456,
+          "min_seconds": 1.1786095999414101,
+          "raw_seconds": [
+            1.2826628000475466,
+            1.1786095999414101,
+            1.1915268000448123,
+            1.2212825999595225,
+            1.192656800034456
+          ],
+          "repeats": 5,
+          "warmup": 2
+        }
+      },
+      "n_steps": 128,
+      "parity": {
+        "active_counts_match_at_sampled_stages": true,
+        "dense_stage_counts": {
+          "after_bore": 99615,
+          "after_early_aperture": 100000,
+          "after_upstream_transport_bore": 99615,
+          "final_survivors": 99615,
+          "input": 100000,
+          "rejected_at_aperture": 0,
+          "rejected_by_bore": 385,
+          "source_id_count": 100000
+        },
+        "dense_survivors": 99615,
+        "endpoint_errors_on_survivors": {
+          "max_abs_position_m": 0.0,
+          "max_abs_time_s": 0.0,
+          "max_abs_velocity_m_per_s": 0.0,
+          "rms_position_m": 0.0,
+          "rms_time_s": 0.0,
+          "rms_velocity_m_per_s": 0.0
+        },
+        "hard_stage_counts": {
+          "after_bore": 99615,
+          "after_early_aperture": 100000,
+          "after_upstream_transport_bore": 99615,
+          "final_survivors": 99615,
+          "input": 100000,
+          "rejected_at_aperture": 0,
+          "rejected_by_bore": 385,
+          "source_id_count": 100000
+        },
+        "hard_survivors": 99615,
+        "speedup_dense_over_hard": 0.9933884584634651,
+        "survivor_ids_and_masks_equal": true
+      },
+      "particles": 100000,
+      "physics": {
+        "aperture_z_m": 0.1,
+        "bore": {
+          "center_m": [
+            0.0,
+            0.0
+          ],
+          "radius_m": 0.022225
+        },
+        "endpoint_z_m": 1.0,
+        "force_guard": "BoreLimitedForce: field evaluated at the axis and set to zero for RK states outside the 22.225 mm lens bore; matches Examples/differentiable/comsol_polynomial_lens.py",
+        "initial_distribution": "x/y Gaussian sigma 1 mm; vx/vy Gaussian sigma 0.50 m/s; vz uniform 120\u2013180 m/s",
+        "lens_z_bounds_m": [
+          0.25,
+          0.75
+        ],
+        "mass_kg": 3.7304460000000004e-25,
+        "model": "TlF COMSOL-fit PolynomialElectrostaticLens (legacy fast-force mapping)",
+        "upstream_transport_bore": {
+          "radius_m": 0.0042,
+          "z_bounds_m": [
+            0.12,
+            0.22
+          ]
+        },
+        "voltage_V": 30000.0
+      },
+      "severity": "mild",
+      "source_transverse_sigma_m": 0.001
+    }
+  ],
+  "schema_version": 1,
+  "seed": 20260926,
+  "skipped": [],
+  "warmup": 2
+}

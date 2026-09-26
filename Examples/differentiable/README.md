@@ -1,8 +1,10 @@
 # Differentiable propagation examples
 
 Run these scripts from the repository root after installing the optional
-`differentiable` dependency. They use the tensor `propagate_z` API and leave the
-original NumPy/SciPy examples intact.
+`differentiable` dependency. Forward counts use `propagate_z_hard` to remove
+collided particles during the run. The ideal-lens example also uses dense
+`propagate_z` for a smooth voltage gradient. The original NumPy/SciPy examples
+remain available.
 
 | New script | Legacy source | What it covers |
 | --- | --- | --- |

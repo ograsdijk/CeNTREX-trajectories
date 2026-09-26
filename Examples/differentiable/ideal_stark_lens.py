@@ -25,6 +25,7 @@ from centrex_trajectories.differentiable import (
     Segment,
     StarkQuadrupole,
     propagate_z,
+    propagate_z_hard,
 )
 from centrex_trajectories.particles import TlF
 
@@ -109,7 +110,16 @@ def main() -> None:
         smooth_width=args.smooth_width,
     )
 
-    hard_count = int(result.hard_survival.sum().item())
+    with torch.no_grad():
+        physical_result = propagate_z_hard(
+            initial_state,
+            DETECTOR_Z_M,
+            n_steps=args.steps,
+            forces=(Segment(LENS_START_M, LENS_STOP_M, lens),),
+            apertures=(source_aperture,),
+            volumes=(lens_bore,),
+        )
+    hard_count = physical_result.final_state.shape[0]
 
     # This smooth acceptance objective keeps gradients informative near the
     # source aperture and cylindrical bore boundary. Hard counts are discrete.

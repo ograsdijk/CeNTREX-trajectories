@@ -39,7 +39,10 @@ __all__ = [
     "Bore",
     "PlateElectrodes",
     "SimulationResult",
+    "HardSimulationResult",
     "propagate_z",
+    "propagate_z_hard",
+    "propagate_z_pruned",
 ]
 
 
@@ -616,6 +619,41 @@ class SimulationResult:
     sampled_z: Any  # [K], includes start and stop
     sampled_states: Any  # [K, N, 6]
     sampled_times: Any  # [K, N]
+    sampled_hard_survival: Any = None  # [K, N] cumulative through each sampled plane
+    sampled_smooth_survival: Any = None  # [K, N] cumulative through each sampled plane
+
+
+@dataclass
+class HardSimulationResult:
+    """Hard-pruned propagation results.
+
+    Final arrays contain only particles that survived the whole beamline.
+    ``source_particle_ids`` and ``hard_survival`` retain the original input
+    order. Sample arrays are ragged tuples: each entry contains only particles
+    still alive after collision checks at that plane. Rejection kind is 0 for
+    survivors, 1 for an aperture, and 2 for a volume; rejection indices refer
+    to the corresponding input ``apertures`` or ``volumes`` sequence.
+
+    Selection is discrete and has no gradient. Surviving state trajectories
+    and force parameters remain connected to autograd through tensor indexing.
+    This result is intended for forward simulation, not smooth survival-loss
+    optimization.
+    """
+
+    final_state: Any  # [N_survivors, 6]
+    final_time: Any  # [N_survivors]
+    particle_ids: Any  # [N_survivors]
+    source_particle_ids: Any  # [N_source]
+    hard_survival: Any  # [N_source] bool, in source order
+    rejection_kind: Any  # [N_source] int: 0 alive, 1 aperture, 2 volume
+    rejection_index: Any  # [N_source] int: index in corresponding input sequence
+    rejection_z: Any  # [N_source], NaN for survivors
+    final_source_indices: Any  # [N_survivors], row indices into source arrays
+    sampled_z: Any  # [K]
+    sampled_states: Any  # tuple of [N_alive_at_plane, 6]
+    sampled_times: Any  # tuple of [N_alive_at_plane]
+    sampled_particle_ids: Any  # tuple of [N_alive_at_plane]
+    sampled_source_indices: Any  # tuple of [N_alive_at_plane], input row indices
 
 
 def _derivative(state: Any, time: Any, forces: Sequence[ForceComponent]):
@@ -812,13 +850,29 @@ def propagate_z(
                     volume_minimum_margins[index], margin
                 )
 
-    states, times, planes = [state], [time], [state[0, 2] if n else initial_state.new_zeros(())]
     current_z = state[0, 2] if n else initial_state.new_zeros(())
     check_volumes_at(state, start_z_key)
     for aperture in apertures:
         if z_key(aperture.z) == start_z_key:
             hard = hard & aperture.hard_acceptance(state)
             smooth = smooth * aperture.smooth_acceptance(state, smooth_width)
+    states, times, planes = [state], [time], [current_z]
+    sampled_hard, sampled_smooth = [], []
+
+    def current_survival():
+        sample_hard = hard
+        sample_smooth = smooth
+        for margins in volume_minimum_margins:
+            sample_hard = sample_hard & (margins >= 0)
+            sample_smooth = sample_smooth * torch.sigmoid(margins / smooth_width)
+        return sample_hard, sample_smooth
+
+    def sample_survival():
+        sample_hard, sample_smooth = current_survival()
+        sampled_hard.append(sample_hard)
+        sampled_smooth.append(sample_smooth)
+
+    sample_survival()
     # Different particles may have slightly different starting z. This API
     # expects one common source plane; enforce that to keep a shared RK schedule.
     if n and not torch.all(z_start == z_start[0]).item():
@@ -883,6 +937,7 @@ def propagate_z(
                     states.append(state)
                     times.append(time)
                     planes.append(state[0, 2] if n else current_z + dz * (step_index + 1))
+                    sample_survival()
         # Set the longitudinal coordinate exactly to the configured plane.
         state = torch.cat((state[:, :2], target_z_tensor.expand(n, 1), state[:, 3:]), dim=1)
         check_volumes_at(state, target_key)
@@ -890,10 +945,19 @@ def propagate_z(
             if z_key(aperture.z) == target_key:
                 hard = hard & aperture.hard_acceptance(state)
                 smooth = smooth * aperture.smooth_acceptance(state, smooth_width)
-        if not record_path and target_key in output_plane_keys:
+        if record_path:
+            # The last RK node belongs to this configured plane. Replace that
+            # sample after snapping z and evaluating endpoint collisions so
+            # its state and survival weights describe the same plane.
+            states[-1] = state
+            times[-1] = time
+            planes[-1] = state[0, 2] if n else target_z_tensor
+            sampled_hard[-1], sampled_smooth[-1] = current_survival()
+        elif target_key in output_plane_keys:
             states.append(state)
             times.append(time)
             planes.append(state[0, 2] if n else target_z_tensor)
+            sample_survival()
         current_z = target_z_tensor
 
     sampled_states = torch.stack(states, dim=0)
@@ -910,4 +974,257 @@ def propagate_z(
         sampled_z=torch.stack(planes),
         sampled_states=sampled_states,
         sampled_times=sampled_times,
+        sampled_hard_survival=torch.stack(sampled_hard, dim=0),
+        sampled_smooth_survival=torch.stack(sampled_smooth, dim=0),
     )
+
+
+def propagate_z_hard(
+    initial_state: Any,
+    z_stop: Any,
+    *,
+    t_start: Optional[Any] = None,
+    particle_ids: Optional[Any] = None,
+    n_steps: int = 128,
+    forces: Iterable[ForceComponent] = (),
+    apertures: Iterable[Aperture] = (),
+    volumes: Iterable[Any] = (),
+    z_save: Optional[Iterable[float]] = None,
+) -> HardSimulationResult:
+    """Propagate and remove particles immediately after hard collisions.
+
+    This forward simulation compacts the active batch at thin aperture planes
+    and at each sampled node inside finite volumes. Volume collisions are
+    detected at the entrance, integration nodes, and span endpoints; a wall
+    crossing between nodes can be missed, so increase ``n_steps`` to refine
+    detection. Requested observations are ragged tuples containing only
+    particles still alive after collision checks at that plane.
+
+    Survival decisions are discrete and have no gradient. Tensor indexing
+    preserves gradients through states and forces for the surviving particles,
+    but this is not a smooth-survival objective API. Use :func:`propagate_z`
+    when survival masks need smooth gradients.
+
+    Rejection kinds are 0 (survivor), 1 (aperture), and 2 (volume). The
+    rejection index refers to the corresponding input sequence; simultaneous
+    collisions are attributed to the first checked geometry.
+    """
+    torch = _torch()
+    if not isinstance(initial_state, torch.Tensor):
+        raise TypeError("initial_state must be a torch.Tensor")
+    if initial_state.ndim != 2 or initial_state.shape[1] != 6:
+        raise ValueError("initial_state must have shape [N, 6]")
+    if not initial_state.is_floating_point():
+        raise TypeError("initial_state must use a floating-point dtype")
+    if n_steps < 1:
+        raise ValueError("n_steps must be at least 1")
+
+    forces, apertures, volumes = tuple(forces), tuple(apertures), tuple(volumes)
+    n_source = initial_state.shape[0]
+    z_start = initial_state[:, 2]
+    stop_tensor = _parameter(z_stop, initial_state)
+    if stop_tensor.ndim != 0:
+        raise ValueError("z_stop must be a scalar")
+    if not torch.all(torch.isfinite(initial_state[:, 5]) & (initial_state[:, 5] > 0)).item():
+        raise ValueError("all initial longitudinal velocities vz must be finite and positive")
+    if torch.any(z_start >= stop_tensor).item():
+        raise ValueError("z_stop must be greater than every initial z")
+    if n_source and not torch.all(z_start == z_start[0]).item():
+        raise ValueError("all particles must start on the same z plane")
+
+    if t_start is None:
+        time = initial_state.new_zeros(n_source)
+    else:
+        time = _parameter(t_start, initial_state)
+        if time.ndim == 0:
+            time = time.expand(n_source)
+        if time.shape != (n_source,):
+            raise ValueError("t_start must be scalar or have shape [N]")
+    if particle_ids is None:
+        particle_ids = torch.arange(n_source, device=initial_state.device, dtype=torch.int64)
+    elif not isinstance(particle_ids, torch.Tensor):
+        particle_ids = torch.as_tensor(particle_ids, device=initial_state.device)
+    else:
+        particle_ids = particle_ids.to(device=initial_state.device)
+    if particle_ids.shape != (n_source,):
+        raise ValueError("particle_ids must have shape [N]")
+
+    source_ids = particle_ids
+    source_rows = torch.arange(n_source, device=initial_state.device, dtype=torch.int64)
+    hard_survival = torch.ones(n_source, dtype=torch.bool, device=initial_state.device)
+    rejection_kind = torch.zeros(n_source, dtype=torch.int8, device=initial_state.device)
+    rejection_index = torch.full((n_source,), -1, dtype=torch.int64, device=initial_state.device)
+    rejection_z = initial_state.new_full((n_source,), float("nan"))
+    state = initial_state
+
+    stop_key = float(stop_tensor.detach().cpu())
+    start_z_key = float(z_start.detach()[0].cpu()) if n_source else 0.0
+    current_z = state[0, 2] if n_source else initial_state.new_zeros(())
+    save_planes = list(z_save) if z_save is not None else []
+
+    def z_key(value: Any) -> float:
+        if isinstance(value, torch.Tensor):
+            if value.ndim != 0:
+                raise ValueError("z planes must be scalar")
+            return float(value.detach().cpu())
+        return float(value)
+
+    segments = tuple(force for force in forces if isinstance(force, Segment))
+    global_forces = tuple(force for force in forces if not isinstance(force, Segment))
+    if any(z_key(segment.stop) <= z_key(segment.start) for segment in segments):
+        raise ValueError("each force segment must have stop greater than start")
+    if any(z_key(volume.stop) <= z_key(volume.start) for volume in volumes):
+        raise ValueError("each volume must have stop greater than start")
+    segment_boundaries = [plane for segment in segments for plane in (segment.start, segment.stop)]
+    volume_boundaries = [plane for volume in volumes for plane in (volume.start, volume.stop)]
+    configured_planes = save_planes + [a.z for a in apertures] + segment_boundaries + volume_boundaries
+    for plane in configured_planes:
+        key = z_key(plane)
+        if key < start_z_key or key > stop_key:
+            raise ValueError("output, aperture, force, and volume planes must lie in the propagation range")
+
+    scheduled = [(z_key(a.z), a.z) for a in apertures]
+    scheduled.extend((z_key(plane), plane) for plane in segment_boundaries)
+    scheduled.extend((z_key(plane), plane) for plane in volume_boundaries)
+    scheduled.extend((z_key(z), z) for z in save_planes)
+    scheduled.append((stop_key, stop_tensor))
+    knot_groups = {}
+    for key, plane in scheduled:
+        knot_groups.setdefault(key, []).append(plane)
+    knots = sorted(knot_groups.items())
+    output_plane_keys = {z_key(z) for z in save_planes} | {stop_key}
+
+    def compact(keep: Any, kind: int, index: int, detected_z: Any) -> None:
+        nonlocal state, time, particle_ids, source_rows
+        if keep.shape != (state.shape[0],):
+            raise ValueError("collision acceptance must return shape [N_active]")
+        if keep.numel() == 0 or bool(torch.all(keep).item()):
+            return
+        dead_rows = source_rows[~keep]
+        if dead_rows.numel():
+            hard_survival[dead_rows] = False
+            rejection_kind[dead_rows] = kind
+            rejection_index[dead_rows] = index
+            rejection_z[dead_rows] = _parameter(detected_z, initial_state)
+        state = state[keep]
+        time = time[keep]
+        particle_ids = particle_ids[keep]
+        source_rows = source_rows[keep]
+
+    def check_volumes_at(plane_key: float, plane_value: Any) -> None:
+        for index, volume in enumerate(volumes):
+            if state.shape[0] == 0:
+                break
+            if z_key(volume.start) <= plane_key <= z_key(volume.stop):
+                margin = volume.signed_margin(state)
+                if margin.shape != (state.shape[0],):
+                    raise ValueError("volume signed_margin must return shape [N_active]")
+                compact(margin >= 0, 2, index, plane_value)
+
+    def check_apertures_at(plane_key: float, plane_value: Any) -> None:
+        for index, aperture in enumerate(apertures):
+            if state.shape[0] == 0:
+                break
+            if z_key(aperture.z) == plane_key:
+                accepted = aperture.hard_acceptance(state)
+                compact(accepted, 1, index, plane_value)
+
+    check_volumes_at(start_z_key, current_z)
+    check_apertures_at(start_z_key, current_z)
+    sampled_z = [current_z]
+    sampled_states = [state]
+    sampled_times = [time]
+    sampled_ids = [particle_ids]
+    sampled_rows = [source_rows]
+    nominal_step = (stop_tensor - current_z) / n_steps
+
+    for target_key, target_values in knots:
+        if target_key <= start_z_key:
+            continue
+        target_z = sum((_parameter(value, initial_state) for value in target_values)) / len(target_values)
+        target_z_tensor = _parameter(target_z, initial_state)
+        if state.shape[0] == 0:
+            current_z = target_z_tensor
+            if target_key in output_plane_keys:
+                sampled_z.append(target_z_tensor)
+                sampled_states.append(state)
+                sampled_times.append(time)
+                sampled_ids.append(particle_ids)
+                sampled_rows.append(source_rows)
+            continue
+
+        interval_length = target_key - float(current_z.detach().cpu())
+        interval_steps = max(1, int(torch.ceil(initial_state.new_tensor(interval_length) / nominal_step.detach()).item()))
+        dz = (target_z_tensor - current_z) / interval_steps
+        midpoint_key = (target_key + float(current_z.detach().cpu())) / 2
+        active_forces = global_forces + tuple(
+            segment.force for segment in segments
+            if z_key(segment.start) <= midpoint_key < z_key(segment.stop)
+        )
+        active_volumes = tuple(
+            (index, volume) for index, volume in enumerate(volumes)
+            if z_key(volume.start) <= midpoint_key < z_key(volume.stop)
+        )
+        if not active_forces and not active_volumes:
+            step_time = time + (target_z_tensor - current_z) / state[:, 5]
+            state = torch.cat((
+                state[:, :1] + state[:, 3:4] * (step_time - time)[:, None],
+                state[:, 1:2] + state[:, 4:5] * (step_time - time)[:, None],
+                target_z_tensor.expand(state.shape[0], 1),
+                state[:, 3:6],
+            ), dim=1)
+            time = step_time
+        else:
+            for _ in range(interval_steps):
+                if state.shape[0] == 0:
+                    break
+                if active_forces:
+                    state, time = _rk4_step(state, time, dz, active_forces)
+                else:
+                    step_time = dz / state[:, 5]
+                    state = torch.cat((
+                        state[:, :2] + state[:, 3:5] * step_time[:, None],
+                        state[:, 2:3] + dz,
+                        state[:, 3:6],
+                    ), dim=1)
+                    time = time + step_time
+                for index, volume in active_volumes:
+                    if state.shape[0] == 0:
+                        break
+                    margin = volume.signed_margin(state)
+                    if margin.shape != (state.shape[0],):
+                        raise ValueError("volume signed_margin must return shape [N_active]")
+                    compact(margin >= 0, 2, index, state[0, 2])
+
+        if state.shape[0]:
+            state = torch.cat((state[:, :2], target_z_tensor.expand(state.shape[0], 1), state[:, 3:]), dim=1)
+        check_volumes_at(target_key, target_z_tensor)
+        check_apertures_at(target_key, target_z_tensor)
+        if target_key in output_plane_keys:
+            sampled_z.append(target_z_tensor)
+            sampled_states.append(state)
+            sampled_times.append(time)
+            sampled_ids.append(particle_ids)
+            sampled_rows.append(source_rows)
+        current_z = target_z_tensor
+
+    return HardSimulationResult(
+        final_state=state,
+        final_time=time,
+        particle_ids=particle_ids,
+        source_particle_ids=source_ids,
+        hard_survival=hard_survival,
+        rejection_kind=rejection_kind,
+        rejection_index=rejection_index,
+        rejection_z=rejection_z,
+        final_source_indices=source_rows,
+        sampled_z=torch.stack(sampled_z),
+        sampled_states=tuple(sampled_states),
+        sampled_times=tuple(sampled_times),
+        sampled_particle_ids=tuple(sampled_ids),
+        sampled_source_indices=tuple(sampled_rows),
+    )
+
+
+# Alias describing the operation for callers who prefer the original naming.
+propagate_z_pruned = propagate_z_hard

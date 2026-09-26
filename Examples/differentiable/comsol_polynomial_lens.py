@@ -32,7 +32,7 @@ from centrex_trajectories.differentiable import (
     PolynomialElectrostaticLens,
     RectangularAperture,
     Segment,
-    propagate_z,
+    propagate_z_hard,
 )
 from centrex_trajectories.particles import TlF
 
@@ -76,10 +76,8 @@ class BoreLimitedForce:
     def acceleration(self, time, state):
         radial_distance = torch.linalg.vector_norm(state[:, :2], dim=1)
         in_bore = radial_distance < self.radius
-        # The propagation API keeps collided particles in the batch. Their
-        # subsequent states do not affect acceptance, and the high-order fit is
-        # only valid near the lens axis. Evaluate a harmless on-axis state for
-        # particles outside the bore, then set their lens force to zero.
+        # RK4 intermediate states may step outside the bore before the next
+        # collision check. Keep the high-order fit near its valid region.
         safe_xy = torch.where(in_bore[:, None], state[:, :2], torch.zeros_like(state[:, :2]))
         safe_state = torch.cat((safe_xy, state[:, 2:]), dim=1)
         acceleration = self.force.acceleration(time, safe_state)
@@ -177,7 +175,7 @@ def main() -> None:
     apertures = tuple(aperture for _, aperture in aperture_stages)
     bore = Bore(0.0, 0.0, z["lens_start"], z["lens_stop"], LENS_RADIUS)
     start = time.perf_counter()
-    result = propagate_z(
+    result = propagate_z_hard(
         source,
         z["detector_stop"],
         n_steps=args.steps,
@@ -188,34 +186,28 @@ def main() -> None:
         apertures=apertures,
         volumes=(bore,),
         z_save=[aperture.z for aperture in apertures],
-        smooth_width=1e-4,
     )
     if device.type == "cuda":
         torch.cuda.synchronize(device)
     elapsed = time.perf_counter() - start
 
-    accepted = int(result.hard_survival.sum().item())
+    accepted = result.final_state.shape[0]
     endpoint = result.final_state
     tlf_speed = torch.linalg.vector_norm(endpoint[:, 3:6], dim=1)
     print(f"device: {device}; particles: {count}; RK4 steps: {args.steps}; elapsed: {elapsed:.3f} s")
-    cumulative = torch.ones(count, dtype=torch.bool, device=device)
     print("cumulative hard aperture acceptance:")
     for name, aperture in aperture_stages:
-        plane_index = torch.argmin(torch.abs(result.sampled_z - aperture.z))
-        stage_state = result.sampled_states[plane_index]
-        cumulative &= aperture.hard_acceptance(stage_state)
-        stage_count = int(cumulative.sum().item())
+        plane_index = int(torch.argmin(torch.abs(result.sampled_z - aperture.z)).item())
+        stage_count = result.sampled_states[plane_index].shape[0]
         print(f"  through {name}: {stage_count}/{count} ({stage_count / count:.3%})")
     print(f"all-geometry survivors (apertures + finite lens bore): {accepted}/{count} ({accepted / count:.3%})")
-    print(f"mean smooth survival weight: {result.smooth_survival.mean().item():.3e}")
-    print(f"endpoint z: {endpoint[0, 2].item():.6f} m; mean flight time: {result.final_time.mean().item():.6f} s")
     if accepted:
-        survivors = result.hard_survival
+        print(f"endpoint z: {endpoint[0, 2].item():.6f} m; mean flight time: {result.final_time.mean().item():.6f} s")
         print(
-            f"survivor endpoint mean x/y: {endpoint[survivors, 0].mean().item() * 1e3:.3f} / "
-            f"{endpoint[survivors, 1].mean().item() * 1e3:.3f} mm; "
-            f"mean speed: {tlf_speed[survivors].mean().item():.2f} m/s; "
-            f"mean vz: {endpoint[survivors, 5].mean().item():.2f} m/s"
+            f"survivor endpoint mean x/y: {endpoint[:, 0].mean().item() * 1e3:.3f} / "
+            f"{endpoint[:, 1].mean().item() * 1e3:.3f} mm; "
+            f"mean speed: {tlf_speed.mean().item():.2f} m/s; "
+            f"mean vz: {endpoint[:, 5].mean().item():.2f} m/s"
         )
     else:
         print("survivor endpoint summary: no hard survivors in this Monte Carlo batch")

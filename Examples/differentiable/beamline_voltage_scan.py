@@ -27,7 +27,7 @@ from centrex_trajectories.differentiable import (
     RectangularAperture,
     Segment,
     StarkQuadrupole,
-    propagate_z,
+    propagate_z_hard,
 )
 from centrex_trajectories.particles import TlF
 
@@ -158,7 +158,7 @@ def simulate(
         )
         forces.append(Segment(LENS_START_M, LENS_START_M + lens_length, lens))
     with torch.no_grad():
-        result = propagate_z(
+        result = propagate_z_hard(
             initial_state,
             detector_z,
             n_steps=steps,
@@ -170,7 +170,7 @@ def simulate(
                 else ()
             ),
         )
-    return int(result.hard_survival.sum().item())
+    return int(result.final_state.shape[0])
 
 
 def main() -> None:

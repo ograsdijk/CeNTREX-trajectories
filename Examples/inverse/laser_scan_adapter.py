@@ -26,6 +26,7 @@ def laser_height_traces(
     footprint_width_y: float | torch.Tensor,
     x_center: float | torch.Tensor = 0.0,
     survival_weight: torch.Tensor | None = None,
+    particle_weight: torch.Tensor | None = None,
     smooth: bool = False,
     spatial_edge_width: float = 1e-4,
     time_edge_width: float = 1e-6,
@@ -43,6 +44,9 @@ def laser_height_traces(
         x_center: Horizontal center of the footprint in m; may be a fit parameter.
         survival_weight: Optional shared ``[N]`` or scan-specific ``[H,N]`` hard
             booleans or smooth weights.
+        particle_weight: Optional statistical weight for each source sample,
+            shaped ``[N]`` or ``[H,N]``. Keep this separate from physical
+            survival: it can correct importance sampling or source subsampling.
         smooth: Use sigmoid spatial edges and Gaussian-CDF time bins when true.
         spatial_edge_width: Soft-edge scale in m for smooth mode.
         time_edge_width: Gaussian standard deviation in seconds for smooth mode.
@@ -86,11 +90,17 @@ def laser_height_traces(
         raise ValueError("footprint widths must be positive")
     if smooth and (spatial_edge_width <= 0 or time_edge_width <= 0):
         raise ValueError("smooth edge widths must be positive")
-    if survival_weight is not None:
-        if survival_weight.shape == (particles,):
-            survival_weight = survival_weight.unsqueeze(0).expand(heights, -1)
-        elif survival_weight.shape != (heights, particles):
-            raise ValueError("survival_weight must have shape [N] or [H,N]")
+    def broadcast_weight(value: torch.Tensor | None, name: str):
+        if value is None:
+            return None
+        if value.shape == (particles,):
+            return value.unsqueeze(0).expand(heights, -1)
+        if value.shape == (heights, particles):
+            return value
+        raise ValueError(f"{name} must have shape [N] or [H,N]")
+
+    survival_weight = broadcast_weight(survival_weight, "survival_weight")
+    particle_weight = broadcast_weight(particle_weight, "particle_weight")
 
     x = crossing_states[:, :, 0]
     y = crossing_states[:, :, 1]
@@ -109,6 +119,10 @@ def laser_height_traces(
 
     if survival_weight is not None:
         footprint = footprint * survival_weight.to(dtype=footprint.dtype)
+    if particle_weight is not None:
+        footprint = footprint * particle_weight.to(
+            device=footprint.device, dtype=footprint.dtype
+        )
 
     bins = time_edges.numel() - 1
     if smooth:
@@ -133,3 +147,95 @@ def laser_height_traces(
         "integrated": traces.sum(dim=1),
         "footprint_weight": footprint,
     }
+
+
+def laser_height_traces_from_result(
+    result: Any,
+    scan_heights: torch.Tensor,
+    time_edges: torch.Tensor,
+    *,
+    plane_index: int = -1,
+    physical_survival: str,
+    footprint_width_x: float | torch.Tensor,
+    footprint_width_y: float | torch.Tensor,
+    x_center: float | torch.Tensor = 0.0,
+    particle_weight: torch.Tensor | None = None,
+    smooth: bool = False,
+    spatial_edge_width: float = 1e-4,
+    time_edge_width: float = 1e-6,
+) -> dict[str, Any]:
+    """Build laser traces from a propagation result at one sampled plane.
+
+    ``physical_survival`` is mandatory so a caller must choose whether to use
+    hard physical rejection or the differentiable cumulative soft weight.
+    The selected weight is taken at ``plane_index``; final survival is never
+    applied to an earlier crossing. Hard-pruned result rows are already the
+    active population at that plane and retain their source-row mapping.
+    """
+    if physical_survival not in {"hard", "smooth"}:
+        raise ValueError("physical_survival must be explicitly set to 'hard' or 'smooth'")
+
+    states_all = result.sampled_states
+    times_all = result.sampled_times
+    if isinstance(states_all, (tuple, list)):
+        count = len(states_all)
+        idx = plane_index if plane_index >= 0 else count + plane_index
+        if idx < 0 or idx >= count:
+            raise IndexError("plane_index is outside the sampled planes")
+        if physical_survival == "smooth":
+            raise ValueError("hard-pruned results do not contain smooth survival weights")
+        states, times = states_all[idx], times_all[idx]
+        source_indices = result.sampled_source_indices[idx]
+        # Hard-pruned ragged samples contain only particles active after checks
+        # at this plane, so no final mask should be applied again.
+        survival = None
+    else:
+        if states_all.ndim != 3 or times_all.ndim != 2:
+            raise ValueError("result sampled states/times must be dense [K,N,6] and [K,N]")
+        count = states_all.shape[0]
+        idx = plane_index if plane_index >= 0 else count + plane_index
+        if idx < 0 or idx >= count:
+            raise IndexError("plane_index is outside the sampled planes")
+        states, times = states_all[idx], times_all[idx]
+        source_indices = torch.arange(states.shape[0], device=states.device)
+        stage_field = (
+            "sampled_hard_survival"
+            if physical_survival == "hard"
+            else "sampled_smooth_survival"
+        )
+        if hasattr(result, stage_field):
+            survival = getattr(result, stage_field)[idx]
+        elif idx == count - 1:
+            survival = (
+                result.hard_survival
+                if physical_survival == "hard"
+                else result.smooth_survival
+            )
+        else:
+            raise ValueError(
+                f"result has no {stage_field}; cumulative final survival cannot be used at an earlier plane"
+            )
+
+    selected_particle_weight = particle_weight
+    if particle_weight is not None:
+        if particle_weight.ndim != 1:
+            raise ValueError("particle_weight must have shape [N_source]")
+        source_weight_indices = source_indices.to(device=particle_weight.device)
+        if source_weight_indices.numel() and int(source_weight_indices.max().item()) >= particle_weight.shape[0]:
+            raise ValueError("particle_weight does not cover all result source indices")
+        selected_particle_weight = particle_weight[source_weight_indices]
+
+    return laser_height_traces(
+        states,
+        times,
+        scan_heights,
+        time_edges,
+        footprint_width_x=footprint_width_x,
+        footprint_width_y=footprint_width_y,
+        x_center=x_center,
+        survival_weight=survival,
+        particle_weight=selected_particle_weight,
+        smooth=smooth,
+        spatial_edge_width=spatial_edge_width,
+        time_edge_width=time_edge_width,
+    )

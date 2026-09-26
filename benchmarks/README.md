@@ -94,3 +94,86 @@ at 1,000 particles in this setup, while the 100-particle polynomial and all
 small-batch CUDA cases are slower. The harmonic CPU case at 10,000 particles is
 also slower than the existing NumPy RK4. They are measurements for this run,
 not general speed guarantees.
+
+## Dense versus hard-pruned propagation
+
+`run_pruning_benchmark.py` compares `differentiable.propagate_z` with
+`differentiable.propagate_z_hard` on identical seeded inputs. It uses the
+packaged TlF COMSOL-fit polynomial lens at 30 kV, a circular aperture at
+0.10 m, an upstream transport bore of radius 4.2 mm from 0.12 to 0.22 m, a
+finite lens bore of radius 22.225 mm from 0.25 to 0.75 m, and a 1.0 m endpoint.
+The severe case uses an 8 mm transverse source sigma and 4.5 mm aperture; the
+mild case uses a 1 mm source sigma and 18 mm aperture. The fitted
+field is wrapped in the same `BoreLimitedForce` guard used by the differentiable
+COMSOL example: outside the lens bore, RK intermediate force evaluation uses
+the on-axis field and returns zero acceleration. This keeps off-bore states
+inside the polynomial model's valid domain in the dense reference. The source
+distributions and guard are recorded in the JSON.
+Both paths use 128 RK4 steps, float64, two warmups, and five timed repeats by
+default; CUDA calls are synchronized around each timed interval. The default
+particle counts are 10,000, 100,000, and 1,000,000, with CPU and CUDA included
+when available.
+
+The JSON stores raw repeat timings, active counts after the aperture and bore,
+survivor ID hashes, exact survivor mask/ID parity, endpoint errors on accepted
+particles, retained output size, CUDA peak allocation, and environment/Git
+metadata. Per-run failures and unavailable devices are stored as skips. The
+reported speedup is the dense median divided by the hard-pruned median for that
+specific case and device. This runner does not currently include a matched
+legacy SciPy timing: SciPy's adaptive event integration has different solver
+work and event localization, so its timings would not isolate the pruning
+change. The existing `run_benchmarks.py` separately records the 8-worker
+polynomial lens reference.
+
+Run a local subset or save a full record with:
+
+```powershell
+python benchmarks/run_pruning_benchmark.py --particles 10000 100000 1000000 --devices cpu cuda `
+  --output benchmarks/results/pruning-run.json
+```
+
+### Measured run
+
+The results were collected on 2026-09-26 with seed 20260926, Windows 11,
+Python 3.13.9, PyTorch 2.11.0+cu128, an NVIDIA RTX 5070 Ti, and a 16-logical-CPU
+AMD processor. All cases used float64 and 128 RK4 steps. The 10k and 100k runs
+used two warmups and five repeats; the million-particle runs used one warmup
+and three repeats to keep the CPU run practical. CPU timings are dense/pruned
+medians in seconds; the factor is dense divided by pruned. No chunking was
+used. Every case had equal survivor IDs/masks, equal sampled active counts, and
+zero endpoint error for accepted particles.
+
+| Particles / attrition | Accepted / input | CPU dense / pruned (factor) | CUDA dense / pruned (factor) |
+| --- | ---: | ---: | ---: |
+| 10,000 severe | 1,271 / 10,000 | 0.96 / 0.32 s (3.01×) | 0.60 / 0.56 s (1.07×) |
+| 10,000 mild | 9,971 / 10,000 | 0.95 / 1.01 s (0.94×) | 0.65 / 0.63 s (1.02×) |
+| 100,000 severe | 12,127 / 100,000 | 3.90 / 1.10 s (3.53×) | 1.16 / 0.67 s (1.74×) |
+| 100,000 mild | 99,615 / 100,000 | 3.97 / 3.96 s (1.00×) | 1.18 / 1.19 s (0.99×) |
+| 1,000,000 severe | 120,422 / 1,000,000 | 44.21 / 5.16 s (8.57×) | 9.21 / 1.33 s (6.94×) |
+| 1,000,000 mild | 996,222 / 1,000,000 | 44.66 / 46.67 s (0.96×) | 9.66 / 9.74 s (0.99×) |
+
+For the severe cases, the early aperture rejected 8,466, 85,253, and 853,832
+particles at 10k, 100k, and 1m; the finite bores then rejected 263, 2,620, and
+25,746. Mild cases had no early aperture rejections; their transport bore
+rejected 29, 385, and 3,778 particles. At one million particles, retained
+result storage was 379.6 MB dense versus 117.0 MB pruned for severe attrition,
+and 379.6 MB versus 314.0 MB for mild attrition. CUDA peak allocated memory
+was also recorded per backend in the JSON; the million-particle mild pruned
+case peaked at 2.38 GB, versus 0.70 GB for severe pruning, because almost all
+particles remained active.
+
+The CPU sees clear gains at high severe attrition, while the 1m mild case is
+about 4% slower when pruning. CUDA is near a tie for mild attrition and gains
+strongly for severe attrition at 100k and 1m.
+These are measurements for this workload and machine. The 8-worker adaptive
+SciPy path is not included in this comparison because its event localization
+and adaptive step counts do not isolate the compaction effect; the existing
+benchmark runner records that separate reference.
+
+The consolidated checked-in record is
+[pruning-windows-20260926.json](results/pruning-windows-20260926.json). Raw
+records are [10k](results/pruning-10000.json), [100k](results/pruning-100000.json),
+[1m severe](results/pruning-1000000-severe.json), and
+[1m mild](results/pruning-1000000-mild.json). Read the raw timings and result
+metadata alongside the summary; compaction can cost more than it saves when
+few particles are rejected.
