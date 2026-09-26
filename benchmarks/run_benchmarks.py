@@ -615,6 +615,7 @@ def _polynomial_lens_case(
     repeats: int,
     scipy_cores: int,
     input_distribution: str,
+    include_hard_events: bool = False,
 ) -> list[dict[str, Any]]:
     """Compare parallel SciPy and tensor propagation for the COMSOL-fit polynomial lens."""
     from functools import partial
@@ -928,6 +929,36 @@ def _polynomial_lens_case(
             "retained_output_bytes": _retained_result_bytes(result),
             **common_params,
         })
+        if include_hard_events:
+            def hard_forward() -> Any:
+                with torch.no_grad():
+                    return backend.propagate_z_hard(
+                        state,
+                        z_stop,
+                        n_steps=256,
+                        forces=(tensor_segment,),
+                        volumes=(tensor_bore,),
+                        collision_detection="events",
+                        collision_substeps=8,
+                    )
+
+            hard_timing = _timed(hard_forward, torch, selected_device, warmup, repeats)
+            hard_result = hard_forward()
+            hard_ids = hard_result.particle_ids.detach().cpu().numpy()
+            records.append({
+                "backend": "centrex_trajectories.differentiable.propagate_z_hard",
+                "device": selected_device,
+                "dtype": str(dtype).replace("torch.", ""),
+                "particles": n,
+                "solver": "fixed-step RK4, 256 steps; hard pruning; eight Hermite event probes",
+                "forward": hard_timing,
+                "survivors": int(hard_ids.size),
+                "rejected_by_bore": int(n - hard_ids.size),
+                "survivor_id_parity_with_dense": bool(np.array_equal(hard_ids, actual_ids)),
+                "scipy_only_survivor_ids": np.setdiff1d(scipy_ids, hard_ids).tolist(),
+                "tensor_only_survivor_ids": np.setdiff1d(hard_ids, scipy_ids).tolist(),
+                **common_params,
+            })
     return records
 
 

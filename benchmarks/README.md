@@ -166,6 +166,37 @@ measurements use mean smooth survival as the objective and differentiate the
 transport-bore radius. Node/event gradients are finite and agree at
 33.745974 m⁻¹ on CPU and CUDA; the raw timings are included in each result.
 
+### Current event checks versus parallel SciPy
+
+`run_current_collision_vs_scipy.py` runs the same COMSOL-fit polynomial lens,
+finite lens bore, initial particles, and 0–1.5 m propagation through the legacy
+eight-worker SciPy RK45 solver and the current dense and hard-pruned tensor
+propagators with eight event probes. It uses float64, 256 nominal RK4 steps,
+two warmups, and three timed repeats. Run it from the repository root with:
+
+```powershell
+python benchmarks/run_current_collision_vs_scipy.py `
+  --output benchmarks/results/current-collision-vs-scipy-local.json
+```
+
+The [2026-09-26 record](results/current-collision-vs-scipy-windows-20260926.json)
+stores raw timings, model and input settings, survivor comparisons, hardware,
+versions, and Git revision. Medians below are seconds; ratios use SciPy time
+divided by tensor time.
+
+| Input | SciPy, 8 workers | Tensor CPU dense / hard | Tensor CUDA dense / hard | Survivors, SciPy / tensor |
+| --- | ---: | ---: | ---: | ---: |
+| 1,000, half near wall | 0.430 | 0.500 (0.86×) / 0.617 (0.70×) | 1.175 (0.37×) / 1.739 (0.25×) | 886 / 884 |
+| 10,000, common source | 2.389 | 1.636 (1.46×) / 1.713 (1.39×) | 1.280 (1.87×) / 2.661 (0.90×) | 10,000 / 10,000 |
+
+In the near-wall batch, default-tolerance SciPy missed two wall hits detected
+by the tensor solver; the earlier tight-tolerance SciPy diagnostic confirmed
+those hits. Dense and hard tensor survival IDs agree in both batches. The
+10,000-particle batch had no hits, so it measures bore-check and compaction
+overhead with many active particles. SciPy uses adaptive RK45 steps and the
+tensor path uses fixed RK4 steps, so the ratio also reflects different
+integration work and tolerances.
+
 ## Dense versus hard-pruned propagation
 
 The checked-in pruning measurements below are historical: they were collected
