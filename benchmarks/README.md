@@ -237,6 +237,73 @@ tensor path uses fixed RK4 steps, so the ratio also reflects different
 integration work and tolerances. These small batches are diagnostic and do not
 represent the usual million-particle run.
 
+## Million-particle synthetic inverse fit
+
+[`Examples/inverse/production_scale_laser_fit.py`](../Examples/inverse/production_scale_laser_fit.py)
+reuses the pruning benchmark's seeded TlF source, early aperture, finite
+transport bore, and COMSOL-fit polynomial lens with a finite lens bore. It
+generates synthetic laser height/time counts at 1 m, then fits the source's
+vertical offset and the lens voltage. The target and fit replay the same
+source particles; a separate seed checks the fitted smooth trace. Dense
+propagation applies smooth survival weights in the differentiable objective.
+Hard-pruned propagation separately checks survivor counts and the hard laser
+trace. This is a synthetic, noiseless recovery test, not a fit to measured
+laser scans.
+
+The two-pass objective first sums detached traces over all chunks, then
+recomputes each chunk's propagation graph to accumulate its exact contribution
+to the gradient of the full trace loss. It retains one chunk's graph at a
+time. A 1,024-particle preflight compares its gradients with a single-batch
+graph and centered finite differences for both fitted parameters. The
+[10k warm-start record](results/inverse-10000-convergence-20260926.json)
+contains 15 Adam updates from −0.3 mm and 24 kV; its fitted 0.780 mm and
+31.04 kV were used to initialize the
+[million-particle record](results/inverse-1000000-mild-cuda-20260926.json).
+
+The million-particle run used Windows 11, Python 3.13.9, PyTorch
+2.11.0+cu128, an RTX 5070 Ti, float64, 128 RK4 steps, eight collision probes
+per step, 62 chunks of at most 16,384 particles, mild attrition, and two Adam
+updates at learning rate 0.02. The target parameters were 0.700 mm and
+30,000 V; the fit reached 0.741 mm and 29,906 V. Trace counts were measured
+at five heights from −3 to 3 mm in 16 time bins over 5–9 ms.
+
+| Measured quantity | Result |
+| --- | ---: |
+| Full-trace mean-square loss, initial → final | 21.411 → 0.226 |
+| Training relative trace L2 error, initial → final | 6.410% → 0.658% |
+| Independent-seed relative smooth-trace error | 0.655% |
+| Hard-trace relative error | 0.723% |
+| Hard survivors, truth / fitted | 992,562 / 992,054 |
+| Two-pass gradient objectives | 220.95 s and 222.88 s |
+| End-to-end run, including targets and validation | 978.17 s (16.30 min) |
+| Peak CUDA allocated / reserved | 7.98 / 9.46 GB |
+| Process peak resident memory | 1.94 GB |
+
+The preflight centered-difference relative errors were 3.17×10⁻⁸ for source
+offset and 6.77×10⁻⁷ for voltage ratio; chunked and single-batch gradients
+also passed their recorded parity thresholds. The hard survivor difference is
+508 out of one million launched particles. The result record includes trace
+arrays, seeds, settings, raw stage times, hardware, software, and Git state.
+The 10k record was created before the runner corrected its project versus
+installed distribution version labels; the million-particle record reports
+project 0.5.0 and installed distribution 0.4.1 correctly.
+
+Reproduce the measured million-particle run from the repository root:
+
+```powershell
+python Examples/inverse/production_scale_laser_fit.py --particles 1000000 `
+  --chunk-size 16384 --steps 128 --iterations 2 --device cuda `
+  --severity mild --learning-rate 0.02 --initial-y-offset-mm 0.78 `
+  --initial-voltage-ratio 1.03475 --gradient-check-particles 1024 `
+  --held-out-seed 20260927 --hard-validation `
+  --output benchmarks/results/inverse-1000000-mild-cuda-local.json
+```
+
+Reduce `--chunk-size` if GPU memory is smaller; the complete million-particle
+CPU inverse run was not benchmarked. Two updates demonstrate recovery from
+the warm start but do not establish optimizer convergence or performance on
+experimental data.
+
 ## Dense versus hard-pruned propagation
 
 The checked-in pruning measurements below are historical: they were collected

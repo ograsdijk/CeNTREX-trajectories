@@ -287,6 +287,34 @@ def test_polynomial_lens_voltage_profile_and_coefficients_have_gradients():
     assert coeff.grad is not None and torch.isfinite(coeff.grad).all()
 
 
+@pytest.mark.parametrize("mode", ["fast", "full"])
+def test_polynomial_lens_zero_field_rows_keep_voltage_gradient_finite(mode):
+    # A bore guard maps out-of-bore RK states onto the axis. A masked 1/|E|
+    # must never evaluate a singular backward branch for those zero-field rows.
+    voltage = torch.tensor(1200.0, dtype=torch.float64, requires_grad=True)
+    state = torch.tensor(
+        [[0.0, 0.0, 0.3, 0.0, 0.0, 20.0],
+         [0.001, 0.002, 0.3, 0.0, 0.0, 20.0]],
+        dtype=torch.float64,
+        requires_grad=True,
+    )
+    lens = PolynomialElectrostaticLens(
+        voltage,
+        torch.tensor([[0.0, 0.0], [0.0, 1.0]], dtype=torch.float64),
+        7.0e-26,
+        stark_coefficients=(0.0, -1e-30, 1e-38),
+        potential_z=lambda z: 1.0 + 0.1 * z,
+        potential_z_derivative=lambda z: torch.zeros_like(z) + 0.1,
+        legacy_force=mode,
+    )
+    acceleration = lens.acceleration(torch.zeros(2, dtype=torch.float64), state)
+    gradient_voltage, gradient_state = torch.autograd.grad(
+        acceleration.square().sum(), (voltage, state)
+    )
+    assert torch.isfinite(gradient_voltage) and gradient_voltage.abs() > 0
+    assert torch.isfinite(gradient_state).all()
+
+
 def test_polynomial_lens_fused_polynomial_force_gradcheck():
     voltage = torch.tensor(1200.0, dtype=torch.float64, requires_grad=True)
     coefficients = torch.tensor(

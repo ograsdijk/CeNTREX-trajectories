@@ -282,6 +282,12 @@ compaction. Set `smooth=True` for differentiable laser footprint and time-bin
 edges. [`chunked_laser_fit.py`](Examples/inverse/chunked_laser_fit.py) shows a
 two-pass additive trace loss that recomputes one deterministic particle chunk
 at a time to limit inverse-model memory use.
+[`production_scale_laser_fit.py`](Examples/inverse/production_scale_laser_fit.py)
+uses that method on the million-particle COMSOL-fit beamline with a synthetic
+laser height/time trace. It fits source vertical offset and lens voltage, then
+checks an independent source seed and hard-pruned counts. The measured run,
+including gradient checks, timings, and memory, is recorded in the
+[inverse benchmark results](benchmarks/README.md#million-particle-synthetic-inverse-fit).
 
 ### Ported propagation examples
 

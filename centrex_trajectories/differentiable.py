@@ -362,6 +362,22 @@ class PolynomialElectrostaticLens(ForceComponent):
             "kni,ij,knj->kn", basis_x, coeff, basis_y
         )
 
+    @staticmethod
+    def _field_magnitude_and_inverse(field_squared: Any):
+        """Preserve the field norm while keeping its zero-field adjoint finite."""
+        torch = _torch()
+        nonzero = field_squared > 0
+        safe_squared = torch.where(nonzero, field_squared, torch.ones_like(field_squared))
+        magnitude = torch.where(
+            nonzero, torch.sqrt(safe_squared), torch.zeros_like(field_squared)
+        )
+        resolved = magnitude > 1e-15
+        safe_magnitude = torch.where(resolved, magnitude, torch.ones_like(magnitude))
+        inverse = torch.where(
+            resolved, safe_magnitude.reciprocal(), torch.zeros_like(magnitude)
+        )
+        return magnitude, inverse
+
     def acceleration(self, time: Any, state: Any) -> Any:
         torch = _torch()
         cx, cy = (_parameter(v, state) for v in self.center)
@@ -380,8 +396,9 @@ class PolynomialElectrostaticLens(ForceComponent):
         if self.legacy_force == "fast":
             # Production legacy propagation uses force_fast_scalar[_tilt]:
             # it evaluates only the transverse field and ignores pz' and Ez.
-            emag = torch.sqrt(ex.square() + ey.square())
-            inv_emag = torch.where(emag > 1e-15, emag.reciprocal(), torch.zeros_like(emag))
+            emag, inv_emag = self._field_magnitude_and_inverse(
+                ex.square() + ey.square()
+            )
             dmag_dx = (ex * exx + ey * eyx) * inv_emag
             dmag_dy = (ex * exy + ey * eyy) * inv_emag
             dmag_dz = torch.zeros_like(emag)
@@ -392,8 +409,9 @@ class PolynomialElectrostaticLens(ForceComponent):
             safe_pz = torch.where(pz.abs() > 1e-15, pz, torch.ones_like(pz))
             ezx = torch.where(pz.abs() > 1e-15, pz_prime * ex / safe_pz, torch.zeros_like(ex))
             ezy = torch.where(pz.abs() > 1e-15, pz_prime * ey / safe_pz, torch.zeros_like(ey))
-            emag = torch.sqrt(ex.square() + ey.square() + ez.square())
-            inv_emag = torch.where(emag > 1e-15, emag.reciprocal(), torch.zeros_like(emag))
+            emag, inv_emag = self._field_magnitude_and_inverse(
+                ex.square() + ey.square() + ez.square()
+            )
             dmag_dx = (ex * exx + ey * eyx + ez * ezx) * inv_emag
             dmag_dy = (ex * exy + ey * eyy + ez * ezy) * inv_emag
             safe_pz = torch.where(pz.abs() > 1e-15, pz, torch.ones_like(pz))
