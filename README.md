@@ -184,6 +184,12 @@ Finite-length `Bore` and `PlateElectrodes` collision geometry can be passed in
 the active z span and, by default, at seven interior probes per RK4 step
 before checking the endpoint. It returns hard survival and uses the minimum
 sampled clearance for a smooth survival weight.
+`RectangularApertureFinite(z, width_x, width_y, plate_width_x, plate_width_y)`
+models a thin rectangular hole in a plate with finite outer dimensions. A
+particle passes through the hole or around either outer edge. Its hole and
+plate widths can be differentiable tensors. The legacy class required both
+outer coordinates to be beyond the plate bounds; the tensor class uses the
+correct either-edge rule.
 `collision_detection="nodes"` selects the former node-only behavior;
 `collision_substeps` changes the event probe resolution.
 The event mode locates the first detected crossing on a cubic interpolation of

@@ -37,6 +37,7 @@ __all__ = [
     "Segment",
     "CircularAperture",
     "RectangularAperture",
+    "RectangularApertureFinite",
     "Bore",
     "PlateElectrodes",
     "SimulationResult",
@@ -624,6 +625,46 @@ class RectangularAperture(Aperture):
         mx = wx / 2 - (state[:, 0] - cx).abs()
         my = wy / 2 - (state[:, 1] - cy).abs()
         return _torch().minimum(mx, my)
+
+
+class RectangularApertureFinite(Aperture):
+    """Thin rectangular hole in a plate with finite transverse dimensions.
+
+    A particle passes through the central hole or around *either* outer edge
+    of the plate. Widths are full widths, not half widths. The plate has no
+    thickness along z; use finite volume geometry for a thick obstacle.
+    """
+
+    def __init__(
+        self,
+        z: Any,
+        width_x: Any,
+        width_y: Any,
+        plate_width_x: Any,
+        plate_width_y: Any,
+        center: Sequence[Any] = (0.0, 0.0),
+    ):
+        super().__init__(z)
+        widths = (width_x, width_y, plate_width_x, plate_width_y)
+        values = [float(v.detach().cpu()) if hasattr(v, "detach") else float(v) for v in widths]
+        if min(values) <= 0 or values[2] <= values[0] or values[3] <= values[1]:
+            raise ValueError("plate widths must exceed positive hole widths in both axes")
+        if len(center) != 2:
+            raise ValueError("center must contain x and y")
+        self.width_x, self.width_y = width_x, width_y
+        self.plate_width_x, self.plate_width_y = plate_width_x, plate_width_y
+        self.center = center
+
+    def signed_margin(self, state: Any) -> Any:
+        torch = _torch()
+        cx, cy = (_parameter(v, state) for v in self.center)
+        wx, wy = _parameter(self.width_x, state), _parameter(self.width_y, state)
+        pwx = _parameter(self.plate_width_x, state)
+        pwy = _parameter(self.plate_width_y, state)
+        dx, dy = (state[:, 0] - cx).abs(), (state[:, 1] - cy).abs()
+        through_hole = torch.minimum(wx / 2 - dx, wy / 2 - dy)
+        around_plate = torch.maximum(dx - pwx / 2, dy - pwy / 2)
+        return torch.maximum(through_hole, around_plate)
 
 
 @dataclass

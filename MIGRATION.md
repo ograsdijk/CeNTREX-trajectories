@@ -30,6 +30,12 @@ collisions are sampled along the path, so refine `n_steps` near walls. The tenso
 `Bore` accepts `start` and `stop` endpoints, while the legacy `Bore` accepts
 `z` and `length`.
 
+The tensor `RectangularApertureFinite` represents a zero-thickness rectangular
+hole in a plate with finite outer x/y dimensions. It accepts particles outside
+either outer edge. The legacy class only accepted particles outside both x
+and y bounds simultaneously, so switching to the tensor class can increase
+transmission for paths that go around one side of the plate.
+
 Finite-volume collisions now default to `collision_detection="events"` in both
 tensor propagation functions. This probes within each RK4 step and can change
 survival counts compared with earlier 0.5.0 runs that checked nodes only. Use
