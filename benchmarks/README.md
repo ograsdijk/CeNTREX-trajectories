@@ -685,9 +685,9 @@ default `PlateElectrodes` if higher-order derivatives are needed.
 
 ### Million-particle corrected inverse fit
 
-The [CUDA run](results/inverse-full-potential-1000000-cuda-20260927.json)
+The initial [CUDA run with 8,192-particle chunks](results/inverse-full-potential-1000000-cuda-20260927.json)
 and matching [CPU run](results/inverse-full-potential-1000000-cpu-20260927.json)
-uses one million seeded TlF trajectories, the full scalar-potential force,
+use one million seeded TlF trajectories, the full scalar-potential force,
 a 0.05–0.95 m fringe-field region, the 1 mm field evaluation guard, exact
 gravity transport outside that region, and 16 fixed DOP853 steps per metre.
 It fits source vertical offset and voltage to a synthetic laser-height/time
@@ -711,6 +711,33 @@ precision. Its full runtime was 2,029.33 s and its two optimizer passes took
 and 1.32× optimizer-pass speedup on this hardware and chunk size.
 The earlier legacy SciPy and `fast` tensor runs used a different force model,
 so their fit times and losses do not isolate an integrator speedup here.
+
+The 8,192-particle batch size was a conservative GPU-memory choice, not a
+measured limit. A [16,384-particle pilot](results/inverse-full-potential-16384-preflight-cuda-20260927.json)
+fit on the RTX 5070 Ti. Repeating the [same million-particle DOP853 fit with
+16,384-particle chunks](results/inverse-full-potential-1000000-chunk16384-cuda-20260927.json)
+cut full runtime from 1,661.31 to 920.95 s (1.80× faster), while the loss,
+parameters, and held-out trace agreed to numerical precision. Peak CUDA
+allocation/reservation rose from 3.33/3.50 GB to 6.58/7.62 GB. This is a
+matched batch-size comparison within the corrected model. The earlier
+[855.65 s `fast`-force run](results/inverse-gravity-1000000-mild-cuda-20260927.json)
+also used 16,384-particle chunks, but its truncated field and transverse-only
+force make its runtime a different-physics comparison.
+
+A [16,384-particle RK4 pilot](results/inverse-full-potential-16384-rk4-preflight-cuda-20260927.json)
+also fit, with less GPU headroom. In the matched
+[million-particle RK4 run](results/inverse-full-potential-1000000-chunk16384-rk4-cuda-20260927.json),
+64-step RK4 took 1,244.01 s versus 920.95 s for 16-step DOP853, with
+9.15/10.55 GB versus 6.58/7.62 GB peak CUDA allocation/reservation. Both
+used identical source, force, field span, aperture, bores, optimizer setup,
+validation, and chunk size. Their synthetic truth traces differed by
+3.01e-5 relative L2, both truth hard-survivor counts were 992,728, and the
+fitted parameters and held-out trace errors were nearly identical. DOP853
+is therefore faster at these step counts for this inverse workload. The
+small-batch comparison above used 32 DOP853 steps, which gave more precise
+near-wall contact positions but ran slower than 64-step RK4. For accurate
+contact coordinates, choose steps from the buffered near-wall convergence
+record rather than relying on the 16-step inverse-fit setting.
 
 ### Fringe cutoff and adaptive driver checks
 
