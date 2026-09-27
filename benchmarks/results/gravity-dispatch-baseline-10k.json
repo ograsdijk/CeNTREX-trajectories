@@ -1,0 +1,229 @@
+{
+  "created_utc": "2026-09-27T04:59:04.854863+00:00",
+  "implementation": "baseline",
+  "baseline_ref": "95e1c0b",
+  "worktree_revision": "95e1c0bcf69c22ee7cca2cbbe2212d03013805fe",
+  "worktree_dirty": true,
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_available": true,
+    "cuda_device": "NVIDIA GeForce RTX 5070 Ti"
+  },
+  "settings": {
+    "seed": 20260926,
+    "dtype": "float64",
+    "warmups": 1,
+    "repeats": 2,
+    "steps": 128,
+    "collision_substeps": 8,
+    "scenarios": [
+      "drift",
+      "bore"
+    ],
+    "particles": [
+      10000
+    ],
+    "devices": [
+      "cpu",
+      "cuda"
+    ],
+    "apis": [
+      "dense",
+      "hard"
+    ]
+  },
+  "records": [
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "scenario": "drift",
+      "api": "dense",
+      "forward_seconds": [
+        0.3618348999880254,
+        0.34321669989731163
+      ],
+      "forward_median_seconds": 0.3525257999426685,
+      "forward_backward_seconds": [
+        1.1478488999418914,
+        1.1217796999262646
+      ],
+      "forward_backward_median_seconds": 1.134814299934078,
+      "survivors": [
+        10000,
+        10000
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 2.3146846458795612e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "scenario": "drift",
+      "api": "hard",
+      "forward_seconds": [
+        0.3541534000542015,
+        0.36075839994009584
+      ],
+      "forward_median_seconds": 0.35745589999714866,
+      "forward_backward_seconds": [
+        1.1324409000808373,
+        1.1008770000189543
+      ],
+      "forward_backward_median_seconds": 1.1166589500498958,
+      "survivors": [
+        10000,
+        10000
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 2.3146846458795612e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "scenario": "drift",
+      "api": "dense",
+      "forward_seconds": [
+        0.16018800006713718,
+        0.17079409991856664
+      ],
+      "forward_median_seconds": 0.1654910499928519,
+      "forward_backward_seconds": [
+        0.39767430000938475,
+        0.33717760001309216
+      ],
+      "forward_backward_median_seconds": 0.36742595001123846,
+      "survivors": [
+        10000,
+        10000
+      ],
+      "peak_cuda_allocated_bytes": [
+        6980608,
+        6980608
+      ],
+      "gravity_gradient_last": 2.3146846458795612e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "scenario": "drift",
+      "api": "hard",
+      "forward_seconds": [
+        0.17519780003931373,
+        0.16837650001980364
+      ],
+      "forward_median_seconds": 0.1717871500295587,
+      "forward_backward_seconds": [
+        0.32774580002296716,
+        0.3268875000067055
+      ],
+      "forward_backward_median_seconds": 0.32731665001483634,
+      "survivors": [
+        10000,
+        10000
+      ],
+      "peak_cuda_allocated_bytes": [
+        7712256,
+        7712256
+      ],
+      "gravity_gradient_last": 2.3146846458795612e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "scenario": "bore",
+      "api": "dense",
+      "forward_seconds": [
+        0.6200376999331638,
+        0.6043846999527887
+      ],
+      "forward_median_seconds": 0.6122111999429762,
+      "forward_backward_seconds": [
+        1.416037500021048,
+        1.3595946000423282
+      ],
+      "forward_backward_median_seconds": 1.387816050031688,
+      "survivors": [
+        6662,
+        6662
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 2.3146846458795642e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "scenario": "bore",
+      "api": "hard",
+      "forward_seconds": [
+        1.0050432999851182,
+        1.0472447000211105
+      ],
+      "forward_median_seconds": 1.0261440000031143,
+      "forward_backward_seconds": [
+        1.7802435000194237,
+        1.7981851999647915
+      ],
+      "forward_backward_median_seconds": 1.7892143499921076,
+      "survivors": [
+        6662,
+        6662
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 2.2509031840534825e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "scenario": "bore",
+      "api": "dense",
+      "forward_seconds": [
+        0.4775251999963075,
+        0.49007309996522963
+      ],
+      "forward_median_seconds": 0.48379914998076856,
+      "forward_backward_seconds": [
+        0.689659700030461,
+        0.6509521999396384
+      ],
+      "forward_backward_median_seconds": 0.6703059499850497,
+      "survivors": [
+        6662,
+        6662
+      ],
+      "peak_cuda_allocated_bytes": [
+        9004544,
+        9004544
+      ],
+      "gravity_gradient_last": 2.314684645879564e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "scenario": "bore",
+      "api": "hard",
+      "forward_seconds": [
+        2.475102800060995,
+        2.414424499962479
+      ],
+      "forward_median_seconds": 2.444763650011737,
+      "forward_backward_seconds": [
+        2.6989623999688774,
+        2.5413960000732914
+      ],
+      "forward_backward_median_seconds": 2.6201792000210844,
+      "survivors": [
+        6662,
+        6662
+      ],
+      "peak_cuda_allocated_bytes": [
+        10290688,
+        10290688
+      ],
+      "gravity_gradient_last": 2.2509031840534825e-05
+    }
+  ]
+}

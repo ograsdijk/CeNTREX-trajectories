@@ -135,7 +135,7 @@ check `torch.cuda.is_available()`. The base package does not require PyTorch.
 ```python
 import torch
 from centrex_trajectories.differentiable import (
-    CircularAperture, HarmonicForce, Segment, propagate_z,
+    CircularAperture, Gravity, HarmonicForce, Segment, propagate_z,
 )
 
 state = torch.tensor(
@@ -145,7 +145,7 @@ strength = torch.tensor(10.0, dtype=torch.float64, requires_grad=True)
 result = propagate_z(
     state,
     1.0,
-    forces=(Segment(0.2, 0.8, HarmonicForce((strength, strength, 0.0))),),
+    forces=(Gravity(), Segment(0.2, 0.8, HarmonicForce((strength, strength, 0.0)))),
     apertures=(CircularAperture(z=0.9, radius=0.01),),
     z_save=(0.8,),
 )
@@ -157,9 +157,11 @@ print(result.final_time, strength.grad)
 For inverse modeling, construct source and component parameters as PyTorch
 tensors, compute an observable from the returned states/times/smooth survival,
 and backpropagate through that observable. Hard aperture pass/fail is provided
-for evaluation; its discontinuity does not provide useful gradients. The tensor
-backend uses fixed longitudinal steps, so check numerical convergence by
-increasing `n_steps`. Custom forces implement
+for evaluation; its discontinuity does not provide useful gradients. Gravity
+must be supplied explicitly, usually as a global `Gravity()` force. Regions
+with only gravity use an exact constant-acceleration trajectory; regions with
+position-dependent forces still use fixed longitudinal RK4 steps, so check
+their numerical convergence by increasing `n_steps`. Custom forces implement
 `acceleration(time, state) -> tensor[N, 3]` in m/s² and must use tensor
 operations to retain gradients. `Examples/inverse/fit_source_and_beamline.py`
 shows a complete synthetic fit. Experiment-specific detector models belong in
@@ -180,10 +182,11 @@ legacy profile uses NumPy. This is the repository's **fitted COMSOL model**,
 not a reader for arbitrary 3D field grids.
 
 Finite-length `Bore` and `PlateElectrodes` collision geometry can be passed in
-`volumes=(...)`. The solver checks their clearance at integration nodes along
-the active z span and, by default, at seven interior probes per RK4 step
-before checking the endpoint. It returns hard survival and uses the minimum
-sampled clearance for a smooth survival weight.
+`volumes=(...)`. With constant acceleration, event mode finds exact first
+contacts for these built-in volumes, including a bore-wall crossing under
+gravity. The bore's minimum clearance is exact; plate clearance uses boundary
+crossings and interior samples for its smooth survival weight. Regions with
+other forces or custom volumes use probes within each RK4 step.
 `RectangularApertureFinite(z, width_x, width_y, plate_width_x, plate_width_y)`
 models a thin rectangular hole in a plate with finite outer dimensions. A
 particle passes through the hole or around either outer edge. Its hole and
@@ -191,10 +194,10 @@ plate widths can be differentiable tensors. The legacy class required both
 outer coordinates to be beyond the plate bounds; the tensor class uses the
 correct either-edge rule.
 `collision_detection="nodes"` selects the former node-only behavior;
-`collision_substeps` changes the event probe resolution.
-The event mode locates the first detected crossing on a cubic interpolation of
-the step. It can still miss an excursion entirely between probes, so check
-collision results as `n_steps` and `collision_substeps` increase. The field and
+`collision_substeps` changes probe resolution for the RK4/custom fallback.
+That fallback locates detected crossings on a cubic interpolation and can
+miss an excursion entirely between probes. Check its collision results as
+`n_steps` and `collision_substeps` increase. The field and
 geometry remain separate components, so fitting lens voltage does not
 implicitly change bore size. The tensor `Bore(x, y, start, stop, radius)` takes two axial endpoints;
 the legacy `Bore` instead takes a start `z` and `length`. Large gradient graphs
@@ -208,8 +211,8 @@ only; `hard_survival`, rejection kind/index/z, and source IDs retain the input
 order. Rejected particles also retain `rejection_state` and `rejection_time`
 at their detected first crossing; survivors have NaNs in those fields.
 `sampled_states`, `sampled_times`, and `sampled_source_indices` are
-ragged tuples containing survivors at each requested plane. Geometry crossings
-between event probes can be missed, so check results as the resolution grows.
+ragged tuples containing survivors at each requested plane. For custom geometry
+or changing forces, event-probe resolution still needs checking.
 Use dense `propagate_z` for inverse objectives that need smooth survival
 weights. Its `sampled_hard_survival` and `sampled_smooth_survival` describe
 cumulative acceptance at each sampled plane, so an earlier observation is not

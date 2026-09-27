@@ -1,0 +1,286 @@
+{
+  "created_utc": "2026-09-27T05:27:47.309784+00:00",
+  "implementation": "current",
+  "baseline_ref": "95e1c0b",
+  "worktree_revision": "95e1c0bcf69c22ee7cca2cbbe2212d03013805fe",
+  "worktree_dirty": true,
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_available": true,
+    "cuda_device": "NVIDIA GeForce RTX 5070 Ti"
+  },
+  "settings": {
+    "seed": 20260926,
+    "dtype": "float64",
+    "warmups": 1,
+    "repeats": 2,
+    "steps": 128,
+    "collision_substeps": 8,
+    "forward_only": false,
+    "scenarios": [
+      "plates"
+    ],
+    "particles": [
+      10000,
+      100000
+    ],
+    "devices": [
+      "cpu",
+      "cuda"
+    ],
+    "apis": [
+      "dense",
+      "hard"
+    ]
+  },
+  "workload": {
+    "source": "x,y normal sigma=1 mm; vx,vy normal sigma=0.5 m/s; vz uniform 120..180 m/s; common z=0",
+    "z_stop_m": 1.0,
+    "z_save_m": [
+      0.5
+    ],
+    "gravity_m_s2": [
+      0.0,
+      -9.80665,
+      0.0
+    ],
+    "bore": {
+      "start_m": 0.2,
+      "stop_m": 0.8,
+      "radius_m": 0.0042
+    },
+    "plates": {
+      "start_m": 0.2,
+      "stop_m": 0.8,
+      "width_y_m": 0.01,
+      "separation_x_m": 0.004
+    },
+    "lens": {
+      "type": "packaged TlF COMSOL-fit polynomial",
+      "start_m": 0.25,
+      "stop_m": 0.75,
+      "voltage_v": 30000.0,
+      "bore_radius_m": 0.022225,
+      "transport_bore_start_m": 0.12,
+      "transport_bore_stop_m": 0.22,
+      "transport_bore_radius_m": 0.0042,
+      "aperture_z_m": 0.1,
+      "aperture_radius_m": 0.018
+    }
+  },
+  "records": [
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "scenario": "plates",
+      "api": "dense",
+      "forward_seconds": [
+        0.04106900002807379,
+        0.04687159997411072
+      ],
+      "forward_median_seconds": 0.043970300001092255,
+      "forward_backward_seconds": [
+        0.0820536999963224,
+        0.05639679997693747
+      ],
+      "forward_backward_median_seconds": 0.06922524998662993,
+      "survivors": [
+        5179,
+        5179
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "peak_forward_backward_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 2.3146846458795646e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "scenario": "plates",
+      "api": "hard",
+      "forward_seconds": [
+        0.013581300037913024,
+        0.01459509995765984
+      ],
+      "forward_median_seconds": 0.014088199997786433,
+      "forward_backward_seconds": [
+        0.01916609995532781,
+        0.018688999931328
+      ],
+      "forward_backward_median_seconds": 0.018927549943327904,
+      "survivors": [
+        5179,
+        5179
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "peak_forward_backward_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 2.2644371563983603e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "scenario": "plates",
+      "api": "dense",
+      "forward_seconds": [
+        0.01909040007740259,
+        0.017772700055502355
+      ],
+      "forward_median_seconds": 0.018431550066452473,
+      "forward_backward_seconds": [
+        0.031139400089159608,
+        0.02255300001706928
+      ],
+      "forward_backward_median_seconds": 0.026846200053114444,
+      "survivors": [
+        5179,
+        5179
+      ],
+      "peak_cuda_allocated_bytes": [
+        105654784,
+        105654784
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": [
+        339359744,
+        339433984
+      ],
+      "gravity_gradient_last": 2.3146846458795646e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "scenario": "plates",
+      "api": "hard",
+      "forward_seconds": [
+        0.015117499977350235,
+        0.015281200059689581
+      ],
+      "forward_median_seconds": 0.015199350018519908,
+      "forward_backward_seconds": [
+        0.056377199944108725,
+        0.019990399945527315
+      ],
+      "forward_backward_median_seconds": 0.03818379994481802,
+      "survivors": [
+        5179,
+        5179
+      ],
+      "peak_cuda_allocated_bytes": [
+        12533760,
+        12533760
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": [
+        27088896,
+        27088896
+      ],
+      "gravity_gradient_last": 2.2644371563983603e-05
+    },
+    {
+      "particles": 100000,
+      "device": "cpu",
+      "scenario": "plates",
+      "api": "dense",
+      "forward_seconds": [
+        0.33473789994604886,
+        0.35418629995547235
+      ],
+      "forward_median_seconds": 0.3444620999507606,
+      "forward_backward_seconds": [
+        0.4761916999705136,
+        0.49468930007424206
+      ],
+      "forward_backward_median_seconds": 0.4854405000223778,
+      "survivors": [
+        51654,
+        51654
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "peak_forward_backward_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 2.313953828389426e-05
+    },
+    {
+      "particles": 100000,
+      "device": "cpu",
+      "scenario": "plates",
+      "api": "hard",
+      "forward_seconds": [
+        0.06456560001242906,
+        0.06094089988619089
+      ],
+      "forward_median_seconds": 0.06275324994930997,
+      "forward_backward_seconds": [
+        0.0838787000393495,
+        0.08256869995966554
+      ],
+      "forward_backward_median_seconds": 0.08322369999950752,
+      "survivors": [
+        51654,
+        51654
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "peak_forward_backward_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 2.2729169021099958e-05
+    },
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "scenario": "plates",
+      "api": "dense",
+      "forward_seconds": [
+        0.07065700006205589,
+        0.06840529991313815
+      ],
+      "forward_median_seconds": 0.06953114998759702,
+      "forward_backward_seconds": [
+        0.11056349996943027,
+        0.0739056000020355
+      ],
+      "forward_backward_median_seconds": 0.09223454998573288,
+      "survivors": [
+        51654,
+        51654
+      ],
+      "peak_cuda_allocated_bytes": [
+        210497536,
+        210497536
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": [
+        3196158976,
+        3197699584
+      ],
+      "gravity_gradient_last": 2.313953828389426e-05
+    },
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "scenario": "plates",
+      "api": "hard",
+      "forward_seconds": [
+        0.016603500000201166,
+        0.014852200052700937
+      ],
+      "forward_median_seconds": 0.01572785002645105,
+      "forward_backward_seconds": [
+        0.018841099925339222,
+        0.019958000048063695
+      ],
+      "forward_backward_median_seconds": 0.01939954998670146,
+      "survivors": [
+        51654,
+        51654
+      ],
+      "peak_cuda_allocated_bytes": [
+        125653504,
+        125653504
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": [
+        272273408,
+        272273408
+      ],
+      "gravity_gradient_last": 2.2729169021099958e-05
+    }
+  ],
+  "skipped": []
+}

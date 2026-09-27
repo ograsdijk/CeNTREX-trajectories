@@ -1,0 +1,97 @@
+{
+  "created_utc": "2026-09-27T05:32:39.603737+00:00",
+  "baseline_ref": "95e1c0b",
+  "worktree_revision": "95e1c0bcf69c22ee7cca2cbbe2212d03013805fe",
+  "settings": {
+    "particles": 100000,
+    "devices": [
+      "cpu"
+    ],
+    "scenarios": [
+      "plates"
+    ],
+    "seed": 20260926,
+    "dtype": "float64",
+    "steps": 128,
+    "collision_substeps": 8
+  },
+  "records": [
+    {
+      "scenario": "plates",
+      "particles": 100000,
+      "device": "cpu",
+      "survivors": {
+        "baseline_dense": {
+          "count": 51655,
+          "source_index_sha256": "d9210ef965e95db2ae53f2b3f065a3ff9ea9b976f536e332c6420dc081acbaac"
+        },
+        "baseline_hard": {
+          "count": 51655,
+          "source_index_sha256": "d9210ef965e95db2ae53f2b3f065a3ff9ea9b976f536e332c6420dc081acbaac"
+        },
+        "current_dense": {
+          "count": 51654,
+          "source_index_sha256": "b1a2fef938032d5eba829cf42fb0c30d8c49e1794fec0dc37bd4d61137965efa"
+        },
+        "current_hard": {
+          "count": 51654,
+          "source_index_sha256": "b1a2fef938032d5eba829cf42fb0c30d8c49e1794fec0dc37bd4d61137965efa"
+        }
+      },
+      "mismatches": {
+        "baseline_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "current_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_dense": {
+          "count": 1,
+          "first_source_rows": [
+            28943
+          ]
+        },
+        "baseline_vs_current_hard": {
+          "count": 1,
+          "first_source_rows": [
+            28943
+          ]
+        }
+      },
+      "dense_final_state_max_abs": 2.220446049250313e-14,
+      "dense_final_time_max_abs_s": 2.949029909160572e-17,
+      "hard_rejection_kind_mismatch_count": 1,
+      "hard_rejection_index_mismatch_count": 1,
+      "same_event_count": 48345,
+      "same_event_time_max_abs_s": 1.5803330866148713e-15,
+      "same_event_state_max_abs": 2.419175970658216e-13,
+      "newly_rejected_examples": [
+        {
+          "source_row": 28943,
+          "source_state": [
+            0.00019841756444066822,
+            -0.001615565706471157,
+            0.0,
+            -0.6142370463362505,
+            -0.927130703528019,
+            160.95556424387848
+          ],
+          "rejection_time_s": 0.0035791028521539106,
+          "rejection_state": [
+            -0.002,
+            -0.004996673333370881,
+            0.5760765190553075,
+            -0.6142370463362505,
+            -0.9622297125130941,
+            160.95556424387848
+          ],
+          "rejection_kind": 2,
+          "rejection_index": 0
+        }
+      ]
+    }
+  ],
+  "skipped": []
+}

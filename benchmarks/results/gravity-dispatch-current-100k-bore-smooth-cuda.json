@@ -1,0 +1,106 @@
+{
+  "created_utc": "2026-09-27T05:33:58.743443+00:00",
+  "implementation": "current",
+  "baseline_ref": "95e1c0b",
+  "worktree_revision": "95e1c0bcf69c22ee7cca2cbbe2212d03013805fe",
+  "worktree_dirty": true,
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_available": true,
+    "cuda_device": "NVIDIA GeForce RTX 5070 Ti"
+  },
+  "settings": {
+    "seed": 20260926,
+    "dtype": "float64",
+    "warmups": 1,
+    "repeats": 2,
+    "steps": 128,
+    "collision_substeps": 8,
+    "forward_only": false,
+    "objective": "smooth_survival",
+    "scenarios": [
+      "bore"
+    ],
+    "particles": [
+      100000
+    ],
+    "devices": [
+      "cuda"
+    ],
+    "apis": [
+      "dense"
+    ]
+  },
+  "workload": {
+    "source": "x,y normal sigma=1 mm; vx,vy normal sigma=0.5 m/s; vz uniform 120..180 m/s; common z=0",
+    "z_stop_m": 1.0,
+    "z_save_m": [
+      0.5
+    ],
+    "gravity_m_s2": [
+      0.0,
+      -9.80665,
+      0.0
+    ],
+    "bore": {
+      "start_m": 0.2,
+      "stop_m": 0.8,
+      "radius_m": 0.0042
+    },
+    "plates": {
+      "start_m": 0.2,
+      "stop_m": 0.8,
+      "width_y_m": 0.01,
+      "separation_x_m": 0.004
+    },
+    "lens": {
+      "type": "packaged TlF COMSOL-fit polynomial",
+      "start_m": 0.25,
+      "stop_m": 0.75,
+      "voltage_v": 30000.0,
+      "bore_radius_m": 0.022225,
+      "transport_bore_start_m": 0.12,
+      "transport_bore_stop_m": 0.22,
+      "transport_bore_radius_m": 0.0042,
+      "aperture_z_m": 0.1,
+      "aperture_radius_m": 0.018
+    }
+  },
+  "records": [
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "scenario": "bore",
+      "api": "dense",
+      "objective": "smooth_survival",
+      "forward_seconds": [
+        0.09877829998731613,
+        0.10036549996584654
+      ],
+      "forward_median_seconds": 0.09957189997658134,
+      "forward_backward_seconds": [
+        0.1577195000136271,
+        0.11436430003959686
+      ],
+      "forward_backward_median_seconds": 0.13604190002661198,
+      "survivors": [
+        65636,
+        65636
+      ],
+      "peak_cuda_allocated_bytes": [
+        84695552,
+        84695552
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": [
+        364030464,
+        364030464
+      ],
+      "gravity_gradient_last": 0.00010243764388448662
+    }
+  ],
+  "skipped": []
+}

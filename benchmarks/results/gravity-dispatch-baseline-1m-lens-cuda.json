@@ -1,0 +1,87 @@
+{
+  "created_utc": "2026-09-27T05:19:41.505206+00:00",
+  "implementation": "baseline",
+  "baseline_ref": "95e1c0b",
+  "worktree_revision": "95e1c0bcf69c22ee7cca2cbbe2212d03013805fe",
+  "worktree_dirty": true,
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_available": true,
+    "cuda_device": "NVIDIA GeForce RTX 5070 Ti"
+  },
+  "settings": {
+    "seed": 20260926,
+    "dtype": "float64",
+    "warmups": 1,
+    "repeats": 2,
+    "steps": 128,
+    "collision_substeps": 8,
+    "forward_only": true,
+    "scenarios": [
+      "lens"
+    ],
+    "particles": [
+      1000000
+    ],
+    "devices": [
+      "cuda"
+    ],
+    "apis": [
+      "dense",
+      "hard"
+    ]
+  },
+  "records": [
+    {
+      "particles": 1000000,
+      "device": "cuda",
+      "scenario": "lens",
+      "api": "dense",
+      "forward_seconds": [
+        12.013733899919316,
+        12.358583999914117
+      ],
+      "forward_median_seconds": 12.186158949916717,
+      "forward_backward_seconds": [],
+      "forward_backward_median_seconds": null,
+      "survivors": [
+        996213,
+        996213
+      ],
+      "peak_cuda_allocated_bytes": [
+        2276667392,
+        2276667392
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": null,
+      "gravity_gradient_last": null
+    },
+    {
+      "particles": 1000000,
+      "device": "cuda",
+      "scenario": "lens",
+      "api": "hard",
+      "forward_seconds": [
+        12.642063500010408,
+        13.019897100050002
+      ],
+      "forward_median_seconds": 12.830980300030205,
+      "forward_backward_seconds": [],
+      "forward_backward_median_seconds": null,
+      "survivors": [
+        996213,
+        996213
+      ],
+      "peak_cuda_allocated_bytes": [
+        2417519104,
+        2417519104
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": null,
+      "gravity_gradient_last": null
+    }
+  ],
+  "skipped": []
+}

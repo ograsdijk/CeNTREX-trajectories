@@ -22,6 +22,10 @@ from pathlib import Path
 import pickle
 from typing import Any, Iterable, Optional, Sequence, Tuple
 
+from .analytic_collisions import (
+    first_hit_constant_acceleration,
+    minimum_margin_constant_acceleration,
+)
 from .volume_geometry import Bore, PlateElectrodes
 
 __all__ = [
@@ -775,6 +779,76 @@ def _rk4_step(
     return next_state, next_time
 
 
+def _constant_acceleration_vector(
+    forces: Sequence[ForceComponent], reference: Any
+) -> Optional[Any]:
+    """Return the summed constant acceleration for a recognized force set.
+
+    ``None`` means that at least one force has state/time dependence. Keep the
+    recognition deliberately explicit: a user-defined force is only eligible
+    for the analytic integrator when it is represented by ``Gravity``.
+    """
+    if not all(type(force) is Gravity for force in forces):
+        return None
+    torch = _torch()
+    if not forces:
+        return torch.zeros_like(reference[:, 3:6])
+    return torch.stack(
+        [force.acceleration(reference.new_zeros(reference.shape[0]), reference)
+         for force in forces],
+        dim=0,
+    ).sum(dim=0)
+
+
+def _constant_acceleration_at_time(
+    state: Any, time: Any, elapsed: Any, acceleration: Any
+) -> Tuple[Any, Any]:
+    """Evaluate a constant-acceleration trajectory after physical time ``elapsed``."""
+    torch = _torch()
+    position = state[:, :3] + state[:, 3:6] * elapsed[:, None]
+    position = position + 0.5 * acceleration * elapsed[:, None].square()
+    velocity = state[:, 3:6] + acceleration * elapsed[:, None]
+    return torch.cat((position, velocity), dim=1), time + elapsed
+
+
+def _constant_acceleration_step(
+    state: Any, time: Any, dz: Any, acceleration: Any
+) -> Tuple[Any, Any]:
+    """Advance to ``z + dz`` under constant acceleration in physical time.
+
+    The positive solution of ``dz = vz*t + az*t**2/2`` is written in a form
+    that remains stable as ``az`` approaches zero. The time-based evaluator is
+    also shared with collision handling to evaluate exact contact states.
+    """
+    torch = _torch()
+    vz0, az = state[:, 5], acceleration[:, 2]
+    discriminant = vz0.square() + 2 * az * dz
+    valid_discriminant = torch.isfinite(discriminant) & (discriminant >= 0)
+    safe_discriminant = torch.clamp_min(discriminant, 0)
+    root = torch.sqrt(safe_discriminant)
+    denominator = vz0 + root
+    safe_denominator = torch.where(
+        denominator != 0, denominator, torch.ones_like(denominator)
+    )
+    elapsed = 2 * dz / safe_denominator
+    vz1 = vz0 + az * elapsed
+    valid = (
+        valid_discriminant
+        & torch.isfinite(elapsed)
+        & (elapsed >= 0)
+        & torch.isfinite(vz1)
+        & (vz1 > 0)
+    )
+    if state.is_cuda and hasattr(torch, "_assert_async"):
+        torch._assert_async(
+            torch.all(valid),
+            "vz must remain finite and positive during propagation",
+        )
+    elif not bool(torch.all(valid).item()):
+        raise ValueError("vz must remain finite and positive during propagation")
+    return _constant_acceleration_at_time(state, time, elapsed, acceleration)
+
+
 def _hermite_state(
     state0: Any,
     state1: Any,
@@ -894,29 +968,32 @@ def propagate_z(
     collision_detection: str = "events",
     collision_substeps: int = 8,
 ) -> SimulationResult:
-    """Propagate a batch between longitudinal planes with fixed-step RK4.
+    """Propagate a batch between longitudinal planes.
 
     Args:
         initial_state: Floating tensor shaped ``[N, 6]`` as ``[x,y,z,vx,vy,vz]``.
         z_stop: Final plane in metres. Must be greater than every start z.
         t_start: Scalar or ``[N]`` source time in seconds (defaults to zero).
         particle_ids: Optional stable integer identifiers, shaped ``[N]``.
-        n_steps: Target number of RK4 steps across the full beamline. Each
-            interval is split so its step size does not exceed the nominal
-            full-line step. Adding output planes does not lower the resolution.
-        forces: Iterable of :class:`ForceComponent` instances.
+        n_steps: Target number of RK4 steps across the full beamline when
+            forces depend on state or time. Recognized constant acceleration
+            (including explicit ``Gravity`` forces) is propagated exactly.
+        forces: Iterable of :class:`ForceComponent` instances. Only explicitly
+            supplied forces act; gravity is not added implicitly.
         apertures: Thin aperture planes. Particles remain in the batch after a
             collision; acceptance is reported by hard and smooth weights.
         volumes: Finite-length collision geometry such as ``Bore`` or
-            ``PlateElectrodes``. In ``events`` mode, margins are checked at
-            interior Hermite dense-output probes as well as integration nodes.
+            ``PlateElectrodes``. With recognized constant acceleration and
+            ``events`` detection, these built-in geometries use analytic
+            trajectory collision checks. Custom geometries use Hermite probes.
         z_save: Additional output planes, strictly within the propagation range.
         smooth_width: Positive signed-distance scale in metres for smooth masks.
         record_path: If true, also return each internal integration step in the
             sampled arrays. Otherwise arrays contain the start, requested
             ``z_save`` planes, and stop only.
-        collision_detection: ``"events"`` samples each RK4 step at
-            ``collision_substeps`` equally spaced Hermite fractions;
+        collision_detection: ``"events"`` uses exact collision checks for
+            supported built-in volumes under constant acceleration and samples
+            other steps at ``collision_substeps`` Hermite fractions;
             ``"nodes"`` preserves integration-node-only volume checks.
         collision_substeps: Positive number of interior collision intervals
             per RK4 step in event mode. A negative-margin excursion wholly
@@ -1091,6 +1168,26 @@ def propagate_z(
             for index, volume in enumerate(volumes)
             if z_key(volume.start) <= midpoint_key < z_key(volume.stop)
         )
+        constant_acceleration = (
+            _constant_acceleration_vector(active_forces, state)
+            if active_forces or active_volumes else None
+        )
+        analytic_volume_events = (
+            constant_acceleration is not None
+            and collision_detection == "events"
+            and bool(active_volumes)
+            and all(isinstance(volume, (Bore, PlateElectrodes)) for _, volume in active_volumes)
+        )
+        if analytic_volume_events and not record_path:
+            interval_steps = 1
+            dz = target_z_tensor - current_z
+        if (
+            constant_acceleration is not None
+            and not record_path
+            and not active_volumes
+        ):
+            interval_steps = 1
+            dz = target_z_tensor - current_z
         if not active_forces and not record_path and not active_volumes:
             # Exact drift avoids hundreds of tensor launches on empty sections
             # and keeps gradients through source/stop positions analytic.
@@ -1109,7 +1206,18 @@ def propagate_z(
             for step_index in range(interval_steps):
                 step_state0, step_time0 = state, time
                 use_events = collision_detection == "events" and bool(active_volumes)
-                if active_forces:
+                if constant_acceleration is not None:
+                    state, time = _constant_acceleration_step(
+                        state, time, dz, constant_acceleration
+                    )
+                    if use_events and not analytic_volume_events:
+                        derivative0, time_derivative0 = _derivative(
+                            step_state0, step_time0, active_forces
+                        )
+                        derivative1, time_derivative1 = _derivative(
+                            state, time, active_forces
+                        )
+                elif active_forces:
                     if use_events:
                         state, time, derivative0, derivative1, time_derivative0, time_derivative1 = _rk4_step(
                             state, time, dz, active_forces, return_derivatives=True
@@ -1132,7 +1240,24 @@ def propagate_z(
                             step_state0, step_time0, ()
                         )
                         derivative1, time_derivative1 = _derivative(state, time, ())
-                if use_events:
+                if analytic_volume_events:
+                    elapsed = time - step_time0
+                    for index, volume in active_volumes:
+                        margin = minimum_margin_constant_acceleration(
+                            volume, step_state0, elapsed, constant_acceleration
+                        )
+                        volume_minimum_margins[index] = torch.minimum(
+                            volume_minimum_margins[index], margin
+                        )
+                        hit, _ = first_hit_constant_acceleration(
+                            volume,
+                            step_state0,
+                            step_time0,
+                            elapsed,
+                            constant_acceleration,
+                        )
+                        hard = hard & ~hit
+                elif use_events:
                     for probe_index in range(1, collision_substeps + 1):
                         fraction = probe_index / collision_substeps
                         if probe_index == collision_substeps:
@@ -1225,17 +1350,19 @@ def propagate_z_hard(
     collision_detection: str = "events",
     collision_substeps: int = 8,
 ) -> HardSimulationResult:
-    """Propagate and remove particles immediately after hard collisions.
+    """Propagate particles and remove them immediately after hard collisions.
 
-    This forward simulation compacts the active batch at thin aperture planes
-    at thin aperture planes. In ``events`` mode, finite-volume margins are
-    sampled at Hermite dense-output probes within each RK4 step and first
-    clear-to-collision crossings are localized on that interpolant. The
-    ``nodes`` mode preserves integration-node-only volume checks. A negative
-    excursion wholly between probes can still be missed; increase ``n_steps``
-    or ``collision_substeps`` to refine detection. Requested observations are
-    ragged tuples containing only particles still alive after collision
-    checks at that plane.
+    Explicit recognized constant accelerations, including ``Gravity``, use
+    exact propagation; state- or time-dependent forces use RK4. In ``events``
+    mode, ``Bore`` and ``PlateElectrodes`` use exact first-hit checks during
+    constant-acceleration intervals. Other geometries use Hermite probes
+    within each RK4 step and localize clear-to-collision crossings on that
+    interpolant. The ``nodes`` mode preserves integration-node-only volume
+    checks. A negative excursion wholly between probes can still be missed for
+    geometries handled by probes; increase ``n_steps`` or
+    ``collision_substeps`` to refine detection. Requested observations are
+    ragged tuples containing only particles still alive after collision checks
+    at that plane.
 
     Survival decisions are discrete and have no gradient. Tensor indexing
     preserves gradients through states and forces for the surviving particles,
@@ -1432,6 +1559,21 @@ def propagate_z_hard(
             (index, volume) for index, volume in enumerate(volumes)
             if z_key(volume.start) <= midpoint_key < z_key(volume.stop)
         )
+        constant_acceleration = (
+            _constant_acceleration_vector(active_forces, state)
+            if active_forces or active_volumes else None
+        )
+        analytic_volume_events = (
+            constant_acceleration is not None
+            and collision_detection == "events"
+            and bool(active_volumes)
+            and all(isinstance(volume, (Bore, PlateElectrodes)) for _, volume in active_volumes)
+        )
+        if constant_acceleration is not None and (
+            not active_volumes or analytic_volume_events
+        ):
+            interval_steps = 1
+            dz = target_z_tensor - current_z
         if not active_forces and not active_volumes:
             step_time = time + (target_z_tensor - current_z) / state[:, 5]
             state = torch.cat((
@@ -1445,9 +1587,26 @@ def propagate_z_hard(
             for _ in range(interval_steps):
                 if state.shape[0] == 0:
                     break
+                # Hard volume rejection can compact the batch during this
+                # interval, so refresh the per-particle acceleration view.
+                if constant_acceleration is not None:
+                    constant_acceleration = _constant_acceleration_vector(
+                        active_forces, state
+                    )
                 step_state0, step_time0 = state, time
                 use_events = collision_detection == "events" and bool(active_volumes)
-                if active_forces:
+                if constant_acceleration is not None:
+                    state, time = _constant_acceleration_step(
+                        state, time, dz, constant_acceleration
+                    )
+                    if use_events and not analytic_volume_events:
+                        derivative0, time_derivative0 = _derivative(
+                            step_state0, step_time0, active_forces
+                        )
+                        derivative1, time_derivative1 = _derivative(
+                            state, time, active_forces
+                        )
+                elif active_forces:
                     if use_events:
                         state, time, derivative0, derivative1, time_derivative0, time_derivative1 = _rk4_step(
                             state, time, dz, active_forces, return_derivatives=True
@@ -1465,7 +1624,41 @@ def propagate_z_hard(
                     if use_events:
                         derivative0, time_derivative0 = _derivative(step_state0, step_time0, ())
                         derivative1, time_derivative1 = _derivative(state, time, ())
-                if use_events:
+                if analytic_volume_events:
+                    duration = time - step_time0
+                    best_tau = torch.full_like(time, float("inf"))
+                    best_index = torch.full(
+                        (state.shape[0],), -1, dtype=torch.int64, device=state.device
+                    )
+                    for index, volume in active_volumes:
+                        hit, tau = first_hit_constant_acceleration(
+                            volume,
+                            step_state0,
+                            step_time0,
+                            duration,
+                            constant_acceleration,
+                        )
+                        earlier = hit & (tau < best_tau)
+                        best_tau = torch.where(earlier, tau, best_tau)
+                        best_index = torch.where(
+                            earlier, torch.full_like(best_index, index), best_index
+                        )
+                    already_hit = torch.isfinite(best_tau)
+                    contact_tau = torch.where(already_hit, best_tau, torch.zeros_like(best_tau))
+                    contact_state, contact_time = _constant_acceleration_at_time(
+                        step_state0, step_time0, contact_tau, constant_acceleration
+                    )
+                    if bool(torch.any(already_hit).item()):
+                        compact(
+                            ~already_hit,
+                            2,
+                            best_index,
+                            contact_state[:, 2],
+                            detected_time=contact_time,
+                            detected_state=contact_state,
+                            confirmed_rejection=True,
+                        )
+                elif use_events:
                     previous_fraction = 0.0
                     previous_margins = {
                         index: volume.signed_margin(step_state0)

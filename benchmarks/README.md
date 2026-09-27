@@ -44,6 +44,106 @@ and 128 propagation steps; change these explicitly when testing other
 precision/accuracy tradeoffs. Larger batches, such as one million particles,
 can be requested with `--particles 1000000` when available memory permits.
 
+## Gravity-inclusive analytic dispatch (2026-09-27)
+
+[`run_gravity_dispatch_benchmark.py`](run_gravity_dispatch_benchmark.py) loads
+the pre-change tensor propagator from Git revision `95e1c0b` and measures it
+against the current worktree in separate processes. Both use the same seeded
+float64 source, explicit global `Gravity()`, 128 nominal steps, eight fallback
+collision probes, and output at 0.5 and 1 m. The scenarios are open drift, a
+finite 4.2 mm bore, finite plate electrodes, and the packaged COMSOL-fit
+polynomial lens with its transport and lens bores. CPU and CUDA, dense and
+hard-pruned propagation, forward and forward-plus-backward are recorded where
+the result files specify them. The 1m bore, plate, and lens records are
+forward-only; the million-particle drift and smaller cases include gradients.
+Each JSON contains raw repeat times, device/environment data, Git revision,
+settings, survivor counts, and memory allocation for CUDA.
+
+Selected median forward times from the RTX 5070 Ti / 16-logical-CPU Windows
+run are below. These are workload-specific comparisons; the COMSOL lens still
+uses RK4 through its nonlinear field.
+
+| Scenario | Particles | Device / API | Before | After | Ratio |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Gravity drift | 1m | CPU dense | 11.59 s | 0.079 s | 147× |
+| Bore | 1m | CPU dense | 28.82 s | 4.07 s | 7.08× |
+| Bore | 1m | CUDA dense | 1.96 s | 0.594 s | 3.30× |
+| Bore | 1m | CUDA hard | 3.34 s | 0.164 s | 20.4× |
+| Plates | 1m | CUDA dense | 2.31 s | 0.521 s | 4.43× |
+| Plates | 1m | CUDA hard | 3.70 s | 0.047 s | 79.0× |
+| COMSOL lens | 1m | CUDA dense | 12.19 s | 11.75 s | 1.04× |
+| COMSOL lens | 1m | CUDA hard | 12.83 s | 11.68 s | 1.10× |
+
+The 1m CPU dense drift forward-plus-backward time fell from 46.49 to 0.175 s,
+with the gravity gradient agreeing to floating-point precision. At 100k in the
+bore, CUDA dense forward-plus-backward fell from 0.798 to 0.138 s and survivor
+counts matched. The 10k COMSOL lens gradient and survivor counts also matched;
+its smaller forward gain was 1.09× on CUDA dense. The exploratory 1m CUDA
+drift record used zero warmups and has an unstable first current sample, so it
+is retained as raw data but excluded from this speedup table.
+
+For the inverse-facing **smooth-survival** objective, the 100k CUDA bore
+forward-plus-backward median fell from 0.984 to 0.136 s; its gravity gradient
+agreed within 7×10⁻⁹ relative error. At 100k for plates, it fell from 10.879
+to 0.202 s, but the gradient changed by 16.5% because the new continuous
+margin detects plate contacts that finite probes missed. The new gradient is
+also checked against a central finite difference in the test suite. New-only
+million-particle smooth-survival medians were 0.788 s for the bore and 30.0 s
+for plates on CUDA. The latter reached about 32 GB peak CUDA allocation and
+needs chunking for practical inverse fits. These timings include the backward
+pass through collision margins, unlike a final-position-only objective.
+
+[`check_gravity_dispatch_parity.py`](check_gravity_dispatch_parity.py) compares
+survivor **identities**, endpoint states/times, and first-hit kind, index,
+time, and state. At 10k, all four scenarios have identical survivor IDs;
+the largest survivor endpoint difference is 1.42×10⁻¹⁴ in state coordinates.
+At 1m, bore and COMSOL-lens survivor IDs agree. Plate event detection finds 29 additional
+real contacts that the former probes missed; dense and hard outputs agree on
+their IDs. One such particle reaches the plate x face at z=0.5761 m while y
+is 4.9967 mm from its center, just inside the 5 mm half-width. This is a
+collision-accuracy change, so plate survivor counts differ intentionally.
+
+Raw paired runs: [10k drift/bore baseline](results/gravity-dispatch-baseline-10k.json)
+and [current](results/gravity-dispatch-current-10k.json),
+[100k bore baseline](results/gravity-dispatch-baseline-100k-bore.json) and
+[current](results/gravity-dispatch-current-100k-bore.json),
+[1m drift baseline](results/gravity-dispatch-baseline-1m-drift.json) and
+[current](results/gravity-dispatch-current-1m-drift.json),
+[1m bore baseline](results/gravity-dispatch-baseline-1m-bore.json) and
+[current](results/gravity-dispatch-current-1m-bore.json),
+[10k lens baseline](results/gravity-dispatch-baseline-10k-lens.json) and
+[current](results/gravity-dispatch-current-10k-lens.json),
+[1m lens baseline](results/gravity-dispatch-baseline-1m-lens-cuda.json) and
+[current](results/gravity-dispatch-current-1m-lens-cuda.json),
+[10k/100k plates baseline](results/gravity-dispatch-baseline-plates-10k-100k.json)
+and [current](results/gravity-dispatch-current-plates-10k-100k.json), and
+[1m plates baseline](results/gravity-dispatch-baseline-1m-plates-cuda.json)
+and [current](results/gravity-dispatch-current-1m-plates-cuda.json).
+Smooth-survival records are [100k bore baseline](results/gravity-dispatch-baseline-100k-bore-smooth-cuda.json)
+and [current](results/gravity-dispatch-current-100k-bore-smooth-cuda.json),
+[100k plates baseline](results/gravity-dispatch-baseline-100k-plates-smooth-cuda.json)
+and [current](results/gravity-dispatch-current-100k-plates-smooth-cuda.json),
+[1m bore current](results/gravity-dispatch-current-1m-bore-smooth-cuda.json),
+and [1m plates current](results/gravity-dispatch-current-1m-plates-smooth-cuda.json).
+Identity/event validation records are
+[10k CPU](results/gravity-dispatch-parity-10k-cpu.json),
+[100k plates CPU](results/gravity-dispatch-parity-100k-plates.json), and
+[1m plates CUDA](results/gravity-dispatch-parity-1m-plates-cuda.json), and
+[1m bore/lens CUDA](results/gravity-dispatch-parity-1m-bore-lens-cuda.json).
+
+Example reproduction commands from the repository root:
+
+```powershell
+.venv\Scripts\python.exe benchmarks/run_gravity_dispatch_benchmark.py `
+  --implementation baseline --particles 1000000 --devices cuda `
+  --scenarios bore --forward-only --warmups 1 --repeats 2 `
+  --output benchmarks/results/gravity-baseline-local.json
+.venv\Scripts\python.exe benchmarks/run_gravity_dispatch_benchmark.py `
+  --implementation current --particles 1000000 --devices cuda `
+  --scenarios bore --forward-only --warmups 1 --repeats 2 `
+  --output benchmarks/results/gravity-current-local.json
+```
+
 ## Measured run
 
 The checked-in result is [windows-20260925.json](results/windows-20260925.json).
@@ -303,6 +403,57 @@ Reduce `--chunk-size` if GPU memory is smaller; the complete million-particle
 CPU inverse run was not benchmarked. Two updates demonstrate recovery from
 the warm start but do not establish optimizer convergence or performance on
 experimental data.
+
+### Gravity-inclusive exact/RK4 rerun (2026-09-27)
+
+The [million-particle rerun](results/inverse-gravity-1000000-mild-cuda-20260927.json)
+uses the same source seed, scan bins, 62 chunks, warm start, and two Adam
+updates as the preceding fit. It adds explicit global gravity
+`(0, -9.81, 0) m/s²`. Transport outside the COMSOL-fit EQL segment at
+`z=0.25–0.75 m` uses exact constant-acceleration steps, including analytic
+finite-bore collision checks; the active lens segment uses RK4. The target and
+fit both use this gravity-inclusive model. The 1,024-particle gradient
+preflight and independent-seed and hard-survivor checks all passed.
+
+| Measured quantity | Gravity-inclusive rerun |
+| --- | ---: |
+| Source vertical offset, truth / fitted | 0.700 / 0.741 mm |
+| EQL voltage, truth / fitted | 30,000 / 29,906 V |
+| Full-trace mean-square loss, initial → final | 21.254 → 0.227 |
+| Training relative smooth-trace error, initial → final | 6.386% → 0.660% |
+| Independent-seed relative smooth-trace error | 0.657% |
+| Hard-trace relative error | 0.664% |
+| Hard survivors, truth / fitted | 992,696 / 992,189 |
+| Two-pass gradient objectives | 196.39 s and 197.01 s |
+| End-to-end run, including target and validation | 855.65 s (14.26 min) |
+| Peak CUDA allocated / reserved | 7.90 / 9.39 GB |
+
+Chunked and single-batch preflight gradients agreed to floating-point
+precision. For source height, a centered finite-difference step of 0.001 mm
+crossed a collision-margin transition; refining it to 0.0001 mm reduced the
+relative error against autograd to 5.81×10⁻¹⁰. The voltage-ratio check had
+1.21×10⁻⁵ relative error at a step of 0.0001. The JSON keeps both source
+height trials and all raw timings. An [exploratory 10k cold-start run](results/inverse-gravity-10000-convergence-cuda-20260927.json)
+predates the refined preflight reporting and overshot after its best loss;
+its final parameters were not used for this million-particle warm start.
+
+The earlier no-gravity fit took 978.17 s, about 14% longer than this rerun.
+Because gravity changes the generated target and collision history, that
+end-to-end timing difference is not an isolated propagator speedup. The
+matched gravity-inclusive before/after propagation benchmark above provides
+that comparison; its nonlinear COMSOL-lens case improved only modestly.
+
+Reproduce the rerun from the repository root:
+
+```powershell
+.venv\Scripts\python.exe Examples/inverse/production_scale_laser_fit.py `
+  --particles 1000000 --chunk-size 16384 --steps 128 --iterations 2 `
+  --device cuda --severity mild --learning-rate 0.02 `
+  --initial-y-offset-mm 0.78 --initial-voltage-ratio 1.03475 `
+  --gradient-check-particles 1024 --held-out-seed 20260927 `
+  --hard-validation `
+  --output benchmarks/results/inverse-gravity-1000000-mild-cuda-local.json
+```
 
 ### Legacy API inverse-fit comparison
 

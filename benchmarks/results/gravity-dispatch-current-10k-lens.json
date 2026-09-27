@@ -1,0 +1,145 @@
+{
+  "created_utc": "2026-09-27T05:12:43.202838+00:00",
+  "implementation": "current",
+  "baseline_ref": "95e1c0b",
+  "worktree_revision": "95e1c0bcf69c22ee7cca2cbbe2212d03013805fe",
+  "worktree_dirty": true,
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_available": true,
+    "cuda_device": "NVIDIA GeForce RTX 5070 Ti"
+  },
+  "settings": {
+    "seed": 20260926,
+    "dtype": "float64",
+    "warmups": 1,
+    "repeats": 2,
+    "steps": 128,
+    "collision_substeps": 8,
+    "scenarios": [
+      "lens"
+    ],
+    "particles": [
+      10000
+    ],
+    "devices": [
+      "cpu",
+      "cuda"
+    ],
+    "apis": [
+      "dense",
+      "hard"
+    ]
+  },
+  "records": [
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "scenario": "lens",
+      "api": "dense",
+      "forward_seconds": [
+        1.4009850999573246,
+        1.3850898999953642
+      ],
+      "forward_median_seconds": 1.3930374999763444,
+      "forward_backward_seconds": [
+        3.2339408999541774,
+        3.1454201999586076
+      ],
+      "forward_backward_median_seconds": 3.1896805499563925,
+      "survivors": [
+        9973,
+        9973
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "peak_forward_backward_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 1.802599205419376e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "scenario": "lens",
+      "api": "hard",
+      "forward_seconds": [
+        1.4019114000257105,
+        1.400871100020595
+      ],
+      "forward_median_seconds": 1.4013912500231527,
+      "forward_backward_seconds": [
+        3.1379879999440163,
+        3.215463800006546
+      ],
+      "forward_backward_median_seconds": 3.176725899975281,
+      "survivors": [
+        9973,
+        9973
+      ],
+      "peak_cuda_allocated_bytes": null,
+      "peak_forward_backward_cuda_allocated_bytes": null,
+      "gravity_gradient_last": 1.80224226039096e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "scenario": "lens",
+      "api": "dense",
+      "forward_seconds": [
+        1.0364243000512943,
+        1.0668461000313982
+      ],
+      "forward_median_seconds": 1.0516352000413463,
+      "forward_backward_seconds": [
+        1.9517255999380723,
+        1.7781280999770388
+      ],
+      "forward_backward_median_seconds": 1.8649268499575555,
+      "survivors": [
+        9973,
+        9973
+      ],
+      "peak_cuda_allocated_bytes": [
+        31234560,
+        31234560
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": [
+        3779098112,
+        3779098112
+      ],
+      "gravity_gradient_last": 1.802599205419376e-05
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "scenario": "lens",
+      "api": "hard",
+      "forward_seconds": [
+        1.1148069000337273,
+        1.095193599932827
+      ],
+      "forward_median_seconds": 1.1050002499832772,
+      "forward_backward_seconds": [
+        1.9257905000122264,
+        1.8570598000660539
+      ],
+      "forward_backward_median_seconds": 1.8914251500391401,
+      "survivors": [
+        9973,
+        9973
+      ],
+      "peak_cuda_allocated_bytes": [
+        41416704,
+        41416704
+      ],
+      "peak_forward_backward_cuda_allocated_bytes": [
+        2898479104,
+        2898479104
+      ],
+      "gravity_gradient_last": 1.80224226039096e-05
+    }
+  ],
+  "skipped": []
+}

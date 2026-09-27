@@ -1,7 +1,9 @@
 """Production-scale synthetic laser-trace fit on the collision benchmark line.
 
 The source, aperture, transport bore, COMSOL-fit polynomial lens, lens bore,
-and 1 m endpoint match ``benchmarks/run_pruning_benchmark.py``. A fixed seeded
+and 1 m endpoint match ``benchmarks/run_pruning_benchmark.py``. Global gravity
+is explicit; recognized constant acceleration propagates exactly outside the
+active lens segment, where RK4 integrates the COMSOL-fit force. A fixed seeded
 ensemble generates its own synthetic target; the same particles are replayed
 in two passes per optimizer iteration so exact gradients of the additive trace
 loss are accumulated while retaining only one chunk's RK graph at a time.
@@ -42,6 +44,7 @@ from centrex_trajectories.differentiable import (
     Bore,
     CircularAperture,
     DoubleRichardsProfile,
+    Gravity,
     PolynomialElectrostaticLens,
     Segment,
     propagate_z,
@@ -221,7 +224,7 @@ def trace_chunk(
     propagate = propagate_z if smooth else propagate_z_hard
     propagation_args = dict(
         n_steps=args.steps,
-        forces=(Segment(LENS_START, LENS_STOP, force),),
+        forces=(Gravity((0.0, -9.81, 0.0)), Segment(LENS_START, LENS_STOP, force)),
         apertures=(aperture,),
         volumes=volumes,
         collision_detection=args.collision_detection,
@@ -409,12 +412,7 @@ def run_gradient_check(args, device, dtype, source, heights, edges, aperture, vo
     one_batch, _ = evaluate_chunks((check_source,), initial_y.item(), initial_voltage.item())
     parameter_values = (initial_y.item(), initial_voltage.item())
     finite_difference = []
-    for index, step in enumerate((1e-3, 1e-4)):
-        plus = list(parameter_values)
-        minus = list(parameter_values)
-        plus[index] += step
-        minus[index] -= step
-
+    for index, initial_step in enumerate((1e-3, 1e-4)):
         def scalar_loss(values):
             with torch.no_grad():
                 trace = sum(
@@ -426,15 +424,31 @@ def run_gradient_check(args, device, dtype, source, heights, edges, aperture, vo
                 )
             return float((((trace - check_target) * check_scale).square().mean()).cpu())
 
-        fd = (scalar_loss(plus) - scalar_loss(minus)) / (2 * step)
         autodiff = float(chunked.gradients[index].cpu())
+        trials = []
+        for refinement in range(4):
+            step = initial_step / (10 ** refinement)
+            plus = list(parameter_values)
+            minus = list(parameter_values)
+            plus[index] += step
+            minus[index] -= step
+            fd = (scalar_loss(plus) - scalar_loss(minus)) / (2 * step)
+            relative_error = abs(autodiff - fd) / max(abs(autodiff), abs(fd), 1e-12)
+            trials.append({"step": step, "central_finite_difference": fd,
+                           "relative_error": relative_error})
+            # Exact collision events can change which trajectory sets a
+            # minimum margin over a wide finite-difference interval. A
+            # smaller interval tests the local derivative at the fit point.
+            if relative_error <= 1e-4:
+                break
         finite_difference.append({
             "parameter": "source_y_offset_mm" if index == 0 else "lens_voltage_ratio",
             "step": step,
             "autodiff": autodiff,
             "central_finite_difference": fd,
             "absolute_error": abs(autodiff - fd),
-            "relative_error": abs(autodiff - fd) / max(abs(autodiff), abs(fd), 1e-12),
+            "relative_error": relative_error,
+            "step_refinement_trials": trials,
         })
 
     parity = []
@@ -636,6 +650,9 @@ def main() -> None:
             "chunk_size": args.chunk_size,
             "chunks": len(train_chunks),
             "steps": args.steps,
+            "dense_propagation_mode": "exact constant acceleration outside active force segments; RK4 inside lens segment",
+            "hard_propagation_mode": "exact constant acceleration outside active force segments; RK4 inside lens segment",
+            "gravity_m_s2": [0.0, -9.81, 0.0],
             "collision_detection": args.collision_detection,
             "collision_substeps": args.collision_substeps,
             "iterations": args.iterations,
@@ -708,6 +725,9 @@ def main() -> None:
         "physics": {
             "model": "benchmark COMSOL-fit TlF PolynomialElectrostaticLens, legacy fast force",
             "force_geometry": "lens segment z=[0.25,0.75] m; finite lens bore radius 22.225 mm",
+            "gravity": {"acceleration_m_s2": [0.0, -9.81, 0.0], "scope": "global"},
+            "dense_propagation": "exact constant-acceleration propagation outside the lens segment; RK4 only inside the active lens segment",
+            "hard_propagation": "exact constant-acceleration propagation outside the lens segment; RK4 only inside the active lens segment",
             "transport_bore": {"z_bounds_m": [TRANSPORT_BORE_START, TRANSPORT_BORE_STOP], "radius_m": TRANSPORT_BORE_RADIUS_M},
             "early_aperture": {"z_m": APERTURE_Z, "radius_m": APERTURE_RADII_M[args.severity]},
             "source": "benchmark seed/severity; x/y Gaussian, vx/vy Gaussian sigma 0.50 m/s, vz uniform 120–180 m/s",

@@ -20,6 +20,15 @@ specific planes or `record_path=True` for all steps. The fixed-step solver
 requires a common starting z plane and positive longitudinal velocity. Refine
 `n_steps` to check numerical convergence for each use case.
 
+Pass `Gravity()` as a global force for physical beamline runs; the tensor API
+does not add it implicitly. Intervals containing only gravity (or no force)
+now use exact constant-acceleration propagation to their next requested plane.
+Intervals with a position-dependent force still use RK4. Under constant
+acceleration, built-in `Bore` and `PlateElectrodes` volumes use exact first-hit
+events in the default `"events"` mode. The `"nodes"` mode and custom-volume
+fallback retain their former sampling behavior. Saved `z_save` planes and hard
+rejection time/state remain available in both paths.
+
 For a legacy polynomial electrostatic lens, use
 `PolynomialElectrostaticLens.from_legacy(lens, mass=...)` with a tensor-native
 axial profile if the original profile uses NumPy. The default `legacy_force`
@@ -37,11 +46,12 @@ and y bounds simultaneously, so switching to the tensor class can increase
 transmission for paths that go around one side of the plate.
 
 Finite-volume collisions now default to `collision_detection="events"` in both
-tensor propagation functions. This probes within each RK4 step and can change
+tensor propagation functions. For changing forces and custom geometry, this
+probes within each RK4 step and can change
 survival counts compared with earlier 0.5.0 runs that checked nodes only. Use
 `collision_detection="nodes"` to reproduce those runs. Increase `n_steps` or
-`collision_substeps` to check event resolution; a crossing entirely between
-probes can still be missed. Hard-pruned results also include source-ordered
+`collision_substeps` to check fallback event resolution; a crossing entirely
+between probes can still be missed. Hard-pruned results also include source-ordered
 `rejection_state` and `rejection_time`, with NaNs for survivors.
 
 For inverse modeling, define trainable tensors for source or component

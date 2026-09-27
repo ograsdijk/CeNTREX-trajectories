@@ -2,8 +2,10 @@
 
 The setup follows the legacy ``Examples/EQL test.ipynb`` example: a point
 source at z=0, Gaussian transverse velocities, a 30 kV / 1.75-inch-bore lens
-from z=1.0 to 1.6 m, and a detector plane at z=5 m. The differentiable model
-uses the ideal TlF Stark polynomial, not a measured COMSOL field map.
+from z=1.0 to 1.6 m, and a detector plane at z=5 m. Unlike the notebook's
+zero-gravity run, this example includes gravity from source to detector. The
+differentiable model uses the ideal TlF Stark polynomial, not a measured COMSOL
+field map.
 
 Run from the repository root, for example::
 
@@ -22,6 +24,7 @@ import torch
 from centrex_trajectories.differentiable import (
     Bore,
     CircularAperture,
+    Gravity,
     Segment,
     StarkQuadrupole,
     propagate_z,
@@ -75,9 +78,12 @@ def main() -> None:
     source_state[:, 3:5] = transverse_velocity
     source_state[:, 5] = 200.0
     source_z = torch.full((args.particles,), SOURCE_APERTURE_Z_M, dtype=dtype)
-    source_state[:, 0] = transverse_velocity[:, 0] * source_z / 200.0
-    source_state[:, 1] = transverse_velocity[:, 1] * source_z / 200.0
+    source_time = source_z / 200.0
+    gravity_y = -9.80665
+    source_state[:, 0] = transverse_velocity[:, 0] * source_time
+    source_state[:, 1] = transverse_velocity[:, 1] * source_time + 0.5 * gravity_y * source_time.square()
     source_state[:, 2] = source_z
+    source_state[:, 4] += gravity_y * source_time
     entrance_crossings = torch.linalg.vector_norm(source_state[:, :2], dim=1) <= BORE_RADIUS_M
     entrance_count = int(entrance_crossings.sum().item())
     # Particles intercepted by the source aperture cannot enter the lens.
@@ -103,7 +109,7 @@ def main() -> None:
         initial_state,
         DETECTOR_Z_M,
         n_steps=args.steps,
-        forces=(Segment(LENS_START_M, LENS_STOP_M, lens),),
+        forces=(Gravity(), Segment(LENS_START_M, LENS_STOP_M, lens)),
         apertures=(source_aperture,),
         volumes=(lens_bore,),
         z_save=(LENS_START_M, LENS_STOP_M, DETECTOR_Z_M),
@@ -115,7 +121,7 @@ def main() -> None:
             initial_state,
             DETECTOR_Z_M,
             n_steps=args.steps,
-            forces=(Segment(LENS_START_M, LENS_STOP_M, lens),),
+            forces=(Gravity(), Segment(LENS_START_M, LENS_STOP_M, lens)),
             apertures=(source_aperture,),
             volumes=(lens_bore,),
         )

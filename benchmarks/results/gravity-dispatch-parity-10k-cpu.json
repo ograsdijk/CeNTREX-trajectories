@@ -1,0 +1,216 @@
+{
+  "created_utc": "2026-09-27T05:27:19.532228+00:00",
+  "baseline_ref": "95e1c0b",
+  "worktree_revision": "95e1c0bcf69c22ee7cca2cbbe2212d03013805fe",
+  "settings": {
+    "particles": 10000,
+    "devices": [
+      "cpu"
+    ],
+    "scenarios": [
+      "drift",
+      "bore",
+      "plates",
+      "lens"
+    ],
+    "seed": 20260926,
+    "dtype": "float64",
+    "steps": 128,
+    "collision_substeps": 8
+  },
+  "records": [
+    {
+      "scenario": "drift",
+      "particles": 10000,
+      "device": "cpu",
+      "survivors": {
+        "baseline_dense": {
+          "count": 10000,
+          "source_index_sha256": "9e1c19b3fdc185411bd1a987deb6a9fda2531116aac060a84c4d878854d1c099"
+        },
+        "baseline_hard": {
+          "count": 10000,
+          "source_index_sha256": "9e1c19b3fdc185411bd1a987deb6a9fda2531116aac060a84c4d878854d1c099"
+        },
+        "current_dense": {
+          "count": 10000,
+          "source_index_sha256": "9e1c19b3fdc185411bd1a987deb6a9fda2531116aac060a84c4d878854d1c099"
+        },
+        "current_hard": {
+          "count": 10000,
+          "source_index_sha256": "9e1c19b3fdc185411bd1a987deb6a9fda2531116aac060a84c4d878854d1c099"
+        }
+      },
+      "mismatches": {
+        "baseline_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "current_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_dense": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_hard": {
+          "count": 0,
+          "first_source_rows": []
+        }
+      },
+      "dense_final_state_max_abs": 1.4210854715202004e-14,
+      "dense_final_time_max_abs_s": 2.949029909160572e-17,
+      "hard_rejection_kind_mismatch_count": 0,
+      "hard_rejection_index_mismatch_count": 0,
+      "same_event_count": 0,
+      "same_event_time_max_abs_s": 0.0,
+      "same_event_state_max_abs": 0.0
+    },
+    {
+      "scenario": "bore",
+      "particles": 10000,
+      "device": "cpu",
+      "survivors": {
+        "baseline_dense": {
+          "count": 6662,
+          "source_index_sha256": "341c23266deb6a8f5073507768d9c2cc0258f11513d51da486af1d63b7b6b4d0"
+        },
+        "baseline_hard": {
+          "count": 6662,
+          "source_index_sha256": "341c23266deb6a8f5073507768d9c2cc0258f11513d51da486af1d63b7b6b4d0"
+        },
+        "current_dense": {
+          "count": 6662,
+          "source_index_sha256": "341c23266deb6a8f5073507768d9c2cc0258f11513d51da486af1d63b7b6b4d0"
+        },
+        "current_hard": {
+          "count": 6662,
+          "source_index_sha256": "341c23266deb6a8f5073507768d9c2cc0258f11513d51da486af1d63b7b6b4d0"
+        }
+      },
+      "mismatches": {
+        "baseline_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "current_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_dense": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_hard": {
+          "count": 0,
+          "first_source_rows": []
+        }
+      },
+      "dense_final_state_max_abs": 1.4210854715202004e-14,
+      "dense_final_time_max_abs_s": 2.949029909160572e-17,
+      "hard_rejection_kind_mismatch_count": 0,
+      "hard_rejection_index_mismatch_count": 0,
+      "same_event_count": 3338,
+      "same_event_time_max_abs_s": 9.410874857174178e-16,
+      "same_event_state_max_abs": 1.1524114995609125e-13
+    },
+    {
+      "scenario": "plates",
+      "particles": 10000,
+      "device": "cpu",
+      "survivors": {
+        "baseline_dense": {
+          "count": 5179,
+          "source_index_sha256": "6afeee03d4517a411aa3b2243b2218f822cba2635084de29e6e7b2548d076a4a"
+        },
+        "baseline_hard": {
+          "count": 5179,
+          "source_index_sha256": "6afeee03d4517a411aa3b2243b2218f822cba2635084de29e6e7b2548d076a4a"
+        },
+        "current_dense": {
+          "count": 5179,
+          "source_index_sha256": "6afeee03d4517a411aa3b2243b2218f822cba2635084de29e6e7b2548d076a4a"
+        },
+        "current_hard": {
+          "count": 5179,
+          "source_index_sha256": "6afeee03d4517a411aa3b2243b2218f822cba2635084de29e6e7b2548d076a4a"
+        }
+      },
+      "mismatches": {
+        "baseline_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "current_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_dense": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_hard": {
+          "count": 0,
+          "first_source_rows": []
+        }
+      },
+      "dense_final_state_max_abs": 1.4210854715202004e-14,
+      "dense_final_time_max_abs_s": 2.949029909160572e-17,
+      "hard_rejection_kind_mismatch_count": 0,
+      "hard_rejection_index_mismatch_count": 0,
+      "same_event_count": 4821,
+      "same_event_time_max_abs_s": 9.280770596475918e-16,
+      "same_event_state_max_abs": 1.1690648449302898e-13
+    },
+    {
+      "scenario": "lens",
+      "particles": 10000,
+      "device": "cpu",
+      "survivors": {
+        "baseline_dense": {
+          "count": 9973,
+          "source_index_sha256": "370afaf0ceb58ddf109901c3a8b662929053ac477b1d31ebb8ce563aad3bcd3c"
+        },
+        "baseline_hard": {
+          "count": 9973,
+          "source_index_sha256": "370afaf0ceb58ddf109901c3a8b662929053ac477b1d31ebb8ce563aad3bcd3c"
+        },
+        "current_dense": {
+          "count": 9973,
+          "source_index_sha256": "370afaf0ceb58ddf109901c3a8b662929053ac477b1d31ebb8ce563aad3bcd3c"
+        },
+        "current_hard": {
+          "count": 9973,
+          "source_index_sha256": "370afaf0ceb58ddf109901c3a8b662929053ac477b1d31ebb8ce563aad3bcd3c"
+        }
+      },
+      "mismatches": {
+        "baseline_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "current_dense_vs_hard": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_dense": {
+          "count": 0,
+          "first_source_rows": []
+        },
+        "baseline_vs_current_hard": {
+          "count": 0,
+          "first_source_rows": []
+        }
+      },
+      "dense_final_state_max_abs": 2.886579864025407e-15,
+      "dense_final_time_max_abs_s": 1.5612511283791264e-17,
+      "hard_rejection_kind_mismatch_count": 0,
+      "hard_rejection_index_mismatch_count": 0,
+      "same_event_count": 27,
+      "same_event_time_max_abs_s": 8.571702375670398e-16,
+      "same_event_state_max_abs": 1.0869083411080283e-13
+    }
+  ],
+  "skipped": []
+}
