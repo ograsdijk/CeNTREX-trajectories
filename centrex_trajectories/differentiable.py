@@ -26,7 +26,8 @@ from .analytic_collisions import (
     first_hit_constant_acceleration,
     minimum_margin_constant_acceleration,
 )
-from .volume_geometry import Bore, PlateElectrodes
+from .volume_geometry import Bore, PlateElectrodes, TiltedBore
+from .lens_frame_force import LensFrameSegment
 
 __all__ = [
     "ForceComponent",
@@ -43,7 +44,9 @@ __all__ = [
     "RectangularAperture",
     "RectangularApertureFinite",
     "Bore",
+    "TiltedBore",
     "PlateElectrodes",
+    "LensFrameSegment",
     "SimulationResult",
     "HardSimulationResult",
     "propagate_z",
@@ -227,9 +230,16 @@ class PolynomialElectrostaticLens(ForceComponent):
     ``potential_z_derivative`` are optional tensor-native callables receiving
     lens-frame z; by default the axial profile is constant.
 
-    This reproduces the legacy force model, including its approximation that
-    omits the second derivative of the axial profile in the longitudinal field
-    gradient. It is not a general 3D COMSOL field-map reader.
+    ``force_model="fast"`` reproduces the production transverse-only
+    approximation. ``"full"`` retains the older approximation that includes
+    an axial field but omits the axial profile's second derivative and uses
+    the historical field-gradient convention. ``"full_potential"`` derives
+    the force from the scalar potential ``Phi = P(x,y) Z(z)`` and includes
+    every first and second derivative. The latter requires tensor-native
+    ``potential_z_derivative`` and ``potential_z_second_derivative`` callables
+    when a custom profile is supplied. This remains a separable polynomial
+    model, not a general 3D COMSOL field-map reader. ``legacy_force`` remains
+    as a compatibility alias; its default stays ``"fast"``.
     """
 
     def __init__(
@@ -240,10 +250,13 @@ class PolynomialElectrostaticLens(ForceComponent):
         *,
         center: Sequence[Any] = (0.0, 0.0),
         tilt: Any = 0.0,
+        pivot_z: Any = 0.0,
         stark_coefficients: Optional[Sequence[Any]] = None,
         potential_z: Optional[Any] = None,
         potential_z_derivative: Optional[Any] = None,
+        potential_z_second_derivative: Optional[Any] = None,
         legacy_force: str = "fast",
+        force_model: Optional[str] = None,
     ):
         torch = _torch()
         coeffs = torch.as_tensor(potential_xy_coefficients)
@@ -254,13 +267,29 @@ class PolynomialElectrostaticLens(ForceComponent):
         self.mass = mass
         self.center = center
         self.tilt = tilt
-        if legacy_force not in ("fast", "full"):
-            raise ValueError("legacy_force must be 'fast' or 'full'")
-        if legacy_force == "full" and potential_z is not None and potential_z_derivative is None:
+        self.pivot_z = pivot_z
+        if force_model is not None and legacy_force != "fast" and legacy_force != force_model:
+            raise ValueError("force_model and legacy_force specify different force models")
+        selected_force_model = force_model if force_model is not None else legacy_force
+        if selected_force_model not in ("fast", "full", "full_potential"):
+            raise ValueError("force_model must be 'fast', 'full', or 'full_potential'")
+        if selected_force_model == "full" and potential_z is not None and potential_z_derivative is None:
             raise ValueError("full force with a custom potential_z requires its derivative")
-        self.legacy_force = legacy_force
+        if selected_force_model == "full_potential" and potential_z is not None and (
+            potential_z_derivative is None or potential_z_second_derivative is None
+        ):
+            raise ValueError(
+                "full_potential force with a custom potential_z requires its first "
+                "and second derivatives"
+            )
+        self.force_model = selected_force_model
+        # Retain the legacy attribute for callers that inspected it directly.
+        self.legacy_force = selected_force_model
         self.potential_z = potential_z or (lambda z: torch.ones_like(z))
         self.potential_z_derivative = potential_z_derivative or (lambda z: torch.zeros_like(z))
+        self.potential_z_second_derivative = potential_z_second_derivative or (
+            lambda z: torch.zeros_like(z)
+        )
         if stark_coefficients is None:
             data_path = Path(__file__).resolve().parent / "saved_data" / "stark_poly.pkl"
             with data_path.open("rb") as f:
@@ -277,18 +306,27 @@ class PolynomialElectrostaticLens(ForceComponent):
         mass: Any = None,
         potential_z: Optional[Any] = None,
         potential_z_derivative: Optional[Any] = None,
+        potential_z_second_derivative: Optional[Any] = None,
+        pivot_z: Any = 0.0,
         legacy_force: str = "fast",
+        force_model: Optional[str] = None,
     ) -> "PolynomialElectrostaticLens":
         """Map an ``ElectrostaticLensPolynomial`` and its particle mass.
 
         Legacy axial-profile callables are passed through after checking that
         they accept a torch tensor. NumPy-only callables require tensor-native
         replacements via ``potential_z`` and, for full-force mode,
-        ``potential_z_derivative``.
+        ``potential_z_derivative``. ``full_potential`` also requires
+        ``potential_z_second_derivative`` for a custom axial profile.
         """
         torch = _torch()
-        if legacy_force == "full" and potential_z is not None and potential_z_derivative is None:
+        if force_model is not None and legacy_force != "fast" and legacy_force != force_model:
+            raise ValueError("force_model and legacy_force specify different force models")
+        selected_force_model = force_model if force_model is not None else legacy_force
+        if selected_force_model == "full" and potential_z is not None and potential_z_derivative is None:
             raise ValueError("overriding potential_z in full mode also requires potential_z_derivative")
+        if selected_force_model == "full_potential" and potential_z is not None and potential_z_derivative is None:
+            raise ValueError("overriding potential_z in full_potential mode also requires potential_z_derivative")
         if mass is None:
             particle = getattr(lens, "particle", None)
             if particle is None:
@@ -300,15 +338,51 @@ class PolynomialElectrostaticLens(ForceComponent):
             if potential_z_derivative is not None
             else lens.potential_z_derivative
         )
+        profile_second_derivative = (
+            potential_z_second_derivative
+            if potential_z_second_derivative is not None
+            else getattr(profile, "second_derivative", None)
+        )
+        # The legacy constructor creates these two nested functions only when
+        # no axial profile/derivative was supplied. Identify that known
+        # constant default without changing the legacy API module.
+        default_prefix = "ElectrostaticLensPolynomial.__init__.<locals>."
+        legacy_module = "centrex_trajectories.beamline_objects"
+        is_constant_default = (
+            getattr(profile, "__module__", None) == legacy_module
+            and getattr(profile, "__qualname__", None) == default_prefix + "_potential_z"
+        )
+        derivative_is_default = (
+            getattr(profile_derivative, "__module__", None) == legacy_module
+            and getattr(profile_derivative, "__qualname__", None)
+            == default_prefix + "_potential_z_derivative"
+        )
+        if selected_force_model == "full_potential":
+            if is_constant_default and not derivative_is_default:
+                raise ValueError(
+                    "full_potential conversion cannot pair the default constant "
+                    "profile with a custom first derivative"
+                )
+            if not is_constant_default and (
+                profile_derivative is None
+                or derivative_is_default
+                or profile_second_derivative is None
+            ):
+                raise ValueError(
+                    "full_potential conversion requires tensor-native first and "
+                    "second derivatives for the resolved axial profile"
+                )
         try:
             probe = torch.zeros((), dtype=torch.float64)
             torch.as_tensor(profile(probe))
-            if legacy_force == "full" and profile_derivative is not None:
+            if selected_force_model in ("full", "full_potential") and profile_derivative is not None:
                 torch.as_tensor(profile_derivative(probe))
+            if selected_force_model == "full_potential" and profile_second_derivative is not None:
+                torch.as_tensor(profile_second_derivative(probe))
         except Exception as exc:
             raise ValueError(
                 "legacy axial profile is not torch-compatible; pass tensor-native "
-                "potential_z and potential_z_derivative callables"
+                "potential_z and derivative callables"
             ) from exc
         stark_coefficients = lens._stark_potential.coef.tolist()
         return cls(
@@ -317,10 +391,17 @@ class PolynomialElectrostaticLens(ForceComponent):
             mass,
             center=(lens.x0, lens.y0),
             tilt=lens.tilt,
+            pivot_z=pivot_z,
             stark_coefficients=stark_coefficients,
-            potential_z=profile,
+            potential_z=(None if is_constant_default and potential_z is None else profile),
             potential_z_derivative=profile_derivative,
+            potential_z_second_derivative=(
+                potential_z_second_derivative
+                if potential_z_second_derivative is not None
+                else getattr(profile, "second_derivative", None)
+            ),
             legacy_force=legacy_force,
+            force_model=force_model,
         )
 
     @staticmethod
@@ -390,7 +471,8 @@ class PolynomialElectrostaticLens(ForceComponent):
         c, s = torch.cos(tilt), torch.sin(tilt)
         x = state[:, 0] - cx
         y0 = state[:, 1] - cy
-        y, z = y0 * c - state[:, 2] * s, y0 * s + state[:, 2] * c
+        z_from_pivot = state[:, 2] - _parameter(self.pivot_z, state)
+        y, z = y0 * c - z_from_pivot * s, y0 * s + z_from_pivot * c
         coeff = _parameter(self.potential_xy_coefficients, state) * _parameter(self.voltage, state)
         polynomial_values = self._poly2d_bundle(coeff, x, y)
         pz = _parameter(self.potential_z(z), state)
@@ -407,7 +489,7 @@ class PolynomialElectrostaticLens(ForceComponent):
             dmag_dx = (ex * exx + ey * eyx) * inv_emag
             dmag_dy = (ex * exy + ey * eyy) * inv_emag
             dmag_dz = torch.zeros_like(emag)
-        else:
+        elif self.legacy_force == "full":
             potential = polynomial_values[0]
             pz_prime = _parameter(self.potential_z_derivative(z), state)
             ez = -potential * pz_prime
@@ -423,6 +505,26 @@ class PolynomialElectrostaticLens(ForceComponent):
             ex_poly = torch.where(pz.abs() > 1e-15, ex / safe_pz, torch.zeros_like(ex))
             ey_poly = torch.where(pz.abs() > 1e-15, ey / safe_pz, torch.zeros_like(ey))
             dmag_dz = (ex * pz_prime * ex_poly + ey * pz_prime * ey_poly) * inv_emag
+        else:
+            # For Phi = P(x,y) Z(z), the physical electric field is -grad(Phi).
+            # Its common minus sign cancels in E dot dE/dq, so computing the
+            # magnitude derivatives from grad(Phi) is numerically equivalent.
+            potential = polynomial_values[0]
+            pz_prime = _parameter(self.potential_z_derivative(z), state)
+            pz_second = _parameter(self.potential_z_second_derivative(z), state)
+            px, py = polynomial_values[1], polynomial_values[2]
+            pxx, pxy, pyy = polynomial_values[3], polynomial_values[4], polynomial_values[5]
+            gx, gy, gz = pz * px, pz * py, potential * pz_prime
+            emag, inv_emag = self._field_magnitude_and_inverse(
+                gx.square() + gy.square() + gz.square()
+            )
+            dmag_dx = (gx * (pz * pxx) + gy * (pz * pxy) + gz * (px * pz_prime)) * inv_emag
+            dmag_dy = (gx * (pz * pxy) + gy * (pz * pyy) + gz * (py * pz_prime)) * inv_emag
+            dmag_dz = (
+                gx * (px * pz_prime)
+                + gy * (py * pz_prime)
+                + gz * (potential * pz_second)
+            ) * inv_emag
 
         derivative_coefficients = tuple(i * self.stark_coefficients[i] for i in range(1, len(self.stark_coefficients)))
         d_energy_d_field = _parameter(derivative_coefficients[-1], state).expand_as(emag)
@@ -440,8 +542,9 @@ class DoubleRichardsProfile:
 
     Parameters follow ``utils.double_richards_symmetric``. Values may be
     tensors, so profile shape parameters remain connected to autograd. Pass
-    ``profile`` as ``potential_z`` and ``profile.derivative`` as
-    ``potential_z_derivative`` for the legacy full-force variant.
+    ``profile`` as ``potential_z``, ``profile.derivative`` as
+    ``potential_z_derivative``, and ``profile.second_derivative`` as
+    ``potential_z_second_derivative`` for ``full_potential``.
     """
 
     def __init__(self, c1: Any, c2: Any, y0: Any, dy: Any, Q: Any, B: Any, nu: Any):
@@ -480,6 +583,22 @@ class DoubleRichardsProfile:
         return _parameter(self.dy, z) * (
             richards_derivative(self.c1, self.B)
             + richards_derivative(self.c2, -_parameter(self.B, z))
+        )
+
+    def second_derivative(self, z: Any):
+        torch = _torch()
+
+        def richards_second_derivative(center: Any, rate: Any):
+            c = _parameter(center, z)
+            b = _parameter(rate, z)
+            q, nu = _parameter(self.Q, z), _parameter(self.nu, z)
+            u = q * torch.exp(-b * (z - c))
+            base = 1 + u
+            return (b.square() / nu) * u * base.pow(-1 / nu - 2) * (u / nu - 1)
+
+        return _parameter(self.dy, z) * (
+            richards_second_derivative(self.c1, self.B)
+            + richards_second_derivative(self.c2, -_parameter(self.B, z))
         )
 
 
@@ -779,6 +898,30 @@ def _rk4_step(
     return next_state, next_time
 
 
+def _numerical_step(state, time, dz, forces, integrator, *, return_derivatives=False):
+    """Advance one common z step with the selected differentiable tableau."""
+    if integrator == "rk4":
+        return _rk4_step(state, time, dz, forces, return_derivatives=return_derivatives)
+    from .adaptive_integrators import dop853_step, rk45_step
+
+    torch = _torch()
+
+    def acceleration(t, s):
+        return torch.stack([force.acceleration(t, s) for force in forces], dim=0).sum(dim=0)
+
+    state7 = torch.cat((state, time[:, None]), dim=1)
+    step = (rk45_step if integrator == "rk45" else dop853_step)(
+        acceleration, state[0, 2], state7, dz
+    )
+    next_state, next_time = step.state_end[:, :6], step.state_end[:, 6]
+    if return_derivatives:
+        return (
+            next_state, next_time, step.f_start[:, :6], step.f_end[:, :6],
+            step.f_start[:, 6], step.f_end[:, 6],
+        )
+    return next_state, next_time
+
+
 def _constant_acceleration_vector(
     forces: Sequence[ForceComponent], reference: Any
 ) -> Optional[Any]:
@@ -959,6 +1102,7 @@ def propagate_z(
     t_start: Optional[Any] = None,
     particle_ids: Optional[Any] = None,
     n_steps: int = 128,
+    integrator: str = "rk4",
     forces: Iterable[ForceComponent] = (),
     apertures: Iterable[Aperture] = (),
     volumes: Iterable[Any] = (),
@@ -975,9 +1119,13 @@ def propagate_z(
         z_stop: Final plane in metres. Must be greater than every start z.
         t_start: Scalar or ``[N]`` source time in seconds (defaults to zero).
         particle_ids: Optional stable integer identifiers, shaped ``[N]``.
-        n_steps: Target number of RK4 steps across the full beamline when
+        n_steps: Target number of numerical steps across the full beamline when
             forces depend on state or time. Recognized constant acceleration
             (including explicit ``Gravity`` forces) is propagated exactly.
+        integrator: ``"rk4"``, ``"rk45"``, or ``"dop853"`` fixed-step
+            integration in field regions. The latter two use embedded
+            tableaux; adaptive step control is available separately through
+            :func:`centrex_trajectories.adaptive_integrators.integrate_adaptive_z`.
         forces: Iterable of :class:`ForceComponent` instances. Only explicitly
             supplied forces act; gravity is not added implicitly.
         apertures: Thin aperture planes. Particles remain in the batch after a
@@ -1025,6 +1173,8 @@ def propagate_z(
         raise TypeError("initial_state must use a floating-point dtype")
     if n_steps < 1:
         raise ValueError("n_steps must be at least 1")
+    if integrator not in ("rk4", "rk45", "dop853"):
+        raise ValueError("integrator must be 'rk4', 'rk45', or 'dop853'")
     if collision_detection not in ("events", "nodes"):
         raise ValueError("collision_detection must be 'events' or 'nodes'")
     if isinstance(collision_substeps, bool) or not isinstance(
@@ -1081,18 +1231,30 @@ def propagate_z(
         return float(value)
 
     segments = tuple(force for force in forces if isinstance(force, Segment))
-    global_forces = tuple(force for force in forces if not isinstance(force, Segment))
+    lens_segments = tuple(force for force in forces if isinstance(force, LensFrameSegment))
+    global_forces = tuple(force for force in forces if not isinstance(force, (Segment, LensFrameSegment)))
     if any(z_key(segment.stop) <= z_key(segment.start) for segment in segments):
         raise ValueError("each force segment must have stop greater than start")
-    if any(z_key(volume.stop) <= z_key(volume.start) for volume in volumes):
+    lens_bounds = tuple(segment.lab_z_bounds() for segment in lens_segments)
+    volume_bounds = tuple(
+        volume.lab_z_bounds() if isinstance(volume, TiltedBore) else (volume.start, volume.stop)
+        for volume in volumes
+    )
+    if any(z_key(bounds[1]) <= z_key(bounds[0]) for bounds in volume_bounds):
         raise ValueError("each volume must have stop greater than start")
     segment_boundaries = [plane for segment in segments for plane in (segment.start, segment.stop)]
-    volume_boundaries = [plane for volume in volumes for plane in (volume.start, volume.stop)]
+    volume_boundaries = [plane for volume in volumes if not isinstance(volume, TiltedBore)
+                         for plane in (volume.start, volume.stop)]
     configured_planes = save_planes + [aperture.z for aperture in apertures] + segment_boundaries + volume_boundaries
     for plane in configured_planes:
         key = z_key(plane)
         if key < start_z_key or key > stop_key:
             raise ValueError("output, aperture, force, and volume planes must lie in the propagation range")
+    segment_boundaries += [plane for bounds in lens_bounds for plane in bounds
+                           if start_z_key < z_key(plane) < stop_key]
+    volume_boundaries += [plane for volume, bounds in zip(volumes, volume_bounds)
+                          if isinstance(volume, TiltedBore) for plane in bounds
+                          if start_z_key < z_key(plane) < stop_key]
     # Detached keys determine the fixed schedule order. The actual tensor
     # values below still determine each interval length and retain gradients.
     scheduled = [(z_key(a.z), a.z) for a in apertures]
@@ -1113,7 +1275,8 @@ def propagate_z(
 
     def check_volumes_at(state_at_plane: Any, plane_key: float) -> None:
         for index, volume in enumerate(volumes):
-            if z_key(volume.start) <= plane_key <= z_key(volume.stop):
+            bounds = volume_bounds[index]
+            if isinstance(volume, TiltedBore) or z_key(bounds[0]) <= plane_key <= z_key(bounds[1]):
                 margin = volume.signed_margin(state_at_plane)
                 if margin.shape != (n,):
                     raise ValueError("volume signed_margin must return shape [N]")
@@ -1162,11 +1325,15 @@ def propagate_z(
             segment.force
             for segment in segments
             if z_key(segment.start) <= midpoint_key < z_key(segment.stop)
+        ) + tuple(
+            segment for segment, bounds in zip(lens_segments, lens_bounds)
+            if z_key(bounds[0]) <= midpoint_key < z_key(bounds[1])
         )
         active_volumes = tuple(
             (index, volume)
             for index, volume in enumerate(volumes)
-            if z_key(volume.start) <= midpoint_key < z_key(volume.stop)
+            if isinstance(volume, TiltedBore)
+            or z_key(volume_bounds[index][0]) <= midpoint_key < z_key(volume_bounds[index][1])
         )
         constant_acceleration = (
             _constant_acceleration_vector(active_forces, state)
@@ -1176,7 +1343,7 @@ def propagate_z(
             constant_acceleration is not None
             and collision_detection == "events"
             and bool(active_volumes)
-            and all(isinstance(volume, (Bore, PlateElectrodes)) for _, volume in active_volumes)
+            and all(isinstance(volume, (Bore, TiltedBore, PlateElectrodes)) for _, volume in active_volumes)
         )
         if analytic_volume_events and not record_path:
             interval_steps = 1
@@ -1219,11 +1386,11 @@ def propagate_z(
                         )
                 elif active_forces:
                     if use_events:
-                        state, time, derivative0, derivative1, time_derivative0, time_derivative1 = _rk4_step(
-                            state, time, dz, active_forces, return_derivatives=True
+                        state, time, derivative0, derivative1, time_derivative0, time_derivative1 = _numerical_step(
+                            state, time, dz, active_forces, integrator, return_derivatives=True
                         )
                     else:
-                        state, time = _rk4_step(state, time, dz, active_forces)
+                        state, time = _numerical_step(state, time, dz, active_forces, integrator)
                 else:
                     step_time = dz / state[:, 5]
                     state = torch.cat(
@@ -1343,6 +1510,7 @@ def propagate_z_hard(
     t_start: Optional[Any] = None,
     particle_ids: Optional[Any] = None,
     n_steps: int = 128,
+    integrator: str = "rk4",
     forces: Iterable[ForceComponent] = (),
     apertures: Iterable[Aperture] = (),
     volumes: Iterable[Any] = (),
@@ -1353,7 +1521,8 @@ def propagate_z_hard(
     """Propagate particles and remove them immediately after hard collisions.
 
     Explicit recognized constant accelerations, including ``Gravity``, use
-    exact propagation; state- or time-dependent forces use RK4. In ``events``
+    exact propagation; state- or time-dependent forces use the selected
+    ``integrator`` (``rk4``, ``rk45``, or ``dop853``). In ``events``
     mode, ``Bore`` and ``PlateElectrodes`` use exact first-hit checks during
     constant-acceleration intervals. Other geometries use Hermite probes
     within each RK4 step and localize clear-to-collision crossings on that
@@ -1382,6 +1551,8 @@ def propagate_z_hard(
         raise TypeError("initial_state must use a floating-point dtype")
     if n_steps < 1:
         raise ValueError("n_steps must be at least 1")
+    if integrator not in ("rk4", "rk45", "dop853"):
+        raise ValueError("integrator must be 'rk4', 'rk45', or 'dop853'")
     if collision_detection not in ("events", "nodes"):
         raise ValueError("collision_detection must be 'events' or 'nodes'")
     if isinstance(collision_substeps, bool) or not isinstance(
@@ -1444,18 +1615,30 @@ def propagate_z_hard(
         return float(value)
 
     segments = tuple(force for force in forces if isinstance(force, Segment))
-    global_forces = tuple(force for force in forces if not isinstance(force, Segment))
+    lens_segments = tuple(force for force in forces if isinstance(force, LensFrameSegment))
+    global_forces = tuple(force for force in forces if not isinstance(force, (Segment, LensFrameSegment)))
     if any(z_key(segment.stop) <= z_key(segment.start) for segment in segments):
         raise ValueError("each force segment must have stop greater than start")
-    if any(z_key(volume.stop) <= z_key(volume.start) for volume in volumes):
+    lens_bounds = tuple(segment.lab_z_bounds() for segment in lens_segments)
+    volume_bounds = tuple(
+        volume.lab_z_bounds() if isinstance(volume, TiltedBore) else (volume.start, volume.stop)
+        for volume in volumes
+    )
+    if any(z_key(bounds[1]) <= z_key(bounds[0]) for bounds in volume_bounds):
         raise ValueError("each volume must have stop greater than start")
     segment_boundaries = [plane for segment in segments for plane in (segment.start, segment.stop)]
-    volume_boundaries = [plane for volume in volumes for plane in (volume.start, volume.stop)]
+    volume_boundaries = [plane for volume in volumes if not isinstance(volume, TiltedBore)
+                         for plane in (volume.start, volume.stop)]
     configured_planes = save_planes + [a.z for a in apertures] + segment_boundaries + volume_boundaries
     for plane in configured_planes:
         key = z_key(plane)
         if key < start_z_key or key > stop_key:
             raise ValueError("output, aperture, force, and volume planes must lie in the propagation range")
+    segment_boundaries += [plane for bounds in lens_bounds for plane in bounds
+                           if start_z_key < z_key(plane) < stop_key]
+    volume_boundaries += [plane for volume, bounds in zip(volumes, volume_bounds)
+                          if isinstance(volume, TiltedBore) for plane in bounds
+                          if start_z_key < z_key(plane) < stop_key]
 
     scheduled = [(z_key(a.z), a.z) for a in apertures]
     scheduled.extend((z_key(plane), plane) for plane in segment_boundaries)
@@ -1509,7 +1692,8 @@ def propagate_z_hard(
         for index, volume in enumerate(volumes):
             if state.shape[0] == 0:
                 break
-            if z_key(volume.start) <= plane_key <= z_key(volume.stop):
+            bounds = volume_bounds[index]
+            if isinstance(volume, TiltedBore) or z_key(bounds[0]) <= plane_key <= z_key(bounds[1]):
                 margin = volume.signed_margin(state)
                 if margin.shape != (state.shape[0],):
                     raise ValueError("volume signed_margin must return shape [N_active]")
@@ -1554,10 +1738,14 @@ def propagate_z_hard(
         active_forces = global_forces + tuple(
             segment.force for segment in segments
             if z_key(segment.start) <= midpoint_key < z_key(segment.stop)
+        ) + tuple(
+            segment for segment, bounds in zip(lens_segments, lens_bounds)
+            if z_key(bounds[0]) <= midpoint_key < z_key(bounds[1])
         )
         active_volumes = tuple(
             (index, volume) for index, volume in enumerate(volumes)
-            if z_key(volume.start) <= midpoint_key < z_key(volume.stop)
+            if isinstance(volume, TiltedBore)
+            or z_key(volume_bounds[index][0]) <= midpoint_key < z_key(volume_bounds[index][1])
         )
         constant_acceleration = (
             _constant_acceleration_vector(active_forces, state)
@@ -1567,7 +1755,7 @@ def propagate_z_hard(
             constant_acceleration is not None
             and collision_detection == "events"
             and bool(active_volumes)
-            and all(isinstance(volume, (Bore, PlateElectrodes)) for _, volume in active_volumes)
+            and all(isinstance(volume, (Bore, TiltedBore, PlateElectrodes)) for _, volume in active_volumes)
         )
         if constant_acceleration is not None and (
             not active_volumes or analytic_volume_events
@@ -1608,11 +1796,11 @@ def propagate_z_hard(
                         )
                 elif active_forces:
                     if use_events:
-                        state, time, derivative0, derivative1, time_derivative0, time_derivative1 = _rk4_step(
-                            state, time, dz, active_forces, return_derivatives=True
+                        state, time, derivative0, derivative1, time_derivative0, time_derivative1 = _numerical_step(
+                            state, time, dz, active_forces, integrator, return_derivatives=True
                         )
                     else:
-                        state, time = _rk4_step(state, time, dz, active_forces)
+                        state, time = _numerical_step(state, time, dz, active_forces, integrator)
                 else:
                     step_time = dz / state[:, 5]
                     state = torch.cat((

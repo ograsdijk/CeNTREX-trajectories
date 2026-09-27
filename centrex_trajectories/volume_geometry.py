@@ -15,7 +15,7 @@ from __future__ import annotations
 import numbers
 from typing import Any
 
-__all__ = ["Bore", "PlateElectrodes"]
+__all__ = ["Bore", "TiltedBore", "PlateElectrodes"]
 
 
 def _torch():
@@ -106,6 +106,116 @@ class Bore(_FiniteGeometry):
         # axial span. Root integration evaluates only active geometry spans.
         clear_outside = torch.full_like(radial_margin, 1.0e6)
         return torch.where(active, radial_margin, clear_outside)
+
+
+class TiltedBore(_FiniteGeometry):
+    """Finite-span cylindrical bore tilted about the global x axis.
+
+    ``x``/``y`` are the transverse center in the lab frame. The bore axis uses
+    the lens-frame transform
+
+    ``y' = cos(tilt) * (y-y0) - sin(tilt) * (z-pivot_z)``
+
+    ``z' = sin(tilt) * (y-y0) + cos(tilt) * (z-pivot_z)``.
+
+    ``start`` and ``stop`` are bounds in this lens-frame ``z'`` coordinate,
+    measured in metres from the plane ``z=pivot_z``. As with :class:`Bore`,
+    these bounds delimit where the cylindrical side wall is active; the ends
+    are open, and points outside the axial span are clear. The lens-frame
+    radial margin is ``radius - hypot(x-x0, y')``.
+
+    Geometry parameters may be scalar tensors and remain differentiable.
+    """
+
+    def __init__(
+        self,
+        x: Any,
+        y: Any,
+        start: Any,
+        stop: Any,
+        radius: Any,
+        *,
+        tilt: Any = 0.0,
+        pivot_z: Any = 0.0,
+    ):
+        self._check_scalar_parameters(
+            x=x,
+            y=y,
+            start=start,
+            stop=stop,
+            radius=radius,
+            tilt=tilt,
+            pivot_z=pivot_z,
+        )
+        if self._initial_scalar_value(stop) <= self._initial_scalar_value(start):
+            raise ValueError("stop must be greater than start")
+        if self._initial_scalar_value(radius) <= 0:
+            raise ValueError("radius must be positive")
+        self.x, self.y = x, y
+        self.start, self.stop, self.radius = start, stop, radius
+        self.tilt, self.pivot_z = tilt, pivot_z
+
+    def lens_frame_state(self, state: Any):
+        """Return a copy of ``state`` with positions and velocities in lens frame."""
+        self._check_state(state)
+        torch = _torch()
+        cx = _parameter(self.x, state)
+        cy = _parameter(self.y, state)
+        pivot = _parameter(self.pivot_z, state)
+        tilt = _parameter(self.tilt, state)
+        c, s = torch.cos(tilt), torch.sin(tilt)
+        y0 = state[:, 1] - cy
+        z0 = state[:, 2] - pivot
+        y_lens = c * y0 - s * z0
+        z_lens = s * y0 + c * z0
+        vy_lens = c * state[:, 4] - s * state[:, 5]
+        vz_lens = s * state[:, 4] + c * state[:, 5]
+        return torch.stack(
+            (state[:, 0] - cx, y_lens, z_lens, state[:, 3], vy_lens, vz_lens),
+            dim=1,
+        )
+
+    def signed_margin(self, state: Any):
+        """Return [N] radial clearances in the finite lens-frame span."""
+        torch = _torch()
+        lens_state = self.lens_frame_state(state)
+        start, stop = _parameter(self.start, state), _parameter(self.stop, state)
+        radius = _parameter(self.radius, state)
+        radial_distance = torch.linalg.vector_norm(lens_state[:, :2], dim=1)
+        radial_margin = radius - radial_distance
+        active = (lens_state[:, 2] >= start) & (lens_state[:, 2] <= stop)
+        clear_outside = torch.full_like(radial_margin, 1.0e6)
+        return torch.where(active, radial_margin, clear_outside)
+
+    def lab_z_bounds(self):
+        """Return the conservative global-z extent of the tilted bore [m].
+
+        The cylindrical radial cross-section projects up to
+        ``abs(sin(tilt))*radius`` along lab z. The returned scalar tensors keep
+        geometry gradients when any defining parameter is a tensor.
+        """
+        torch = _torch()
+        tensor_parameters = (
+            self.start,
+            self.stop,
+            self.radius,
+            self.tilt,
+            self.pivot_z,
+        )
+        reference = next(
+            (value for value in tensor_parameters if isinstance(value, torch.Tensor)),
+            torch.zeros((), dtype=torch.float64),
+        )
+        start = _parameter(self.start, reference)
+        stop = _parameter(self.stop, reference)
+        radius = _parameter(self.radius, reference)
+        tilt = _parameter(self.tilt, reference)
+        pivot = _parameter(self.pivot_z, reference)
+        c, s = torch.cos(tilt), torch.sin(tilt)
+        z_start, z_stop = c * start, c * stop
+        axial_low, axial_high = torch.minimum(z_start, z_stop), torch.maximum(z_start, z_stop)
+        radial_extent = s.abs() * radius
+        return pivot + axial_low - radial_extent, pivot + axial_high + radial_extent
 
 
 class PlateElectrodes(_FiniteGeometry):

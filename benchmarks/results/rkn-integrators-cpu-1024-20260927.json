@@ -1,0 +1,170 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-09-27T15:03:34.400612+00:00",
+    "command": [
+      "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\.venv\\Scripts\\python.exe",
+      "benchmarks/benchmark_rkn_integrators.py",
+      "--particles",
+      "1024",
+      "--steps",
+      "48",
+      "--repeats",
+      "3",
+      "--reference-steps",
+      "2048",
+      "--device",
+      "cpu",
+      "--output",
+      "benchmarks/results/rkn-integrators-cpu-1024-20260927.json"
+    ],
+    "configuration": {
+      "particles": 1024,
+      "steps": 48,
+      "repeats": 3,
+      "reference_steps": 2048,
+      "device_argument": "cpu",
+      "output": "benchmarks\\results\\rkn-integrators-cpu-1024-20260927.json"
+    },
+    "python": "3.13.9",
+    "torch": "2.11.0+cu128",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "device": "cpu",
+    "device_name": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "cuda_version": "12.8",
+    "dtype": "float64",
+    "dependencies": {
+      "torch": "2.11.0+cu128"
+    },
+    "git": {
+      "revision": "122d1a8d7d774e85ec0eb479a2bb753b6ff7dbb5",
+      "dirty": true,
+      "status_porcelain": "M Examples/inverse/production_scale_laser_fit.py\n M \"Examples/surrogates/CeNTREX EQL surrogate.ipynb\"\n M README.md\n M centrex_trajectories/analytic_collisions.py\n M centrex_trajectories/beamline_objects.py\n M centrex_trajectories/differentiable.py\n M centrex_trajectories/volume_geometry.py\n M tests/test_differentiable.py\n M tests/test_production_inverse_validation.py\n?? .pytest_full_tmp/\n?? Examples/surrogates/data_te_full.npz\n?? Examples/surrogates/data_tr_full.npz\n?? Examples/surrogates/data_va_full.npz\n?? benchmarks/benchmark_rkn_integrators.py\n?? benchmarks/profile_plate_electrodes.py\n?? benchmarks/results/inverse-cpu-scaling-8192.json\n?? benchmarks/results/inverse-gpu-fullfield-8192.json\n?? benchmarks/results/inverse-gpu-neartruth-8192.json\n?? benchmarks/results/inverse-gpu-scaling-1024.json\n?? benchmarks/results/inverse-gpu-scaling-8192.json\n?? benchmarks/results/inverse-smoke-corrected.json\n?? benchmarks/results/plate-electrodes-profile-20260927.json\n?? benchmarks/results/rkn-smoke.json\n?? benchmarks/run_integrator_accuracy_benchmark.py\n?? centrex_trajectories/adaptive_integrators.py\n?? centrex_trajectories/lens_frame_force.py\n?? centrex_trajectories/plate_electrodes_profile.py\n?? centrex_trajectories/rkn_integrators.py\n?? tests/test_adaptive_integrators.py\n?? tests/test_lens_frame_force.py\n?? tests/test_lens_frame_propagation.py\n?? tests/test_plate_electrodes_profile.py\n?? tests/test_production_inverse_physics.py\n?? tests/test_rkn_integrators.py\n?? tests/test_tilted_bore.py"
+    },
+    "verlet_step_rule": "half dt to approximately match force evaluations"
+  },
+  "results": {
+    "rkn4": {
+      "forward_seconds_raw": [
+        0.7979123999830335,
+        0.8411785000935197,
+        0.8356638001278043
+      ],
+      "forward_backward_seconds_raw": [
+        0.9359259000048041,
+        0.9753593001514673,
+        0.9586835000663996
+      ],
+      "forward_seconds_median": 0.8356638001278043,
+      "forward_backward_seconds_median": 0.9586835000663996,
+      "max_state_error_raw": [
+        2.002193126571239e-09,
+        2.002193126571239e-09,
+        2.002193126571239e-09
+      ],
+      "max_state_error": 2.002193126571239e-09,
+      "max_arrival_time_error_raw": [
+        6.367573135435123e-12,
+        6.367573135435123e-12,
+        6.367573135435123e-12
+      ],
+      "max_arrival_time_error": 6.367573135435123e-12,
+      "force_parameter_gradient_raw": [
+        -0.0002579058205098838,
+        -0.0002579058205098838,
+        -0.0002579058205098838
+      ],
+      "force_parameter_gradient_mean": -0.0002579058205098838,
+      "force_evaluations_raw": [
+        212,
+        212,
+        212
+      ],
+      "force_evaluations": 212,
+      "steps": 53,
+      "force_parameter_gradient_abs_difference_from_rk4": 5.421010862427522e-20,
+      "force_parameter_gradient_relative_difference_from_rk4": 2.101934284270941e-16
+    },
+    "rk4": {
+      "forward_seconds_raw": [
+        0.8317524001467973,
+        0.8315697000361979,
+        0.7905071000568569
+      ],
+      "forward_backward_seconds_raw": [
+        0.947154900059104,
+        0.9353749000001699,
+        0.9047481000889093
+      ],
+      "forward_seconds_median": 0.8315697000361979,
+      "forward_backward_seconds_median": 0.9353749000001699,
+      "max_state_error_raw": [
+        2.0021931404490267e-09,
+        2.0021931404490267e-09,
+        2.0021931404490267e-09
+      ],
+      "max_state_error": 2.0021931404490267e-09,
+      "max_arrival_time_error_raw": [
+        6.36746211313266e-12,
+        6.36746211313266e-12,
+        6.36746211313266e-12
+      ],
+      "max_arrival_time_error": 6.36746211313266e-12,
+      "force_parameter_gradient_raw": [
+        -0.00025790582050988373,
+        -0.00025790582050988373,
+        -0.00025790582050988373
+      ],
+      "force_parameter_gradient_mean": -0.00025790582050988373,
+      "force_evaluations_raw": [
+        212,
+        212,
+        212
+      ],
+      "force_evaluations": 212,
+      "steps": 53,
+      "force_parameter_gradient_abs_difference_from_rk4": 0.0,
+      "force_parameter_gradient_relative_difference_from_rk4": 0.0
+    },
+    "verlet": {
+      "forward_seconds_raw": [
+        1.3640890000388026,
+        1.5401606000959873,
+        1.3344682999886572
+      ],
+      "forward_backward_seconds_raw": [
+        1.5071809999644756,
+        1.6649826001375914,
+        1.5446529001928866
+      ],
+      "forward_seconds_median": 1.3640890000388026,
+      "forward_backward_seconds_median": 1.5446529001928866,
+      "max_state_error_raw": [
+        1.4662377176843933e-06,
+        1.4662377176843933e-06,
+        1.4662377176843933e-06
+      ],
+      "max_state_error": 1.4662377176843933e-06,
+      "max_arrival_time_error_raw": [
+        5.590692213619519e-07,
+        5.590692213619519e-07,
+        5.590692213619519e-07
+      ],
+      "max_arrival_time_error": 5.590692213619519e-07,
+      "force_parameter_gradient_raw": [
+        -0.0002578969141017394,
+        -0.0002578969141017394,
+        -0.0002578969141017394
+      ],
+      "force_parameter_gradient_mean": -0.0002578969141017394,
+      "force_evaluations_raw": [
+        212,
+        212,
+        212
+      ],
+      "force_evaluations": 212,
+      "steps": 106,
+      "force_parameter_gradient_abs_difference_from_rk4": 8.906408144305177e-09,
+      "force_parameter_gradient_relative_difference_from_rk4": 3.4533567822149464e-05
+    }
+  }
+}

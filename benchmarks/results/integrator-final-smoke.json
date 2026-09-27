@@ -1,0 +1,6000 @@
+{
+  "schema_version": 1,
+  "benchmark": "COMSOL polynomial lens integrator accuracy and performance",
+  "created_utc": "2026-09-27T15:03:24.195049+00:00",
+  "revision": "122d1a8d7d774e85ec0eb479a2bb753b6ff7dbb5",
+  "dirty": true,
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_available": true,
+    "cuda_version": "12.8",
+    "cuda_devices": [
+      "NVIDIA GeForce RTX 5070 Ti"
+    ]
+  },
+  "settings": {
+    "seed": 20260927,
+    "particles": [
+      8
+    ],
+    "reference_particles": 4,
+    "chunk_size": 3,
+    "devices_requested": [
+      "cpu",
+      "cuda"
+    ],
+    "force_models": [
+      "fast"
+    ],
+    "integrators": [
+      "dispatch",
+      "rk4",
+      "rk45",
+      "dop853"
+    ],
+    "integrator_modes": {
+      "dispatch": "exact constant acceleration where eligible; default RK4 for changing forces",
+      "rk4": "forced fixed-step RK4 including gravity-only drift intervals (historical baseline)",
+      "rk45": "fixed-step Dormand-Prince 5(4) tableau",
+      "dop853": "fixed-step DOP853 tableau"
+    },
+    "apis": [
+      "hard"
+    ],
+    "steps": 128,
+    "step_sweep": [
+      2,
+      4
+    ],
+    "reference_steps": 4,
+    "warmups": 0,
+    "repeats": 1,
+    "histogram_bins": 4,
+    "tilt_rad": 0.05,
+    "field_spans_m": [
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    "adaptive_driver_enabled": true,
+    "adaptive_rtol": 1e-07,
+    "adaptive_atol": 1e-09,
+    "match_tolerances": {
+      "position_m": 5e-06,
+      "velocity_m_per_s": 0.005,
+      "flight_time_s": 1e-08,
+      "detector_trace_normalized_l1": 0.1
+    }
+  },
+  "force_model_interpretations": {
+    "fast": "historical legacy fast force",
+    "full_potential": "full potential force with axial first and second derivatives"
+  },
+  "skipped": [],
+  "runs": [
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cpu",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "dispatch",
+      "integrator_interpretation": "exact constant acceleration where eligible; default RK4 for changing forces",
+      "api": "hard",
+      "steps": 2,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 8,
+        "solver_force_evaluations_per_step": 4,
+        "estimated_force_evaluations": 27,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.13458700012415648
+      ],
+      "forward_median_seconds": 0.13458700012415648,
+      "forward_backward_seconds": [
+        0.27356830006465316
+      ],
+      "forward_backward_median_seconds": 0.27356830006465316,
+      "voltage_gradient_last": -3.8744247914198096e-08,
+      "gravity_y_gradient_last": 1.7205559869029957e-05,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cpu",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "dispatch",
+      "integrator_interpretation": "exact constant acceleration where eligible; default RK4 for changing forces",
+      "api": "hard",
+      "steps": 4,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 9,
+        "solver_force_evaluations_per_step": 4,
+        "estimated_force_evaluations": 32,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.13580199982970953
+      ],
+      "forward_median_seconds": 0.13580199982970953,
+      "forward_backward_seconds": [
+        0.25180789991281927
+      ],
+      "forward_backward_median_seconds": 0.25180789991281927,
+      "voltage_gradient_last": -8.908977301696699e-08,
+      "gravity_y_gradient_last": 1.709525284614616e-05,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cuda",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "dispatch",
+      "integrator_interpretation": "exact constant acceleration where eligible; default RK4 for changing forces",
+      "api": "hard",
+      "steps": 2,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 8,
+        "solver_force_evaluations_per_step": 4,
+        "estimated_force_evaluations": 27,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.657894300064072
+      ],
+      "forward_median_seconds": 0.657894300064072,
+      "forward_backward_seconds": [
+        0.897989199962467
+      ],
+      "forward_backward_median_seconds": 0.897989199962467,
+      "voltage_gradient_last": -3.874424791419807e-08,
+      "gravity_y_gradient_last": 1.7205559869029957e-05,
+      "peak_cuda_allocated_bytes": 8581120
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cuda",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "dispatch",
+      "integrator_interpretation": "exact constant acceleration where eligible; default RK4 for changing forces",
+      "api": "hard",
+      "steps": 4,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 9,
+        "solver_force_evaluations_per_step": 4,
+        "estimated_force_evaluations": 32,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.624203700106591
+      ],
+      "forward_median_seconds": 0.624203700106591,
+      "forward_backward_seconds": [
+        1.1091132999863476
+      ],
+      "forward_backward_median_seconds": 1.1091132999863476,
+      "voltage_gradient_last": -8.9089773016967e-08,
+      "gravity_y_gradient_last": 1.709525284614616e-05,
+      "peak_cuda_allocated_bytes": 17100800
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cpu",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "rk4",
+      "integrator_interpretation": "forced fixed-step RK4 including gravity-only drift intervals (historical baseline)",
+      "api": "hard",
+      "steps": 2,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 8,
+        "solver_force_evaluations_per_step": 4,
+        "estimated_force_evaluations": 35,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.17430939991027117
+      ],
+      "forward_median_seconds": 0.17430939991027117,
+      "forward_backward_seconds": [
+        0.3610440001357347
+      ],
+      "forward_backward_median_seconds": 0.3610440001357347,
+      "voltage_gradient_last": -3.8744247914198096e-08,
+      "gravity_y_gradient_last": 1.7205559869029957e-05,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cpu",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "rk4",
+      "integrator_interpretation": "forced fixed-step RK4 including gravity-only drift intervals (historical baseline)",
+      "api": "hard",
+      "steps": 4,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 9,
+        "solver_force_evaluations_per_step": 4,
+        "estimated_force_evaluations": 40,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.2166871998924762
+      ],
+      "forward_median_seconds": 0.2166871998924762,
+      "forward_backward_seconds": [
+        0.4154229999985546
+      ],
+      "forward_backward_median_seconds": 0.4154229999985546,
+      "voltage_gradient_last": -8.908977301696699e-08,
+      "gravity_y_gradient_last": 1.709525284614616e-05,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cuda",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "rk4",
+      "integrator_interpretation": "forced fixed-step RK4 including gravity-only drift intervals (historical baseline)",
+      "api": "hard",
+      "steps": 2,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 8,
+        "solver_force_evaluations_per_step": 4,
+        "estimated_force_evaluations": 35,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        1.2265750002115965
+      ],
+      "forward_median_seconds": 1.2265750002115965,
+      "forward_backward_seconds": [
+        1.5945800999179482
+      ],
+      "forward_backward_median_seconds": 1.5945800999179482,
+      "voltage_gradient_last": -3.874424791419807e-08,
+      "gravity_y_gradient_last": 1.7205559869029957e-05,
+      "peak_cuda_allocated_bytes": 17097216
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cuda",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "rk4",
+      "integrator_interpretation": "forced fixed-step RK4 including gravity-only drift intervals (historical baseline)",
+      "api": "hard",
+      "steps": 4,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 9,
+        "solver_force_evaluations_per_step": 4,
+        "estimated_force_evaluations": 40,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        1.2864272999577224
+      ],
+      "forward_median_seconds": 1.2864272999577224,
+      "forward_backward_seconds": [
+        1.7794059000443667
+      ],
+      "forward_backward_median_seconds": 1.7794059000443667,
+      "voltage_gradient_last": -8.908977301696698e-08,
+      "gravity_y_gradient_last": 1.709525284614616e-05,
+      "peak_cuda_allocated_bytes": 17097216
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cpu",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "rk45",
+      "integrator_interpretation": "fixed-step Dormand-Prince 5(4) tableau",
+      "api": "hard",
+      "steps": 2,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 8,
+        "solver_force_evaluations_per_step": 7,
+        "estimated_force_evaluations": 56,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.16090200003236532
+      ],
+      "forward_median_seconds": 0.16090200003236532,
+      "forward_backward_seconds": [
+        0.3704266999848187
+      ],
+      "forward_backward_median_seconds": 0.3704266999848187,
+      "voltage_gradient_last": -1.4029151760336618e-07,
+      "gravity_y_gradient_last": 1.715772860242109e-05,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cpu",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "rk45",
+      "integrator_interpretation": "fixed-step Dormand-Prince 5(4) tableau",
+      "api": "hard",
+      "steps": 4,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 9,
+        "solver_force_evaluations_per_step": 7,
+        "estimated_force_evaluations": 63,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.18665600009262562
+      ],
+      "forward_median_seconds": 0.18665600009262562,
+      "forward_backward_seconds": [
+        0.38450549985282123
+      ],
+      "forward_backward_median_seconds": 0.38450549985282123,
+      "voltage_gradient_last": -1.4437287845943218e-07,
+      "gravity_y_gradient_last": 1.739275220860661e-05,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cuda",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "rk45",
+      "integrator_interpretation": "fixed-step Dormand-Prince 5(4) tableau",
+      "api": "hard",
+      "steps": 2,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 8,
+        "solver_force_evaluations_per_step": 7,
+        "estimated_force_evaluations": 56,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.8798195999115705
+      ],
+      "forward_median_seconds": 0.8798195999115705,
+      "forward_backward_seconds": [
+        1.1637730000074953
+      ],
+      "forward_backward_median_seconds": 1.1637730000074953,
+      "voltage_gradient_last": -1.4029151760336615e-07,
+      "gravity_y_gradient_last": 1.7157728602421087e-05,
+      "peak_cuda_allocated_bytes": 17093632
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cuda",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "rk45",
+      "integrator_interpretation": "fixed-step Dormand-Prince 5(4) tableau",
+      "api": "hard",
+      "steps": 4,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 9,
+        "solver_force_evaluations_per_step": 7,
+        "estimated_force_evaluations": 63,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.7798369999509305
+      ],
+      "forward_median_seconds": 0.7798369999509305,
+      "forward_backward_seconds": [
+        1.4454846000298858
+      ],
+      "forward_backward_median_seconds": 1.4454846000298858,
+      "voltage_gradient_last": -1.443728784594322e-07,
+      "gravity_y_gradient_last": 1.739275220860661e-05,
+      "peak_cuda_allocated_bytes": 17093632
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cpu",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "dop853",
+      "integrator_interpretation": "fixed-step DOP853 tableau",
+      "api": "hard",
+      "steps": 2,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 8,
+        "solver_force_evaluations_per_step": 13,
+        "estimated_force_evaluations": 104,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.313126299995929
+      ],
+      "forward_median_seconds": 0.313126299995929,
+      "forward_backward_seconds": [
+        0.7120026999618858
+      ],
+      "forward_backward_median_seconds": 0.7120026999618858,
+      "voltage_gradient_last": -1.210660382252655e-07,
+      "gravity_y_gradient_last": 1.7307915070010616e-05,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cpu",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "dop853",
+      "integrator_interpretation": "fixed-step DOP853 tableau",
+      "api": "hard",
+      "steps": 4,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 9,
+        "solver_force_evaluations_per_step": 13,
+        "estimated_force_evaluations": 117,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        0.4377214000560343
+      ],
+      "forward_median_seconds": 0.4377214000560343,
+      "forward_backward_seconds": [
+        1.1270010001026094
+      ],
+      "forward_backward_median_seconds": 1.1270010001026094,
+      "voltage_gradient_last": -1.197001987619093e-07,
+      "gravity_y_gradient_last": 1.7287915731767445e-05,
+      "peak_cuda_allocated_bytes": null
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cuda",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "dop853",
+      "integrator_interpretation": "fixed-step DOP853 tableau",
+      "api": "hard",
+      "steps": 2,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 8,
+        "solver_force_evaluations_per_step": 13,
+        "estimated_force_evaluations": 104,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        2.1119399999734014
+      ],
+      "forward_median_seconds": 2.1119399999734014,
+      "forward_backward_seconds": [
+        3.121252099983394
+      ],
+      "forward_backward_median_seconds": 3.121252099983394,
+      "voltage_gradient_last": -1.2106603822526557e-07,
+      "gravity_y_gradient_last": 1.7307915070010616e-05,
+      "peak_cuda_allocated_bytes": 17096704
+    },
+    {
+      "particles": 8,
+      "chunk_size": 3,
+      "chunks": 3,
+      "survivor_count_unmeasured": 8,
+      "performance_backward_objective": "sum(surviving final_y) / input particle count",
+      "device": "cuda",
+      "dtype": "float64",
+      "force_model": "fast",
+      "force_model_interpretation": "historical legacy fast force",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "profile_at_cutoffs": {
+        "start": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": 0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        },
+        "stop": {
+          "value": 3.194435251874239e-06,
+          "first_derivative_per_m": -0.00018941361670775185,
+          "second_derivative_per_m2": 0.011231255406809387
+        }
+      },
+      "integrator": "dop853",
+      "integrator_interpretation": "fixed-step DOP853 tableau",
+      "api": "hard",
+      "steps": 4,
+      "solver_work_estimate": {
+        "nominal_scheduled_steps_upper_estimate": 9,
+        "solver_force_evaluations_per_step": 13,
+        "estimated_force_evaluations": 117,
+        "notes": "estimate from z schedule and tableau stages; excludes early hard-pruning savings and endpoint event derivatives except RK4"
+      },
+      "forward_seconds": [
+        2.447468699887395
+      ],
+      "forward_median_seconds": 2.447468699887395,
+      "forward_backward_seconds": [
+        4.765160799957812
+      ],
+      "forward_backward_median_seconds": 4.765160799957812,
+      "voltage_gradient_last": -1.197001987619092e-07,
+      "gravity_y_gradient_last": 1.7287915731767452e-05,
+      "peak_cuda_allocated_bytes": 17096704
+    }
+  ],
+  "accuracy": [
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0006590949725107749,
+          "max_velocity_abs_m_per_s": 0.09739524241500841,
+          "max_flight_time_abs_s": 2.4019180594556794e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.5,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.0008956980478898841,
+          "reference_objective": 0.0005068464805182127,
+          "coarse_voltage_gradient_per_V": -5.465571130793028e-08,
+          "reference_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "coarse_gravity_y_gradient": 1.9104074730817274e-05,
+          "reference_gravity_y_gradient": 1.886593420124551e-05,
+          "voltage_gradient_abs_error": 5.870642853984289e-08,
+          "gravity_gradient_abs_error": 2.3814052957176444e-07
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.00018878564292439896,
+          "max_velocity_abs_m_per_s": 0.0896270494375564,
+          "max_flight_time_abs_s": 7.106981861522421e-08
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.020362245694757412,
+          "reference_objective": 0.01980021340498967,
+          "coarse_voltage_gradient_per_V": -7.716593689263928e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245178e-08,
+          "coarse_gravity_y_gradient": 3.1014414516847616e-05,
+          "reference_gravity_y_gradient": 2.991288606339191e-05,
+          "voltage_gradient_abs_error": 6.108805798125079e-10,
+          "gravity_gradient_abs_error": 1.1015284534557064e-06
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 2.168404344971009e-19,
+          "max_velocity_abs_m_per_s": 0.0,
+          "max_flight_time_abs_s": 0.0
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.0005068464805182127,
+          "reference_objective": 0.0005068464805182127,
+          "coarse_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "reference_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "coarse_gravity_y_gradient": 1.8865934201245512e-05,
+          "reference_gravity_y_gradient": 1.886593420124551e-05,
+          "voltage_gradient_abs_error": 0.0,
+          "gravity_gradient_abs_error": 3.3881317890172014e-21
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 3.469446951953614e-18,
+          "max_velocity_abs_m_per_s": 0.0,
+          "max_flight_time_abs_s": 0.0
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.01980021340498967,
+          "reference_objective": 0.01980021340498967,
+          "coarse_voltage_gradient_per_V": -7.777681747245178e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245178e-08,
+          "coarse_gravity_y_gradient": 2.9912886063391913e-05,
+          "reference_gravity_y_gradient": 2.991288606339191e-05,
+          "voltage_gradient_abs_error": 0.0,
+          "gravity_gradient_abs_error": 3.3881317890172014e-21
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0006590949725107749,
+          "max_velocity_abs_m_per_s": 0.09739524241500852,
+          "max_flight_time_abs_s": 2.4019180594556794e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.5,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.0008956980478898841,
+          "reference_objective": 0.000506846480518213,
+          "coarse_voltage_gradient_per_V": -5.465571130793036e-08,
+          "reference_voltage_gradient_per_V": -1.133621398477732e-07,
+          "coarse_gravity_y_gradient": 1.9104074730817274e-05,
+          "reference_gravity_y_gradient": 1.8865934201245506e-05,
+          "voltage_gradient_abs_error": 5.870642853984284e-08,
+          "gravity_gradient_abs_error": 2.3814052957176783e-07
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.00018878564292439722,
+          "max_velocity_abs_m_per_s": 0.08962704943755906,
+          "max_flight_time_abs_s": 7.106981861348949e-08
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.020362245694757412,
+          "reference_objective": 0.019800213404989674,
+          "coarse_voltage_gradient_per_V": -7.716593689263826e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245057e-08,
+          "coarse_gravity_y_gradient": 3.101441451684761e-05,
+          "reference_gravity_y_gradient": 2.9912886063391913e-05,
+          "voltage_gradient_abs_error": 6.108805798123094e-10,
+          "gravity_gradient_abs_error": 1.1015284534556963e-06
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 2.168404344971009e-19,
+          "max_velocity_abs_m_per_s": 0.0,
+          "max_flight_time_abs_s": 0.0
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.0005068464805182131,
+          "reference_objective": 0.000506846480518213,
+          "coarse_voltage_gradient_per_V": -1.133621398477732e-07,
+          "reference_voltage_gradient_per_V": -1.133621398477732e-07,
+          "coarse_gravity_y_gradient": 1.886593420124551e-05,
+          "reference_gravity_y_gradient": 1.8865934201245506e-05,
+          "voltage_gradient_abs_error": 0.0,
+          "gravity_gradient_abs_error": 3.3881317890172014e-21
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 3.469446951953614e-18,
+          "max_velocity_abs_m_per_s": 0.0,
+          "max_flight_time_abs_s": 0.0
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.01980021340498967,
+          "reference_objective": 0.019800213404989674,
+          "coarse_voltage_gradient_per_V": -7.777681747245057e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245057e-08,
+          "coarse_gravity_y_gradient": 2.9912886063391917e-05,
+          "reference_gravity_y_gradient": 2.9912886063391913e-05,
+          "voltage_gradient_abs_error": 0.0,
+          "gravity_gradient_abs_error": 3.3881317890172014e-21
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "rk4",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.000659094972510774,
+          "max_velocity_abs_m_per_s": 0.09739524241500841,
+          "max_flight_time_abs_s": 2.4019180594556794e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.5,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.0008956980478898839,
+          "reference_objective": 0.0005068464805182127,
+          "coarse_voltage_gradient_per_V": -5.465571130793028e-08,
+          "reference_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "coarse_gravity_y_gradient": 1.910407473081727e-05,
+          "reference_gravity_y_gradient": 1.886593420124551e-05,
+          "voltage_gradient_abs_error": 5.870642853984289e-08,
+          "gravity_gradient_abs_error": 2.3814052957176106e-07
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "rk4",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.00018878564292439896,
+          "max_velocity_abs_m_per_s": 0.0896270494375564,
+          "max_flight_time_abs_s": 7.106981861522421e-08
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.020362245694757412,
+          "reference_objective": 0.01980021340498967,
+          "coarse_voltage_gradient_per_V": -7.716593689263924e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245178e-08,
+          "coarse_gravity_y_gradient": 3.1014414516847616e-05,
+          "reference_gravity_y_gradient": 2.991288606339191e-05,
+          "voltage_gradient_abs_error": 6.108805798125476e-10,
+          "gravity_gradient_abs_error": 1.1015284534557064e-06
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "rk4",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0,
+          "max_velocity_abs_m_per_s": 0.0,
+          "max_flight_time_abs_s": 0.0
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.0005068464805182127,
+          "reference_objective": 0.0005068464805182127,
+          "coarse_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "reference_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "coarse_gravity_y_gradient": 1.886593420124551e-05,
+          "reference_gravity_y_gradient": 1.886593420124551e-05,
+          "voltage_gradient_abs_error": 0.0,
+          "gravity_gradient_abs_error": 0.0
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "rk4",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0,
+          "max_velocity_abs_m_per_s": 0.0,
+          "max_flight_time_abs_s": 0.0
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.01980021340498967,
+          "reference_objective": 0.01980021340498967,
+          "coarse_voltage_gradient_per_V": -7.777681747245178e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245178e-08,
+          "coarse_gravity_y_gradient": 2.991288606339191e-05,
+          "reference_gravity_y_gradient": 2.991288606339191e-05,
+          "voltage_gradient_abs_error": 0.0,
+          "gravity_gradient_abs_error": 0.0
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "rk4",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.000659094972510774,
+          "max_velocity_abs_m_per_s": 0.09739524241500852,
+          "max_flight_time_abs_s": 2.4019180594556794e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.5,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.0008956980478898839,
+          "reference_objective": 0.000506846480518213,
+          "coarse_voltage_gradient_per_V": -5.465571130793036e-08,
+          "reference_voltage_gradient_per_V": -1.133621398477732e-07,
+          "coarse_gravity_y_gradient": 1.910407473081727e-05,
+          "reference_gravity_y_gradient": 1.8865934201245506e-05,
+          "voltage_gradient_abs_error": 5.870642853984284e-08,
+          "gravity_gradient_abs_error": 2.3814052957176444e-07
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "rk4",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.00018878564292439722,
+          "max_velocity_abs_m_per_s": 0.08962704943755906,
+          "max_flight_time_abs_s": 7.106981861348949e-08
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.020362245694757416,
+          "reference_objective": 0.019800213404989674,
+          "coarse_voltage_gradient_per_V": -7.716593689263824e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245057e-08,
+          "coarse_gravity_y_gradient": 3.1014414516847616e-05,
+          "reference_gravity_y_gradient": 2.9912886063391913e-05,
+          "voltage_gradient_abs_error": 6.108805798123226e-10,
+          "gravity_gradient_abs_error": 1.101528453455703e-06
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "rk4",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0,
+          "max_velocity_abs_m_per_s": 0.0,
+          "max_flight_time_abs_s": 0.0
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.000506846480518213,
+          "reference_objective": 0.000506846480518213,
+          "coarse_voltage_gradient_per_V": -1.133621398477732e-07,
+          "reference_voltage_gradient_per_V": -1.133621398477732e-07,
+          "coarse_gravity_y_gradient": 1.8865934201245506e-05,
+          "reference_gravity_y_gradient": 1.8865934201245506e-05,
+          "voltage_gradient_abs_error": 0.0,
+          "gravity_gradient_abs_error": 0.0
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "rk4",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0,
+          "max_velocity_abs_m_per_s": 0.0,
+          "max_flight_time_abs_s": 0.0
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.019800213404989674,
+          "reference_objective": 0.019800213404989674,
+          "coarse_voltage_gradient_per_V": -7.777681747245057e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245057e-08,
+          "coarse_gravity_y_gradient": 2.9912886063391913e-05,
+          "reference_gravity_y_gradient": 2.9912886063391913e-05,
+          "voltage_gradient_abs_error": 0.0,
+          "gravity_gradient_abs_error": 0.0
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "rk45",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0014539618387272892,
+          "max_velocity_abs_m_per_s": 0.2558600732193974,
+          "max_flight_time_abs_s": 5.298625170837776e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": -0.0007555777297075224,
+          "reference_objective": 0.0005068464805182127,
+          "coarse_voltage_gradient_per_V": -1.7328377103722445e-07,
+          "reference_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "coarse_gravity_y_gradient": 1.8941202177291704e-05,
+          "reference_gravity_y_gradient": 1.886593420124551e-05,
+          "voltage_gradient_abs_error": 5.992163118945128e-08,
+          "gravity_gradient_abs_error": 7.526797604619445e-08
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "rk45",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0019683762840923885,
+          "max_velocity_abs_m_per_s": 0.1898675454880081,
+          "max_flight_time_abs_s": 5.429796894936695e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.02090327771410667,
+          "reference_objective": 0.01980021340498967,
+          "coarse_voltage_gradient_per_V": -7.084524334052598e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245178e-08,
+          "coarse_gravity_y_gradient": 2.624433888590092e-05,
+          "reference_gravity_y_gradient": 2.991288606339191e-05,
+          "voltage_gradient_abs_error": 6.931574131925807e-09,
+          "gravity_gradient_abs_error": 3.6685471774909895e-06
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "rk45",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0015255203787059603,
+          "max_velocity_abs_m_per_s": 0.27965774078346495,
+          "max_flight_time_abs_s": 5.603547263040298e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": -0.0008536446733008927,
+          "reference_objective": 0.0005068464805182127,
+          "coarse_voltage_gradient_per_V": -1.7184559156072121e-07,
+          "reference_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "coarse_gravity_y_gradient": 1.9305319277413636e-05,
+          "reference_gravity_y_gradient": 1.886593420124551e-05,
+          "voltage_gradient_abs_error": 5.8483451712948045e-08,
+          "gravity_gradient_abs_error": 4.3938507616812677e-07
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "rk45",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.00195499381231422,
+          "max_velocity_abs_m_per_s": 0.17582812389818514,
+          "max_flight_time_abs_s": 5.42412918257823e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.02051304954262071,
+          "reference_objective": 0.01980021340498967,
+          "coarse_voltage_gradient_per_V": -6.798988976837688e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245178e-08,
+          "coarse_gravity_y_gradient": 2.8088851351132735e-05,
+          "reference_gravity_y_gradient": 2.991288606339191e-05,
+          "voltage_gradient_abs_error": 9.786927704074902e-09,
+          "gravity_gradient_abs_error": 1.8240347122591747e-06
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "rk45",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0014539618387273043,
+          "max_velocity_abs_m_per_s": 0.25586007321939686,
+          "max_flight_time_abs_s": 5.298625170837776e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": -0.0007555777297075253,
+          "reference_objective": 0.000506846480518213,
+          "coarse_voltage_gradient_per_V": -1.732837710372244e-07,
+          "reference_voltage_gradient_per_V": -1.133621398477732e-07,
+          "coarse_gravity_y_gradient": 1.8941202177291697e-05,
+          "reference_gravity_y_gradient": 1.8865934201245506e-05,
+          "voltage_gradient_abs_error": 5.99216311894512e-08,
+          "gravity_gradient_abs_error": 7.526797604619106e-08
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "rk45",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.00196837628409238,
+          "max_velocity_abs_m_per_s": 0.18986754548800544,
+          "max_flight_time_abs_s": 5.429796894936695e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.020903277714106713,
+          "reference_objective": 0.019800213404989674,
+          "coarse_voltage_gradient_per_V": -7.084524334052154e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245057e-08,
+          "coarse_gravity_y_gradient": 2.6244338885900714e-05,
+          "reference_gravity_y_gradient": 2.9912886063391913e-05,
+          "voltage_gradient_abs_error": 6.931574131929023e-09,
+          "gravity_gradient_abs_error": 3.6685471774911995e-06
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "rk45",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0015255203787059566,
+          "max_velocity_abs_m_per_s": 0.2796577407834643,
+          "max_flight_time_abs_s": 5.603547263031625e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": -0.0008536446733008913,
+          "reference_objective": 0.000506846480518213,
+          "coarse_voltage_gradient_per_V": -1.7184559156072106e-07,
+          "reference_voltage_gradient_per_V": -1.133621398477732e-07,
+          "coarse_gravity_y_gradient": 1.9305319277413632e-05,
+          "reference_gravity_y_gradient": 1.8865934201245506e-05,
+          "voltage_gradient_abs_error": 5.848345171294786e-08,
+          "gravity_gradient_abs_error": 4.3938507616812677e-07
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "rk45",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.001954993812314215,
+          "max_velocity_abs_m_per_s": 0.17582812389818425,
+          "max_flight_time_abs_s": 5.42412918257823e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.020513049542620707,
+          "reference_objective": 0.019800213404989674,
+          "coarse_voltage_gradient_per_V": -6.798988976837844e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245057e-08,
+          "coarse_gravity_y_gradient": 2.8088851351132725e-05,
+          "reference_gravity_y_gradient": 2.9912886063391913e-05,
+          "voltage_gradient_abs_error": 9.786927704072123e-09,
+          "gravity_gradient_abs_error": 1.8240347122591882e-06
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "dop853",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0009188827588749494,
+          "max_velocity_abs_m_per_s": 0.17014389833126264,
+          "max_flight_time_abs_s": 3.3752437057776863e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": -0.0002845306243081049,
+          "reference_objective": 0.0005068464805182127,
+          "coarse_voltage_gradient_per_V": -1.4644183378954314e-07,
+          "reference_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "coarse_gravity_y_gradient": 1.9205806117417802e-05,
+          "reference_gravity_y_gradient": 1.886593420124551e-05,
+          "voltage_gradient_abs_error": 3.307969394176997e-08,
+          "gravity_gradient_abs_error": 3.398719161722934e-07
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "dop853",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0007350886830005197,
+          "max_velocity_abs_m_per_s": 0.04645507838220908,
+          "max_flight_time_abs_s": 2.2189297794843188e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.02068514374892525,
+          "reference_objective": 0.01980021340498967,
+          "coarse_voltage_gradient_per_V": -7.32917037256529e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245178e-08,
+          "coarse_gravity_y_gradient": 2.9142847733911348e-05,
+          "reference_gravity_y_gradient": 2.991288606339191e-05,
+          "voltage_gradient_abs_error": 4.485113746798883e-09,
+          "gravity_gradient_abs_error": 7.700383294805614e-07
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "dop853",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0008910454491834429,
+          "max_velocity_abs_m_per_s": 0.16852950549926032,
+          "max_flight_time_abs_s": 3.2729915940346577e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": -0.00027630858952263265,
+          "reference_objective": 0.0005068464805182127,
+          "coarse_voltage_gradient_per_V": -1.4620093824181426e-07,
+          "reference_voltage_gradient_per_V": -1.1336213984777317e-07,
+          "coarse_gravity_y_gradient": 1.9154682649105073e-05,
+          "reference_gravity_y_gradient": 1.886593420124551e-05,
+          "voltage_gradient_abs_error": 3.283879839404109e-08,
+          "gravity_gradient_abs_error": 2.8874844785956434e-07
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "force_model": "fast",
+      "integrator": "dop853",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0007350512940927773,
+          "max_velocity_abs_m_per_s": 0.04646298814743055,
+          "max_flight_time_abs_s": 2.219942658171492e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.020226877754895914,
+          "reference_objective": 0.01980021340498967,
+          "coarse_voltage_gradient_per_V": -7.095641759016771e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245178e-08,
+          "coarse_gravity_y_gradient": 2.956309562797603e-05,
+          "reference_gravity_y_gradient": 2.991288606339191e-05,
+          "voltage_gradient_abs_error": 6.820399882284072e-09,
+          "gravity_gradient_abs_error": 3.4979043541588105e-07
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "dop853",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0009188827588749492,
+          "max_velocity_abs_m_per_s": 0.1701438983312548,
+          "max_flight_time_abs_s": 3.3752437057690127e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": -0.000284530624308113,
+          "reference_objective": 0.000506846480518213,
+          "coarse_voltage_gradient_per_V": -1.464418337895437e-07,
+          "reference_voltage_gradient_per_V": -1.133621398477732e-07,
+          "coarse_gravity_y_gradient": 1.920580611741781e-05,
+          "reference_gravity_y_gradient": 1.8865934201245506e-05,
+          "voltage_gradient_abs_error": 3.30796939417705e-08,
+          "gravity_gradient_abs_error": 3.3987191617230355e-07
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "dop853",
+      "fixed_steps": 2,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 2,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0007350886830004382,
+          "max_velocity_abs_m_per_s": 0.04645507838227658,
+          "max_flight_time_abs_s": 2.218929779501666e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.020685143748925286,
+          "reference_objective": 0.019800213404989674,
+          "coarse_voltage_gradient_per_V": -7.329170372562895e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245057e-08,
+          "coarse_gravity_y_gradient": 2.914284773391175e-05,
+          "reference_gravity_y_gradient": 2.9912886063391913e-05,
+          "voltage_gradient_abs_error": 4.4851137468216205e-09,
+          "gravity_gradient_abs_error": 7.700383294801616e-07
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "dop853",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "nominal",
+        "aperture_enabled": true,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": null,
+          "events_vs_nodes_same_ids": null,
+          "node_mode_semantics": null
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0008910454491834522,
+          "max_velocity_abs_m_per_s": 0.1685295054992637,
+          "max_flight_time_abs_s": 3.272991594025984e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": -0.0002763085895226285,
+          "reference_objective": 0.000506846480518213,
+          "coarse_voltage_gradient_per_V": -1.462009382418137e-07,
+          "reference_voltage_gradient_per_V": -1.133621398477732e-07,
+          "coarse_gravity_y_gradient": 1.915468264910508e-05,
+          "reference_gravity_y_gradient": 1.8865934201245506e-05,
+          "voltage_gradient_abs_error": 3.283879839404051e-08,
+          "gravity_gradient_abs_error": 2.887484478595745e-07
+        }
+      }
+    },
+    {
+      "device": "cuda",
+      "force_model": "fast",
+      "integrator": "dop853",
+      "fixed_steps": 4,
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "timing_particles": 8,
+      "comparison": {
+        "particles": 4,
+        "source_mode": "near_wall",
+        "aperture_enabled": false,
+        "coarse_steps": 4,
+        "reference_steps": 4,
+        "reference_integrator": "forced RK4",
+        "field_span_m": [
+          0.0,
+          1.0
+        ],
+        "tilt_rad": 0.05,
+        "survival": {
+          "coarse_count": 4,
+          "reference_count": 4,
+          "same_survivor_ids": true,
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "nodes_count": 4,
+          "events_vs_nodes_same_ids": true,
+          "node_mode_semantics": "checks integration nodes and configured z boundaries; may miss between-node bore excursions"
+        },
+        "survivor_state_error": {
+          "compared_common_ids": 4,
+          "max_position_abs_m": 0.0007350512940927582,
+          "max_velocity_abs_m_per_s": 0.04646298814742522,
+          "max_flight_time_abs_s": 2.2199426581541448e-07
+        },
+        "collision_records": {
+          "coarse_hit_count": 0,
+          "reference_hit_count": 0,
+          "same_hit_ids_and_kinds": true,
+          "common_hit_ids": 0,
+          "compared_same_kind_hits": 0,
+          "max_hit_state_position_abs_m": 0.0,
+          "max_hit_state_velocity_abs_m_per_s": 0.0,
+          "max_hit_time_abs_s": 0.0
+        },
+        "detector_trace": {
+          "coarse_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "reference_ids_sha256": "a1e03200f1f82ad2c1cec8795c271aaecf98f5aa2d151d2229ec5fa0c177cf77",
+          "same_ids": true,
+          "histogram_bins_xy": 4,
+          "normalized_l1_histogram_error": 0.0,
+          "coarse_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "reference_histogram": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "gradient": {
+          "objective": "mean(smooth_survival * detector_y)",
+          "coarse_objective": 0.02022687775489594,
+          "reference_objective": 0.019800213404989674,
+          "coarse_voltage_gradient_per_V": -7.095641759015945e-08,
+          "reference_voltage_gradient_per_V": -7.777681747245057e-08,
+          "coarse_gravity_y_gradient": 2.956309562797604e-05,
+          "reference_gravity_y_gradient": 2.9912886063391913e-05,
+          "voltage_gradient_abs_error": 6.820399882291113e-09,
+          "gravity_gradient_abs_error": 3.497904354158743e-07
+        }
+      }
+    }
+  ],
+  "adaptive_driver_runs": [
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cpu",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "rk45",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        0.5254520000889897
+      ],
+      "forward_median_seconds": 0.5254520000889897,
+      "forward_backward_seconds": [
+        0.9365465000737458
+      ],
+      "forward_backward_median_seconds": 0.9365465000737458,
+      "accepted_steps": 50,
+      "rejected_steps": 20,
+      "force_evaluations": 490,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.0002133018804410746,
+      "max_velocity_abs_error_m_per_s": 0.05036767563570793,
+      "max_flight_time_abs_error_s": 7.835012787692219e-08,
+      "voltage_gradient_last": -1.4071827518236637e-07,
+      "gravity_y_gradient_last": 1.914337698140501e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cpu",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "dop853",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        0.7978610000573099
+      ],
+      "forward_median_seconds": 0.7978610000573099,
+      "forward_backward_seconds": [
+        1.1916626000311226
+      ],
+      "forward_backward_median_seconds": 1.1916626000311226,
+      "accepted_steps": 32,
+      "rejected_steps": 18,
+      "force_evaluations": 650,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021329552342748545,
+      "max_velocity_abs_error_m_per_s": 0.05036755471428872,
+      "max_flight_time_abs_error_s": 7.834779281422344e-08,
+      "voltage_gradient_last": -1.407187529348097e-07,
+      "gravity_y_gradient_last": 1.914341131030651e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cuda",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "rk45",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        2.2061844000127167
+      ],
+      "forward_median_seconds": 2.2061844000127167,
+      "forward_backward_seconds": [
+        3.5196297999937087
+      ],
+      "forward_backward_median_seconds": 3.5196297999937087,
+      "accepted_steps": 50,
+      "rejected_steps": 20,
+      "force_evaluations": 490,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021330188044091998,
+      "max_velocity_abs_error_m_per_s": 0.05036767563571287,
+      "max_flight_time_abs_error_s": 7.835012787518747e-08,
+      "voltage_gradient_last": -1.4071827518234054e-07,
+      "gravity_y_gradient_last": 1.9143376981403826e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cuda",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "dop853",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        3.4456231999211013
+      ],
+      "forward_median_seconds": 3.4456231999211013,
+      "forward_backward_seconds": [
+        9.260404100175947
+      ],
+      "forward_backward_median_seconds": 9.260404100175947,
+      "accepted_steps": 32,
+      "rejected_steps": 18,
+      "force_evaluations": 650,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021329552342743297,
+      "max_velocity_abs_error_m_per_s": 0.05036755471431431,
+      "max_flight_time_abs_error_s": 7.834779281769289e-08,
+      "voltage_gradient_last": -1.4071875293482747e-07,
+      "gravity_y_gradient_last": 1.9143411310307366e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cpu",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "rk45",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        0.8410408000927418
+      ],
+      "forward_median_seconds": 0.8410408000927418,
+      "forward_backward_seconds": [
+        1.507698099827394
+      ],
+      "forward_backward_median_seconds": 1.507698099827394,
+      "accepted_steps": 50,
+      "rejected_steps": 20,
+      "force_evaluations": 490,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.0002133018804410746,
+      "max_velocity_abs_error_m_per_s": 0.05036767563570793,
+      "max_flight_time_abs_error_s": 7.835012787692219e-08,
+      "voltage_gradient_last": -1.4071827518236637e-07,
+      "gravity_y_gradient_last": 1.914337698140501e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cpu",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "dop853",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        1.277221499942243
+      ],
+      "forward_median_seconds": 1.277221499942243,
+      "forward_backward_seconds": [
+        1.8822129999753088
+      ],
+      "forward_backward_median_seconds": 1.8822129999753088,
+      "accepted_steps": 32,
+      "rejected_steps": 18,
+      "force_evaluations": 650,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021329552342748545,
+      "max_velocity_abs_error_m_per_s": 0.05036755471428872,
+      "max_flight_time_abs_error_s": 7.834779281422344e-08,
+      "voltage_gradient_last": -1.407187529348097e-07,
+      "gravity_y_gradient_last": 1.914341131030651e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cuda",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "rk45",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        1.854269800009206
+      ],
+      "forward_median_seconds": 1.854269800009206,
+      "forward_backward_seconds": [
+        2.998165800003335
+      ],
+      "forward_backward_median_seconds": 2.998165800003335,
+      "accepted_steps": 50,
+      "rejected_steps": 20,
+      "force_evaluations": 490,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021330188044091998,
+      "max_velocity_abs_error_m_per_s": 0.05036767563571287,
+      "max_flight_time_abs_error_s": 7.835012787518747e-08,
+      "voltage_gradient_last": -1.4071827518234054e-07,
+      "gravity_y_gradient_last": 1.9143376981403826e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cuda",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "dop853",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        2.544317699968815
+      ],
+      "forward_median_seconds": 2.544317699968815,
+      "forward_backward_seconds": [
+        3.723709899932146
+      ],
+      "forward_backward_median_seconds": 3.723709899932146,
+      "accepted_steps": 32,
+      "rejected_steps": 18,
+      "force_evaluations": 650,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021329552342743297,
+      "max_velocity_abs_error_m_per_s": 0.05036755471431431,
+      "max_flight_time_abs_error_s": 7.834779281769289e-08,
+      "voltage_gradient_last": -1.4071875293482747e-07,
+      "gravity_y_gradient_last": 1.9143411310307366e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cpu",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "rk45",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        0.5454561000224203
+      ],
+      "forward_median_seconds": 0.5454561000224203,
+      "forward_backward_seconds": [
+        0.9676551001612097
+      ],
+      "forward_backward_median_seconds": 0.9676551001612097,
+      "accepted_steps": 50,
+      "rejected_steps": 20,
+      "force_evaluations": 490,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.0002133018804410746,
+      "max_velocity_abs_error_m_per_s": 0.05036767563570793,
+      "max_flight_time_abs_error_s": 7.835012787692219e-08,
+      "voltage_gradient_last": -1.4071827518236637e-07,
+      "gravity_y_gradient_last": 1.914337698140501e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cpu",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "dop853",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        0.7570739998482168
+      ],
+      "forward_median_seconds": 0.7570739998482168,
+      "forward_backward_seconds": [
+        1.360086799832061
+      ],
+      "forward_backward_median_seconds": 1.360086799832061,
+      "accepted_steps": 32,
+      "rejected_steps": 18,
+      "force_evaluations": 650,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021329552342748545,
+      "max_velocity_abs_error_m_per_s": 0.05036755471428872,
+      "max_flight_time_abs_error_s": 7.834779281422344e-08,
+      "voltage_gradient_last": -1.407187529348097e-07,
+      "gravity_y_gradient_last": 1.914341131030651e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cuda",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "rk45",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        3.1382536001037806
+      ],
+      "forward_median_seconds": 3.1382536001037806,
+      "forward_backward_seconds": [
+        4.709254200104624
+      ],
+      "forward_backward_median_seconds": 4.709254200104624,
+      "accepted_steps": 50,
+      "rejected_steps": 20,
+      "force_evaluations": 490,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021330188044091998,
+      "max_velocity_abs_error_m_per_s": 0.05036767563571287,
+      "max_flight_time_abs_error_s": 7.835012787518747e-08,
+      "voltage_gradient_last": -1.4071827518234054e-07,
+      "gravity_y_gradient_last": 1.9143376981403826e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cuda",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "dop853",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        4.5856657000258565
+      ],
+      "forward_median_seconds": 4.5856657000258565,
+      "forward_backward_seconds": [
+        6.521893500117585
+      ],
+      "forward_backward_median_seconds": 6.521893500117585,
+      "accepted_steps": 32,
+      "rejected_steps": 18,
+      "force_evaluations": 650,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021329552342743297,
+      "max_velocity_abs_error_m_per_s": 0.05036755471431431,
+      "max_flight_time_abs_error_s": 7.834779281769289e-08,
+      "voltage_gradient_last": -1.4071875293482747e-07,
+      "gravity_y_gradient_last": 1.9143411310307366e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cpu",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "rk45",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        0.6962182000279427
+      ],
+      "forward_median_seconds": 0.6962182000279427,
+      "forward_backward_seconds": [
+        1.1121920999139547
+      ],
+      "forward_backward_median_seconds": 1.1121920999139547,
+      "accepted_steps": 50,
+      "rejected_steps": 20,
+      "force_evaluations": 490,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.0002133018804410746,
+      "max_velocity_abs_error_m_per_s": 0.05036767563570793,
+      "max_flight_time_abs_error_s": 7.835012787692219e-08,
+      "voltage_gradient_last": -1.4071827518236637e-07,
+      "gravity_y_gradient_last": 1.914337698140501e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cpu",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "dop853",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        0.8703417000360787
+      ],
+      "forward_median_seconds": 0.8703417000360787,
+      "forward_backward_seconds": [
+        1.5978622999973595
+      ],
+      "forward_backward_median_seconds": 1.5978622999973595,
+      "accepted_steps": 32,
+      "rejected_steps": 18,
+      "force_evaluations": 650,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021329552342748545,
+      "max_velocity_abs_error_m_per_s": 0.05036755471428872,
+      "max_flight_time_abs_error_s": 7.834779281422344e-08,
+      "voltage_gradient_last": -1.407187529348097e-07,
+      "gravity_y_gradient_last": 1.914341131030651e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cuda",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "rk45",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        2.07230529980734
+      ],
+      "forward_median_seconds": 2.07230529980734,
+      "forward_backward_seconds": [
+        3.6900164999533445
+      ],
+      "forward_backward_median_seconds": 3.6900164999533445,
+      "accepted_steps": 50,
+      "rejected_steps": 20,
+      "force_evaluations": 490,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021330188044091998,
+      "max_velocity_abs_error_m_per_s": 0.05036767563571287,
+      "max_flight_time_abs_error_s": 7.835012787518747e-08,
+      "voltage_gradient_last": -1.4071827518234054e-07,
+      "gravity_y_gradient_last": 1.9143376981403826e-05
+    },
+    {
+      "scope": "standalone adaptive field integration; no collision or pruning integration",
+      "device": "cuda",
+      "particles": 4,
+      "force_model": "fast",
+      "method": "dop853",
+      "method_interpretation": "adaptive embedded RK45/DOP853 driver",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "rtol": 1e-07,
+      "atol": 1e-09,
+      "forward_seconds": [
+        4.87919730017893
+      ],
+      "forward_median_seconds": 4.87919730017893,
+      "forward_backward_seconds": [
+        6.66182029992342
+      ],
+      "forward_backward_median_seconds": 6.66182029992342,
+      "accepted_steps": 32,
+      "rejected_steps": 18,
+      "force_evaluations": 650,
+      "reference": "forced fixed-step RK4 with no collision geometry",
+      "reference_steps": 4,
+      "max_position_abs_error_m": 0.00021329552342743297,
+      "max_velocity_abs_error_m_per_s": 0.05036755471431431,
+      "max_flight_time_abs_error_s": 7.834779281769289e-08,
+      "voltage_gradient_last": -1.4071875293482747e-07,
+      "gravity_y_gradient_last": 1.9143411310307366e-05
+    }
+  ],
+  "step_sweep_analysis": [
+    {
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "device": "cpu",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "nominal",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": {
+        "steps": 4,
+        "acceptable": true,
+        "forward_median_seconds": 0.13580199982970953,
+        "estimated_force_evaluations": 32,
+        "position_error_m": 2.168404344971009e-19,
+        "velocity_error_m_per_s": 0.0,
+        "time_error_s": 0.0,
+        "detector_trace_l1_error": 0.0,
+        "survivor_ids_match": true,
+        "hit_ids_and_kinds_match": true
+      },
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.13458700012415648,
+          "estimated_force_evaluations": 27,
+          "position_error_m": 0.0006590949725107749,
+          "velocity_error_m_per_s": 0.09739524241500841,
+          "time_error_s": 2.4019180594556794e-07,
+          "detector_trace_l1_error": 0.5,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": true,
+          "forward_median_seconds": 0.13580199982970953,
+          "estimated_force_evaluations": 32,
+          "position_error_m": 2.168404344971009e-19,
+          "velocity_error_m_per_s": 0.0,
+          "time_error_s": 0.0,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "device": "cpu",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "near_wall",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": {
+        "steps": 4,
+        "acceptable": true,
+        "forward_median_seconds": 0.13580199982970953,
+        "estimated_force_evaluations": 32,
+        "position_error_m": 3.469446951953614e-18,
+        "velocity_error_m_per_s": 0.0,
+        "time_error_s": 0.0,
+        "detector_trace_l1_error": 0.0,
+        "survivor_ids_match": true,
+        "hit_ids_and_kinds_match": true
+      },
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.13458700012415648,
+          "estimated_force_evaluations": 27,
+          "position_error_m": 0.00018878564292439896,
+          "velocity_error_m_per_s": 0.0896270494375564,
+          "time_error_s": 7.106981861522421e-08,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": true,
+          "forward_median_seconds": 0.13580199982970953,
+          "estimated_force_evaluations": 32,
+          "position_error_m": 3.469446951953614e-18,
+          "velocity_error_m_per_s": 0.0,
+          "time_error_s": 0.0,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "device": "cuda",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "nominal",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": {
+        "steps": 4,
+        "acceptable": true,
+        "forward_median_seconds": 0.624203700106591,
+        "estimated_force_evaluations": 32,
+        "position_error_m": 2.168404344971009e-19,
+        "velocity_error_m_per_s": 0.0,
+        "time_error_s": 0.0,
+        "detector_trace_l1_error": 0.0,
+        "survivor_ids_match": true,
+        "hit_ids_and_kinds_match": true
+      },
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.657894300064072,
+          "estimated_force_evaluations": 27,
+          "position_error_m": 0.0006590949725107749,
+          "velocity_error_m_per_s": 0.09739524241500852,
+          "time_error_s": 2.4019180594556794e-07,
+          "detector_trace_l1_error": 0.5,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": true,
+          "forward_median_seconds": 0.624203700106591,
+          "estimated_force_evaluations": 32,
+          "position_error_m": 2.168404344971009e-19,
+          "velocity_error_m_per_s": 0.0,
+          "time_error_s": 0.0,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "dispatch",
+      "device": "cuda",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "near_wall",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": {
+        "steps": 4,
+        "acceptable": true,
+        "forward_median_seconds": 0.624203700106591,
+        "estimated_force_evaluations": 32,
+        "position_error_m": 3.469446951953614e-18,
+        "velocity_error_m_per_s": 0.0,
+        "time_error_s": 0.0,
+        "detector_trace_l1_error": 0.0,
+        "survivor_ids_match": true,
+        "hit_ids_and_kinds_match": true
+      },
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.657894300064072,
+          "estimated_force_evaluations": 27,
+          "position_error_m": 0.00018878564292439722,
+          "velocity_error_m_per_s": 0.08962704943755906,
+          "time_error_s": 7.106981861348949e-08,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": true,
+          "forward_median_seconds": 0.624203700106591,
+          "estimated_force_evaluations": 32,
+          "position_error_m": 3.469446951953614e-18,
+          "velocity_error_m_per_s": 0.0,
+          "time_error_s": 0.0,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "rk4",
+      "device": "cpu",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "nominal",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": {
+        "steps": 4,
+        "acceptable": true,
+        "forward_median_seconds": 0.2166871998924762,
+        "estimated_force_evaluations": 40,
+        "position_error_m": 0.0,
+        "velocity_error_m_per_s": 0.0,
+        "time_error_s": 0.0,
+        "detector_trace_l1_error": 0.0,
+        "survivor_ids_match": true,
+        "hit_ids_and_kinds_match": true
+      },
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.17430939991027117,
+          "estimated_force_evaluations": 35,
+          "position_error_m": 0.000659094972510774,
+          "velocity_error_m_per_s": 0.09739524241500841,
+          "time_error_s": 2.4019180594556794e-07,
+          "detector_trace_l1_error": 0.5,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": true,
+          "forward_median_seconds": 0.2166871998924762,
+          "estimated_force_evaluations": 40,
+          "position_error_m": 0.0,
+          "velocity_error_m_per_s": 0.0,
+          "time_error_s": 0.0,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "rk4",
+      "device": "cpu",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "near_wall",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": {
+        "steps": 4,
+        "acceptable": true,
+        "forward_median_seconds": 0.2166871998924762,
+        "estimated_force_evaluations": 40,
+        "position_error_m": 0.0,
+        "velocity_error_m_per_s": 0.0,
+        "time_error_s": 0.0,
+        "detector_trace_l1_error": 0.0,
+        "survivor_ids_match": true,
+        "hit_ids_and_kinds_match": true
+      },
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.17430939991027117,
+          "estimated_force_evaluations": 35,
+          "position_error_m": 0.00018878564292439896,
+          "velocity_error_m_per_s": 0.0896270494375564,
+          "time_error_s": 7.106981861522421e-08,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": true,
+          "forward_median_seconds": 0.2166871998924762,
+          "estimated_force_evaluations": 40,
+          "position_error_m": 0.0,
+          "velocity_error_m_per_s": 0.0,
+          "time_error_s": 0.0,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "rk4",
+      "device": "cuda",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "nominal",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": {
+        "steps": 4,
+        "acceptable": true,
+        "forward_median_seconds": 1.2864272999577224,
+        "estimated_force_evaluations": 40,
+        "position_error_m": 0.0,
+        "velocity_error_m_per_s": 0.0,
+        "time_error_s": 0.0,
+        "detector_trace_l1_error": 0.0,
+        "survivor_ids_match": true,
+        "hit_ids_and_kinds_match": true
+      },
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 1.2265750002115965,
+          "estimated_force_evaluations": 35,
+          "position_error_m": 0.000659094972510774,
+          "velocity_error_m_per_s": 0.09739524241500852,
+          "time_error_s": 2.4019180594556794e-07,
+          "detector_trace_l1_error": 0.5,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": true,
+          "forward_median_seconds": 1.2864272999577224,
+          "estimated_force_evaluations": 40,
+          "position_error_m": 0.0,
+          "velocity_error_m_per_s": 0.0,
+          "time_error_s": 0.0,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "rk4",
+      "device": "cuda",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "near_wall",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": {
+        "steps": 4,
+        "acceptable": true,
+        "forward_median_seconds": 1.2864272999577224,
+        "estimated_force_evaluations": 40,
+        "position_error_m": 0.0,
+        "velocity_error_m_per_s": 0.0,
+        "time_error_s": 0.0,
+        "detector_trace_l1_error": 0.0,
+        "survivor_ids_match": true,
+        "hit_ids_and_kinds_match": true
+      },
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 1.2265750002115965,
+          "estimated_force_evaluations": 35,
+          "position_error_m": 0.00018878564292439722,
+          "velocity_error_m_per_s": 0.08962704943755906,
+          "time_error_s": 7.106981861348949e-08,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": true,
+          "forward_median_seconds": 1.2864272999577224,
+          "estimated_force_evaluations": 40,
+          "position_error_m": 0.0,
+          "velocity_error_m_per_s": 0.0,
+          "time_error_s": 0.0,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "rk45",
+      "device": "cpu",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "nominal",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": null,
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.16090200003236532,
+          "estimated_force_evaluations": 56,
+          "position_error_m": 0.0014539618387272892,
+          "velocity_error_m_per_s": 0.2558600732193974,
+          "time_error_s": 5.298625170837776e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": false,
+          "forward_median_seconds": 0.18665600009262562,
+          "estimated_force_evaluations": 63,
+          "position_error_m": 0.0015255203787059603,
+          "velocity_error_m_per_s": 0.27965774078346495,
+          "time_error_s": 5.603547263040298e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "rk45",
+      "device": "cpu",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "near_wall",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": null,
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.16090200003236532,
+          "estimated_force_evaluations": 56,
+          "position_error_m": 0.0019683762840923885,
+          "velocity_error_m_per_s": 0.1898675454880081,
+          "time_error_s": 5.429796894936695e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": false,
+          "forward_median_seconds": 0.18665600009262562,
+          "estimated_force_evaluations": 63,
+          "position_error_m": 0.00195499381231422,
+          "velocity_error_m_per_s": 0.17582812389818514,
+          "time_error_s": 5.42412918257823e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "rk45",
+      "device": "cuda",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "nominal",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": null,
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.8798195999115705,
+          "estimated_force_evaluations": 56,
+          "position_error_m": 0.0014539618387273043,
+          "velocity_error_m_per_s": 0.25586007321939686,
+          "time_error_s": 5.298625170837776e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": false,
+          "forward_median_seconds": 0.7798369999509305,
+          "estimated_force_evaluations": 63,
+          "position_error_m": 0.0015255203787059566,
+          "velocity_error_m_per_s": 0.2796577407834643,
+          "time_error_s": 5.603547263031625e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "rk45",
+      "device": "cuda",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "near_wall",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": null,
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.8798195999115705,
+          "estimated_force_evaluations": 56,
+          "position_error_m": 0.00196837628409238,
+          "velocity_error_m_per_s": 0.18986754548800544,
+          "time_error_s": 5.429796894936695e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": false,
+          "forward_median_seconds": 0.7798369999509305,
+          "estimated_force_evaluations": 63,
+          "position_error_m": 0.001954993812314215,
+          "velocity_error_m_per_s": 0.17582812389818425,
+          "time_error_s": 5.42412918257823e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "dop853",
+      "device": "cpu",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "nominal",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": null,
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.313126299995929,
+          "estimated_force_evaluations": 104,
+          "position_error_m": 0.0009188827588749494,
+          "velocity_error_m_per_s": 0.17014389833126264,
+          "time_error_s": 3.3752437057776863e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": false,
+          "forward_median_seconds": 0.4377214000560343,
+          "estimated_force_evaluations": 117,
+          "position_error_m": 0.0008910454491834429,
+          "velocity_error_m_per_s": 0.16852950549926032,
+          "time_error_s": 3.2729915940346577e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "dop853",
+      "device": "cpu",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "near_wall",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": null,
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 0.313126299995929,
+          "estimated_force_evaluations": 104,
+          "position_error_m": 0.0007350886830005197,
+          "velocity_error_m_per_s": 0.04645507838220908,
+          "time_error_s": 2.2189297794843188e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": false,
+          "forward_median_seconds": 0.4377214000560343,
+          "estimated_force_evaluations": 117,
+          "position_error_m": 0.0007350512940927773,
+          "velocity_error_m_per_s": 0.04646298814743055,
+          "time_error_s": 2.219942658171492e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "dop853",
+      "device": "cuda",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "nominal",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": null,
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 2.1119399999734014,
+          "estimated_force_evaluations": 104,
+          "position_error_m": 0.0009188827588749492,
+          "velocity_error_m_per_s": 0.1701438983312548,
+          "time_error_s": 3.3752437057690127e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": false,
+          "forward_median_seconds": 2.447468699887395,
+          "estimated_force_evaluations": 117,
+          "position_error_m": 0.0008910454491834522,
+          "velocity_error_m_per_s": 0.1685295054992637,
+          "time_error_s": 3.272991594025984e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    },
+    {
+      "force_model": "fast",
+      "integrator": "dop853",
+      "device": "cuda",
+      "field_span_m": [
+        0.0,
+        1.0
+      ],
+      "tilt_rad": 0.05,
+      "source_mode": "near_wall",
+      "accuracy_particles": 4,
+      "timing_particles": 8,
+      "matching_candidate_with_lowest_forward_time": null,
+      "all_step_points": [
+        {
+          "steps": 2,
+          "acceptable": false,
+          "forward_median_seconds": 2.1119399999734014,
+          "estimated_force_evaluations": 104,
+          "position_error_m": 0.0007350886830004382,
+          "velocity_error_m_per_s": 0.04645507838227658,
+          "time_error_s": 2.218929779501666e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        },
+        {
+          "steps": 4,
+          "acceptable": false,
+          "forward_median_seconds": 2.447468699887395,
+          "estimated_force_evaluations": 117,
+          "position_error_m": 0.0007350512940927582,
+          "velocity_error_m_per_s": 0.04646298814742522,
+          "time_error_s": 2.2199426581541448e-07,
+          "detector_trace_l1_error": 0.0,
+          "survivor_ids_match": true,
+          "hit_ids_and_kinds_match": true
+        }
+      ]
+    }
+  ]
+}

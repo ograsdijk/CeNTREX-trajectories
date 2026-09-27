@@ -8,16 +8,17 @@ ballistic propagation; callers can evaluate the returned state with
 
 Root selection is discrete, while the selected time is refined with one
 Newton correction so gradients flow through the continuous event state away
-from event switches and tangencies. Geometry outside ``Bore`` and
-``PlateElectrodes`` should continue to use the caller's custom collision
-fallback.
+from event switches and tangencies. Geometry other than ``Bore``,
+``TiltedBore``, and ``PlateElectrodes`` should continue to use the caller's
+custom collision fallback.
 """
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
-from .volume_geometry import Bore, PlateElectrodes
+from .volume_geometry import Bore, PlateElectrodes, TiltedBore
 
 __all__ = [
     "first_hit_constant_acceleration",
@@ -61,6 +62,30 @@ def _acceleration(acceleration: Any, state: Any):
     if a.shape != (state.shape[0], 3):
         raise ValueError("acceleration must have shape [3] or [N, 3]")
     return a
+
+
+def _tilted_bore_frame(volume: TiltedBore, state: Any, acceleration: Any):
+    """Transform ballistic state and acceleration to a tilted bore's frame."""
+    torch = _torch()
+    lens_state = volume.lens_frame_state(state)
+    angle = _p(volume.tilt, state)
+    c, s = torch.cos(angle), torch.sin(angle)
+    lens_acceleration = torch.stack(
+        (
+            acceleration[:, 0],
+            c * acceleration[:, 1] - s * acceleration[:, 2],
+            s * acceleration[:, 1] + c * acceleration[:, 2],
+        ),
+        dim=1,
+    )
+    local_bore = SimpleNamespace(
+        x=0.0,
+        y=0.0,
+        start=volume.start,
+        stop=volume.stop,
+        radius=volume.radius,
+    )
+    return local_bore, lens_state, lens_acceleration
 
 
 def _quadratic_roots(c0: Any, c1: Any, c2: Any):
@@ -363,12 +388,37 @@ def _bore_minimum_margin_fast(volume: Bore, state: Any, dt: Any, a: Any):
     return result.index_copy(0, indices, exact)
 
 
-def _bore_minimum_margin_exact(volume: Bore, state: Any, dt: Any, a: Any):
+def _bore_minimum_margin_exact(
+    volume: Bore, state: Any, dt: Any, a: Any, *, _filter_stationary: bool = True
+):
     """Unchunked exact minimum radial clearance implementation."""
     torch = _torch()
     cx, cy = _p(volume.x, state), _p(volume.y, state)
     z0, z1, radius = _p(volume.start, state), _p(volume.stop, state), _p(volume.radius, state)
     r0, v0, at = state[:, :2] - torch.stack((cx, cy)), state[:, 3:5], a[:, :2]
+    if _filter_stationary and state.shape[0]:
+        stationary = (v0 == 0).all(dim=1) & (at == 0).all(dim=1)
+        if bool(stationary.any().item()):
+            zlo, zhi = _coordinate_bounds(state[:, 2], state[:, 5], a[:, 2], dt)
+            overlaps_span = (zhi >= z0) & (zlo <= z1)
+            static_margin = radius - torch.linalg.vector_norm(r0, dim=1)
+            result = torch.where(
+                overlaps_span,
+                static_margin,
+                torch.full_like(static_margin, 1.0e6),
+            )
+            result = torch.where(stationary, result, torch.zeros_like(result))
+            moving = torch.nonzero(~stationary, as_tuple=False).flatten()
+            if moving.numel() == 0:
+                return result
+            moving_result = _bore_minimum_margin_exact(
+                volume,
+                state.index_select(0, moving),
+                dt.index_select(0, moving),
+                a.index_select(0, moving),
+                _filter_stationary=False,
+            )
+            return result.index_copy(0, moving, moving_result)
     c0 = r0.square().sum(1) - radius.square()
     c1 = 2 * (r0 * v0).sum(1)
     c2 = v0.square().sum(1) + (r0 * at).sum(1)
@@ -489,7 +539,8 @@ def first_hit_constant_acceleration(
     """Find each particle's earliest contact with a supported volume.
 
     Args:
-        volume: A :class:`~centrex_trajectories.volume_geometry.Bore` or
+        volume: A :class:`~centrex_trajectories.volume_geometry.Bore`,
+            :class:`~centrex_trajectories.volume_geometry.TiltedBore`, or
             :class:`~centrex_trajectories.volume_geometry.PlateElectrodes`.
         state0: Tensor ``[N, 6]`` in ``[x,y,z,vx,vy,vz]`` order.
         time0: Per-particle absolute start time ``[N]``; accepted to align with
@@ -520,12 +571,19 @@ def first_hit_constant_acceleration(
         initial_time = initial_time.expand(state0.shape[0])
     if initial_time.shape != (state0.shape[0],):
         raise ValueError("time0 must be a scalar or have shape [N]")
-    if isinstance(volume, Bore):
+    if isinstance(volume, TiltedBore):
+        frame_volume, frame_state, frame_acceleration = _tilted_bore_frame(
+            volume, state0, a
+        )
+        candidates = _bore_candidates(
+            frame_volume, frame_state, duration, frame_acceleration
+        )
+    elif isinstance(volume, Bore):
         candidates = _bore_candidates(volume, state0, duration, a)
     elif isinstance(volume, PlateElectrodes):
         candidates = _plate_candidates(volume, state0, duration, a)
     else:
-        raise TypeError("volume must be Bore or PlateElectrodes")
+        raise TypeError("volume must be Bore, TiltedBore, or PlateElectrodes")
     hit = torch.isfinite(candidates).any(dim=1)
     tau = torch.where(hit, torch.nan_to_num(candidates, nan=float("inf")).amin(dim=1), torch.full_like(duration, float("nan")))
     return hit, tau
@@ -542,9 +600,9 @@ def minimum_margin_constant_acceleration(
 ):
     """Return the minimum geometry margin along a ballistic step.
 
-    Bore margins are exact by default: the maximum transverse distance is
-    evaluated at both interval endpoints, all roots of its cubic derivative,
-    and every finite-z-span boundary crossing. ``fast_bore=True`` returns a
+    Bore and tilted-bore margins are exact by default: the maximum transverse
+    distance is evaluated at both interval endpoints, all roots of its cubic
+    derivative, and every finite-span boundary crossing. ``fast_bore=True`` returns a
     conservative rectangular bound for trajectories whose full x/y bounds
     remain inside the bore, and computes exact extrema only for other rows.
     Plate margins use samples at every face/footprint crossing, every interval
@@ -561,12 +619,23 @@ def minimum_margin_constant_acceleration(
     if duration.shape != (state0.shape[0],):
         raise ValueError("dt must be a scalar or have shape [N]")
     _validate_nonnegative_duration(duration)
+    if isinstance(volume, TiltedBore):
+        frame_volume, frame_state, frame_acceleration = _tilted_bore_frame(
+            volume, state0, a
+        )
+        if fast_bore:
+            return _bore_minimum_margin_fast(
+                frame_volume, frame_state, duration, frame_acceleration
+            )
+        return _bore_minimum_margin(
+            frame_volume, frame_state, duration, frame_acceleration
+        )
     if isinstance(volume, Bore):
         if fast_bore:
             return _bore_minimum_margin_fast(volume, state0, duration, a)
         return _bore_minimum_margin(volume, state0, duration, a)
     if not isinstance(volume, PlateElectrodes):
-        raise TypeError("volume must be Bore or PlateElectrodes")
+        raise TypeError("volume must be Bore, TiltedBore, or PlateElectrodes")
     if isinstance(plate_samples, bool) or not isinstance(plate_samples, int) or plate_samples < 2:
         raise ValueError("plate_samples must be an integer of at least 2")
     return _plate_minimum_margin(volume, state0, duration, a, plate_samples)

@@ -1,0 +1,819 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-09-27T15:04:26.753920+00:00",
+  "revision": "122d1a8d7d774e85ec0eb479a2bb753b6ff7dbb5",
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "logical_cpu_count": 16,
+    "torch": "2.11.0+cu128",
+    "cuda_available": true,
+    "cuda_device": "NVIDIA GeForce RTX 5070 Ti",
+    "numpy": "2.2.6"
+  },
+  "settings": {
+    "seed": 440927,
+    "dtype": "float64",
+    "warmups": 1,
+    "repeats": 3,
+    "particles": [
+      10000,
+      100000
+    ],
+    "devices": [
+      "cpu",
+      "cuda"
+    ],
+    "cases": [
+      "signed_margin",
+      "minimum_margin",
+      "propagation"
+    ]
+  },
+  "plate_geometry": {
+    "y_width_m": 0.01,
+    "x_gap_m": 0.004,
+    "z_bounds_m": [
+      0.2,
+      0.8
+    ],
+    "acceleration_m_s2": [
+      0.0,
+      -9.80665,
+      0.0
+    ],
+    "minimum_margin_samples": 17,
+    "custom_backward_note": "MemoryLightPlateElectrodes uses a custom recomputing first-order backward; default PlateElectrodes is unchanged"
+  },
+  "records": [
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "case": "signed_margin",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.000539800152182579,
+        0.0004926000256091356,
+        0.00044460012577474117
+      ],
+      "forward_median_seconds": 0.0004926000256091356,
+      "forward_backward_seconds": [
+        0.017182499868795276,
+        0.002823099959641695,
+        0.0022776999976485968
+      ],
+      "forward_backward_median_seconds": 0.002823099959641695,
+      "saved_tensor_bytes": [
+        2480000,
+        2480000,
+        2480000
+      ],
+      "saved_tensor_count": [
+        19,
+        19,
+        19
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": null
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "case": "signed_margin",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.000555400038138032,
+        0.0005027998704463243,
+        0.000569900032132864
+      ],
+      "forward_median_seconds": 0.000555400038138032,
+      "forward_backward_seconds": [
+        0.0032706998754292727,
+        0.003071499988436699,
+        0.0030630999244749546
+      ],
+      "forward_backward_median_seconds": 0.003071499988436699,
+      "saved_tensor_bytes": [
+        720048,
+        720048,
+        720048
+      ],
+      "saved_tensor_count": [
+        10,
+        10,
+        10
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": null
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "case": "signed_margin",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.0006619000341743231,
+        0.0005730001721531153,
+        0.0006542999763041735
+      ],
+      "forward_median_seconds": 0.0006542999763041735,
+      "forward_backward_seconds": [
+        0.07106529991142452,
+        0.002209099940955639,
+        0.0024160000029951334
+      ],
+      "forward_backward_median_seconds": 0.0024160000029951334,
+      "saved_tensor_bytes": [
+        2480000,
+        2480000,
+        2480000
+      ],
+      "saved_tensor_count": [
+        19,
+        19,
+        19
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        2899456,
+        2899456,
+        2899456
+      ],
+      "gravity_gradient": null
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "case": "signed_margin",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.0004819999448955059,
+        0.0004772001411765814,
+        0.00047420011833310127
+      ],
+      "forward_median_seconds": 0.0004772001411765814,
+      "forward_backward_seconds": [
+        0.00289240013808012,
+        0.002858899999409914,
+        0.0029517998918890953
+      ],
+      "forward_backward_median_seconds": 0.00289240013808012,
+      "saved_tensor_bytes": [
+        720048,
+        720048,
+        720048
+      ],
+      "saved_tensor_count": [
+        10,
+        10,
+        10
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        3121664,
+        3121664,
+        3121664
+      ],
+      "gravity_gradient": null
+    },
+    {
+      "particles": 100000,
+      "device": "cpu",
+      "case": "signed_margin",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.0011603999882936478,
+        0.0010400000028312206,
+        0.001114599872380495
+      ],
+      "forward_median_seconds": 0.001114599872380495,
+      "forward_backward_seconds": [
+        0.005922500044107437,
+        0.00546130002476275,
+        0.004384299973025918
+      ],
+      "forward_backward_median_seconds": 0.00546130002476275,
+      "saved_tensor_bytes": [
+        24800000,
+        24800000,
+        24800000
+      ],
+      "saved_tensor_count": [
+        19,
+        19,
+        19
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": null
+    },
+    {
+      "particles": 100000,
+      "device": "cpu",
+      "case": "signed_margin",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.004269500030204654,
+        0.002364200074225664,
+        0.001144499983638525
+      ],
+      "forward_median_seconds": 0.002364200074225664,
+      "forward_backward_seconds": [
+        0.005492000142112374,
+        0.010726100066676736,
+        0.005090499995276332
+      ],
+      "forward_backward_median_seconds": 0.005492000142112374,
+      "saved_tensor_bytes": [
+        7200048,
+        7200048,
+        7200048
+      ],
+      "saved_tensor_count": [
+        10,
+        10,
+        10
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": null
+    },
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "case": "signed_margin",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.0005765000823885202,
+        0.0003994000144302845,
+        0.00042399996891617775
+      ],
+      "forward_median_seconds": 0.00042399996891617775,
+      "forward_backward_seconds": [
+        0.0030824998393654823,
+        0.002420100150629878,
+        0.002376699820160866
+      ],
+      "forward_backward_median_seconds": 0.002420100150629878,
+      "saved_tensor_bytes": [
+        24800000,
+        24800000,
+        24800000
+      ],
+      "saved_tensor_count": [
+        19,
+        19,
+        19
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        28909056,
+        28909056,
+        28909056
+      ],
+      "gravity_gradient": null
+    },
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "case": "signed_margin",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.00040580006316304207,
+        0.00040319981053471565,
+        0.0003962998744100332
+      ],
+      "forward_median_seconds": 0.00040319981053471565,
+      "forward_backward_seconds": [
+        0.0026098000817000866,
+        0.0033005999866873026,
+        0.0022680999245494604
+      ],
+      "forward_backward_median_seconds": 0.0026098000817000866,
+      "saved_tensor_bytes": [
+        7200048,
+        7200048,
+        7200048
+      ],
+      "saved_tensor_count": [
+        10,
+        10,
+        10
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        31110656,
+        31110656,
+        31110656
+      ],
+      "gravity_gradient": null
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "case": "minimum_margin",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.02926330012269318,
+        0.019172400003299117,
+        0.014591800048947334
+      ],
+      "forward_median_seconds": 0.019172400003299117,
+      "forward_backward_seconds": [
+        0.04825880005955696,
+        0.06427270011045039,
+        0.05064050015062094
+      ],
+      "forward_backward_median_seconds": 0.05064050015062094,
+      "saved_tensor_bytes": [
+        168160000,
+        168160000,
+        168160000
+      ],
+      "saved_tensor_count": [
+        145,
+        145,
+        145
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": 9.42492489031743e-11
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "case": "minimum_margin",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.014871500199660659,
+        0.014356200117617846,
+        0.014241999946534634
+      ],
+      "forward_median_seconds": 0.014356200117617846,
+      "forward_backward_seconds": [
+        0.05263760010711849,
+        0.06649310002103448,
+        0.0532324998639524
+      ],
+      "forward_backward_median_seconds": 0.0532324998639524,
+      "saved_tensor_bytes": [
+        90720048,
+        90720048,
+        90720048
+      ],
+      "saved_tensor_count": [
+        136,
+        136,
+        136
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": 9.42492489031743e-11
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "case": "minimum_margin",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.00442239991389215,
+        0.004719400079920888,
+        0.004423900041729212
+      ],
+      "forward_median_seconds": 0.004423900041729212,
+      "forward_backward_seconds": [
+        0.013650599867105484,
+        0.015343900071457028,
+        0.012110899901017547
+      ],
+      "forward_backward_median_seconds": 0.013650599867105484,
+      "saved_tensor_bytes": [
+        168160000,
+        168160000,
+        168160000
+      ],
+      "saved_tensor_count": [
+        145,
+        145,
+        145
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        180215296,
+        180215296,
+        180215296
+      ],
+      "gravity_gradient": 9.424924890317428e-11
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "case": "minimum_margin",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.004530200036242604,
+        0.004571399884298444,
+        0.00466140010394156
+      ],
+      "forward_median_seconds": 0.004571399884298444,
+      "forward_backward_seconds": [
+        0.014233800116926432,
+        0.013004000065848231,
+        0.01312989997677505
+      ],
+      "forward_backward_median_seconds": 0.01312989997677505,
+      "saved_tensor_bytes": [
+        90720048,
+        90720048,
+        90720048
+      ],
+      "saved_tensor_count": [
+        136,
+        136,
+        136
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        192883712,
+        192883712,
+        192883712
+      ],
+      "gravity_gradient": 9.424924890317428e-11
+    },
+    {
+      "particles": 100000,
+      "device": "cpu",
+      "case": "minimum_margin",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.25034520006738603,
+        0.3136126999743283,
+        0.294609600212425
+      ],
+      "forward_median_seconds": 0.294609600212425,
+      "forward_backward_seconds": [
+        0.8304782998748124,
+        0.9338817000389099,
+        0.9691478000022471
+      ],
+      "forward_backward_median_seconds": 0.9338817000389099,
+      "saved_tensor_bytes": [
+        1681600000,
+        1681600000,
+        1681600000
+      ],
+      "saved_tensor_count": [
+        1009,
+        1009,
+        1009
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": 1.590646121357897e-11
+    },
+    {
+      "particles": 100000,
+      "device": "cpu",
+      "case": "minimum_margin",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.27324750018306077,
+        0.21165640000253916,
+        0.21983869979158044
+      ],
+      "forward_median_seconds": 0.21983869979158044,
+      "forward_backward_seconds": [
+        0.8094994998537004,
+        0.7617029000539333,
+        0.7130296998657286
+      ],
+      "forward_backward_median_seconds": 0.7617029000539333,
+      "saved_tensor_bytes": [
+        907200336,
+        907200336,
+        907200336
+      ],
+      "saved_tensor_count": [
+        946,
+        946,
+        946
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": 1.590646121357897e-11
+    },
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "case": "minimum_margin",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.05040710000321269,
+        0.03798649995587766,
+        0.045004299841821194
+      ],
+      "forward_median_seconds": 0.045004299841821194,
+      "forward_backward_seconds": [
+        0.14053520001471043,
+        0.1340252999216318,
+        0.13172749988734722
+      ],
+      "forward_backward_median_seconds": 0.1340252999216318,
+      "saved_tensor_bytes": [
+        1681600000,
+        1681600000,
+        1681600000
+      ],
+      "saved_tensor_count": [
+        1009,
+        1009,
+        1009
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        1466518528,
+        1466518528,
+        1466518528
+      ],
+      "gravity_gradient": 1.5906461213578996e-11
+    },
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "case": "minimum_margin",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.04579200013540685,
+        0.04516980005428195,
+        0.045640899799764156
+      ],
+      "forward_median_seconds": 0.045640899799764156,
+      "forward_backward_seconds": [
+        0.1372626000083983,
+        0.1340504998806864,
+        0.13328589987941086
+      ],
+      "forward_backward_median_seconds": 0.1340504998806864,
+      "saved_tensor_bytes": [
+        907200336,
+        907200336,
+        907200336
+      ],
+      "saved_tensor_count": [
+        946,
+        946,
+        946
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        1087082496,
+        1087082496,
+        1087082496
+      ],
+      "gravity_gradient": 1.5906461213578996e-11
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "case": "propagation",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.04981289990246296,
+        0.04773050011135638,
+        0.04730310011655092
+      ],
+      "forward_median_seconds": 0.04773050011135638,
+      "forward_backward_seconds": [
+        0.1358762001618743,
+        0.13720760005526245,
+        0.14905559993349016
+      ],
+      "forward_backward_median_seconds": 0.13720760005526245,
+      "saved_tensor_bytes": [
+        394840432,
+        394840432,
+        394840432
+      ],
+      "saved_tensor_count": [
+        744,
+        744,
+        744
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": -8.079867511355417e-06
+    },
+    {
+      "particles": 10000,
+      "device": "cpu",
+      "case": "propagation",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.05740009993314743,
+        0.051790500059723854,
+        0.053843299858272076
+      ],
+      "forward_median_seconds": 0.053843299858272076,
+      "forward_backward_seconds": [
+        0.22808760008774698,
+        0.2122465001884848,
+        0.22671409999020398
+      ],
+      "forward_backward_median_seconds": 0.22671409999020398,
+      "saved_tensor_bytes": [
+        234680672,
+        234680672,
+        234680672
+      ],
+      "saved_tensor_count": [
+        699,
+        699,
+        699
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": -8.079867511355417e-06
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "case": "propagation",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.04326229984872043,
+        0.04348980006761849,
+        0.041488599963486195
+      ],
+      "forward_median_seconds": 0.04326229984872043,
+      "forward_backward_seconds": [
+        0.07197050005197525,
+        0.07472640019841492,
+        0.07123310002498329
+      ],
+      "forward_backward_median_seconds": 0.07197050005197525,
+      "saved_tensor_bytes": [
+        394840432,
+        394840432,
+        394840432
+      ],
+      "saved_tensor_count": [
+        744,
+        744,
+        744
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        338064896,
+        358385152,
+        378705408
+      ],
+      "gravity_gradient": -8.079867511355337e-06
+    },
+    {
+      "particles": 10000,
+      "device": "cuda",
+      "case": "propagation",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.038224600022658706,
+        0.04046559985727072,
+        0.0402148999273777
+      ],
+      "forward_median_seconds": 0.0402148999273777,
+      "forward_backward_seconds": [
+        0.07346859993413091,
+        0.07927499990910292,
+        0.07616039994172752
+      ],
+      "forward_backward_median_seconds": 0.07616039994172752,
+      "saved_tensor_bytes": [
+        234680672,
+        234680672,
+        234680672
+      ],
+      "saved_tensor_count": [
+        699,
+        699,
+        699
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        370241536,
+        390561792,
+        410882048
+      ],
+      "gravity_gradient": -8.079867511355337e-06
+    },
+    {
+      "particles": 100000,
+      "device": "cpu",
+      "case": "propagation",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.4673401000909507,
+        0.5113127999939024,
+        0.6182998002041131
+      ],
+      "forward_median_seconds": 0.5113127999939024,
+      "forward_backward_seconds": [
+        1.7769255999010056,
+        1.9652058000210673,
+        2.022247100016102
+      ],
+      "forward_backward_median_seconds": 1.9652058000210673,
+      "saved_tensor_bytes": [
+        3948402064,
+        3948402064,
+        3948402064
+      ],
+      "saved_tensor_count": [
+        2520,
+        2520,
+        2520
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": -1.1234571674015257e-06
+    },
+    {
+      "particles": 100000,
+      "device": "cpu",
+      "case": "propagation",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.5059328000061214,
+        0.5643893999513239,
+        0.5965072000399232
+      ],
+      "forward_median_seconds": 0.5643893999513239,
+      "forward_backward_seconds": [
+        1.7224764998536557,
+        1.8304224000312388,
+        2.2690361000131816
+      ],
+      "forward_backward_median_seconds": 1.8304224000312388,
+      "saved_tensor_bytes": [
+        2346802880,
+        2346802880,
+        2346802880
+      ],
+      "saved_tensor_count": [
+        2367,
+        2367,
+        2367
+      ],
+      "peak_cuda_forward_backward_bytes": null,
+      "gravity_gradient": -1.1234571674015257e-06
+    },
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "case": "propagation",
+      "implementation": "pytorch_reference",
+      "forward_seconds": [
+        0.11691920016892254,
+        0.11536459997296333,
+        0.11460199998691678
+      ],
+      "forward_median_seconds": 0.11536459997296333,
+      "forward_backward_seconds": [
+        0.2949497001245618,
+        0.3046220999676734,
+        0.3035103001166135
+      ],
+      "forward_backward_median_seconds": 0.3035103001166135,
+      "saved_tensor_bytes": [
+        3948402064,
+        3948402064,
+        3948402064
+      ],
+      "saved_tensor_count": [
+        2520,
+        2520,
+        2520
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        3319963136,
+        3527283200,
+        3730387456
+      ],
+      "gravity_gradient": -1.1234571674015204e-06
+    },
+    {
+      "particles": 100000,
+      "device": "cuda",
+      "case": "propagation",
+      "implementation": "recompute_backward",
+      "forward_seconds": [
+        0.11550220008939505,
+        0.1153072000015527,
+        0.11807650001719594
+      ],
+      "forward_median_seconds": 0.11550220008939505,
+      "forward_backward_seconds": [
+        0.31677759997546673,
+        0.3248201999813318,
+        0.30799430003389716
+      ],
+      "forward_backward_median_seconds": 0.31677759997546673,
+      "saved_tensor_bytes": [
+        2346802880,
+        2346802880,
+        2346802880
+      ],
+      "saved_tensor_count": [
+        2367,
+        2367,
+        2367
+      ],
+      "peak_cuda_forward_backward_bytes": [
+        2990906368,
+        3203553280,
+        3409865728
+      ],
+      "gravity_gradient": -1.1234571674015204e-06
+    }
+  ]
+}

@@ -1,0 +1,782 @@
+{
+  "benchmark": "two-pass chunked inverse fit of additive laser height/time traces",
+  "configuration": {
+    "chunk_size": 8192,
+    "chunks": 123,
+    "collision_detection": "events",
+    "collision_substeps": 8,
+    "dense_propagation_mode": "exact constant acceleration outside active force regions; dop853 inside",
+    "dtype": "float64",
+    "endpoint_z_m": 1.0,
+    "field_evaluation_buffer_mm": 1.0,
+    "field_start_global_z_m": 0.05,
+    "field_stop_global_z_m": 0.95,
+    "footprint_width_x_mm": 4.0,
+    "footprint_width_y_mm": 1.0,
+    "force_model": "full_potential",
+    "gradient_check_particles": 1024,
+    "gravity_m_s2": [
+      0.0,
+      -9.81,
+      0.0
+    ],
+    "hard_propagation_mode": "exact constant acceleration outside active force regions; dop853 inside",
+    "hard_validation_enabled": true,
+    "held_out_seed": 20260928,
+    "integrator": "dop853",
+    "integrator_step_control": "fixed z steps within active force regions",
+    "iterations": 2,
+    "laser_edge_width_m": 0.00025,
+    "learning_rate": 0.02,
+    "lens_tilt_mrad": 0.0,
+    "loss": "mean squared error of trace counts scaled by (10000 / source particle count)",
+    "loss_scale": 0.01,
+    "optimizer": "Adam",
+    "particles": 1000000,
+    "scan_heights_mm": [
+      -3.0,
+      -1.5,
+      0.0,
+      1.5,
+      3.0
+    ],
+    "seed": 20260926,
+    "severity": "mild",
+    "smooth_width_m": 0.00025,
+    "source_y_offset_bounds_mm": [
+      -5.0,
+      5.0
+    ],
+    "steps": 16,
+    "time_bins": 16,
+    "time_edge_width_s": 2e-05,
+    "time_range_ms": [
+      5.0,
+      9.0
+    ],
+    "voltage_ratio_bounds": [
+      0.2,
+      1.8
+    ]
+  },
+  "environment": {
+    "cuda_version": "12.8",
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5070 Ti",
+    "git": {
+      "dirty": true,
+      "dirty_paths": [
+        "xamples/inverse/production_scale_laser_fit.py",
+        "\"Examples/surrogates/CeNTREX EQL surrogate.ipynb\"",
+        "README.md",
+        "benchmarks/README.md",
+        "centrex_trajectories/analytic_collisions.py",
+        "centrex_trajectories/beamline_objects.py",
+        "centrex_trajectories/differentiable.py",
+        "centrex_trajectories/volume_geometry.py",
+        "tests/test_differentiable.py",
+        "tests/test_production_inverse_validation.py",
+        "Examples/surrogates/data_te_full.npz",
+        "Examples/surrogates/data_tr_full.npz",
+        "Examples/surrogates/data_va_full.npz",
+        "benchmarks/benchmark_rkn_integrators.py",
+        "benchmarks/profile_plate_electrodes.py",
+        "benchmarks/results/integrator-convergence-128-cpu-tilt-20260927.json",
+        "benchmarks/results/integrator-convergence-buffered-128-cpu-tilt-20260927.json",
+        "benchmarks/results/integrator-final-smoke.json",
+        "benchmarks/results/integrator-nearwall-128-cpu-20260927.json",
+        "benchmarks/results/integrator-sweep-128-cpu-cuda-tilt-20260927.json",
+        "benchmarks/results/integrator-throughput-dop853-10k-cpu-cuda-20260927.json",
+        "benchmarks/results/integrator-throughput-rk4-10k-cpu-cuda-20260927.json",
+        "benchmarks/results/inverse-buffered-validation-8192-cuda-20260927.json",
+        "benchmarks/results/inverse-cpu-scaling-8192.json",
+        "benchmarks/results/inverse-gpu-fullfield-8192.json",
+        "benchmarks/results/inverse-gpu-neartruth-8192.json",
+        "benchmarks/results/inverse-gpu-scaling-1024.json",
+        "benchmarks/results/inverse-gpu-scaling-8192.json",
+        "benchmarks/results/inverse-smoke-corrected.json",
+        "benchmarks/results/plate-electrodes-profile-20260927.json",
+        "benchmarks/results/rkn-integrators-cpu-1024-20260927.json",
+        "benchmarks/results/rkn-integrators-cuda-1024-20260927.json",
+        "benchmarks/run_integrator_accuracy_benchmark.py",
+        "centrex_trajectories/adaptive_integrators.py",
+        "centrex_trajectories/lens_frame_force.py",
+        "centrex_trajectories/plate_electrodes_profile.py",
+        "centrex_trajectories/rkn_integrators.py",
+        "tests/test_adaptive_integrators.py",
+        "tests/test_integrator_benchmark_physics.py",
+        "tests/test_lens_frame_force.py",
+        "tests/test_lens_frame_propagation.py",
+        "tests/test_plate_electrodes_profile.py",
+        "tests/test_production_inverse_physics.py",
+        "tests/test_rkn_integrators.py",
+        "tests/test_tilted_bore.py"
+      ],
+      "revision": "122d1a8d7d774e85ec0eb479a2bb753b6ff7dbb5"
+    },
+    "installed_distribution_version": "0.4.1",
+    "logical_cpus": 16,
+    "numpy": "2.2.6",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "project_version": "0.5.0",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "torch": "2.11.0+cu128"
+  },
+  "fit": {
+    "final_loss": 0.28345854486059124,
+    "initial_loss": 29.677037012406966,
+    "loss_history_before_each_optimizer_update": [
+      29.677037012406966,
+      5.13936281116855
+    ],
+    "parameters": {
+      "lens_voltage_V": {
+        "fitted": 29904.79400115938,
+        "initial": 31042.5,
+        "truth": 30000.0
+      },
+      "source_y_offset_mm": {
+        "fitted": 0.7413380044592827,
+        "initial": 0.78,
+        "truth": 0.7
+      }
+    },
+    "training_trace_by_height_time_bin_fitted": [
+      [
+        0.0,
+        0.38404630879696383,
+        4513.841583143921,
+        5583.11630023749,
+        5395.8441906333455,
+        5044.554397691054,
+        4933.391914986392,
+        4687.715082854431,
+        4469.228339391379,
+        4289.463457926638,
+        4296.778328085338,
+        4024.2637684233155,
+        3940.581553007822,
+        1263.427841311515,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9270938769702018,
+        10659.140490825663,
+        12899.516734550167,
+        12190.69214986756,
+        11404.518739927411,
+        11056.858875345353,
+        10651.401180114091,
+        10413.109001344883,
+        9863.040866127945,
+        9917.413889678937,
+        9732.844522560845,
+        9678.725093271049,
+        3301.3894000965925,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.3077759019225015,
+        14423.715309798059,
+        17435.17080742727,
+        15951.142309858873,
+        14935.24756931369,
+        13968.166762445611,
+        13274.109901683134,
+        12852.615715035206,
+        12273.110259089575,
+        11953.453460306111,
+        11598.271156271629,
+        11466.557211253234,
+        3768.784752427984,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9797023009292143,
+        11443.24287709927,
+        13443.904342778673,
+        11993.049373583266,
+        11051.338182090562,
+        10204.515398463025,
+        9294.239717953538,
+        8535.897982166553,
+        7980.728988154011,
+        7337.201315732186,
+        6798.021031104431,
+        6219.04943885558,
+        1954.2150530849797,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.4666715243118473,
+        5131.069866076836,
+        5812.024227453399,
+        5074.127964961866,
+        4469.023482594823,
+        4014.9257632343333,
+        3552.108794732323,
+        3059.2625087470365,
+        2639.22216237809,
+        2205.4625141725796,
+        1819.1234265433282,
+        1483.0234841559093,
+        431.1278261923667,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_by_height_time_bin_initial": [
+      [
+        0.0,
+        0.3787617845812064,
+        4495.832713965072,
+        5575.563006979536,
+        5421.781085520315,
+        5074.570954804318,
+        4986.813883778555,
+        4733.341135892994,
+        4512.404845852599,
+        4331.377488575381,
+        4329.518265573628,
+        4029.285610525975,
+        3928.9295101471516,
+        1260.8551634700912,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9730751098141858,
+        11171.26885326821,
+        13592.392990123097,
+        12930.295393896264,
+        12189.197626324876,
+        11898.787933572014,
+        11561.180324408713,
+        11385.787993231863,
+        10876.804125565059,
+        11012.354766523704,
+        10890.852413937244,
+        10934.16130228297,
+        3736.857346104309,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.3877643854437962,
+        15301.945079770052,
+        18572.550435411336,
+        17100.193117174356,
+        16114.359363107042,
+        15159.457217925528,
+        14468.503969986998,
+        14068.305037053622,
+        13567.299323728726,
+        13224.122335624057,
+        12883.376772924166,
+        12750.07743222579,
+        4206.341119065985,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.015164788592378,
+        11818.813443160401,
+        13881.163183490098,
+        12389.138213123108,
+        11392.292588377748,
+        10504.08689252151,
+        9528.401411017188,
+        8731.805011236273,
+        8062.134544623171,
+        7333.446749331081,
+        6679.3221568238505,
+        5992.424698065692,
+        1826.1715992389575,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.44861137085642006,
+        4932.591569598292,
+        5552.703712151826,
+        4794.563154115761,
+        4170.92354824763,
+        3700.6593009931594,
+        3182.013550256251,
+        2654.5658417547347,
+        2192.255236082594,
+        1781.8000957311658,
+        1389.1127628381414,
+        1051.7516274841391,
+        291.8285843144652,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_by_height_time_bin_truth": [
+      [
+        0.0,
+        0.387947083584624,
+        4557.587802848115,
+        5629.463193052918,
+        5431.993701379888,
+        5069.796432811657,
+        4950.957032492522,
+        4694.629918994729,
+        4466.63459143783,
+        4277.9071343025835,
+        4275.61297164172,
+        3992.034694526221,
+        3896.9511267029457,
+        1247.1781895409124,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9355430898145142,
+        10756.324569540937,
+        13009.23182415317,
+        12287.97319475319,
+        11492.693747635432,
+        11137.863579268897,
+        10727.438526135164,
+        10484.268038319693,
+        9928.566470948903,
+        9979.312115455727,
+        9792.308030261578,
+        9736.191638873795,
+        3318.1802138169237,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.3159677387252746,
+        14501.18311023526,
+        17530.519922916967,
+        16043.396321066944,
+        15030.695756849149,
+        14063.051392794923,
+        13370.609426087132,
+        12954.084619574336,
+        12383.372978507536,
+        12069.13300250471,
+        11720.847410018174,
+        11597.364278546505,
+        3817.750578842784,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9784510105840044,
+        11423.418139895848,
+        13431.159367504362,
+        11993.38435263697,
+        11060.970801332422,
+        10224.372927759685,
+        9321.893701969799,
+        8572.674348391665,
+        8022.970387319987,
+        7384.767805907629,
+        6850.050396425825,
+        6275.544952896059,
+        1972.9570127289703,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.4609700011513044,
+        5075.601420170278,
+        5754.448111816619,
+        5031.791361971258,
+        4436.405446136929,
+        3992.5787252598752,
+        3534.294521956116,
+        3046.6189169863037,
+        2629.223458462447,
+        2199.9068090660876,
+        1814.884216422282,
+        1480.1484144990452,
+        430.19476976582325,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_metrics_final": {
+      "trace_relative_l2": 0.00680202913082679,
+      "trace_rmse_counts": 53.24082501808093,
+      "trace_rmse_per_10000_source_particles": 0.5324082501808093
+    },
+    "training_trace_metrics_initial": {
+      "trace_relative_l2": 0.06959915710689199,
+      "trace_rmse_counts": 544.7663445221903,
+      "trace_rmse_per_10000_source_particles": 5.447663445221902
+    }
+  },
+  "gradient_check": {
+    "centered_finite_difference": [
+      {
+        "absolute_error": 1.374931245834432e-05,
+        "autodiff": 42.89287349010495,
+        "central_finite_difference": 42.89285974079249,
+        "parameter": "source_y_offset_mm",
+        "relative_error": 3.205500433892866e-07,
+        "step": 0.001,
+        "step_refinement_trials": [
+          {
+            "central_finite_difference": 42.89285974079249,
+            "relative_error": 3.205500433892866e-07,
+            "step": 0.001
+          }
+        ]
+      },
+      {
+        "absolute_error": 0.0010437785017529677,
+        "autodiff": 2503.660416870767,
+        "central_finite_difference": 2503.661460649269,
+        "parameter": "lens_voltage_ratio",
+        "relative_error": 4.1690081433065913e-07,
+        "step": 0.0001,
+        "step_refinement_trials": [
+          {
+            "central_finite_difference": 2503.661460649269,
+            "relative_error": 4.1690081433065913e-07,
+            "step": 0.0001
+          }
+        ]
+      }
+    ],
+    "checks_pass": true,
+    "chunk_sizes": [
+      512,
+      512
+    ],
+    "chunked_vs_one_batch": {
+      "gradient_comparison": [
+        {
+          "absolute_error": 2.842170943040401e-14,
+          "chunked_gradient": 42.89287349010495,
+          "one_batch_gradient": 42.89287349010492,
+          "parameter": "source_y_offset_mm",
+          "relative_error": 6.626207833093923e-16
+        },
+        {
+          "absolute_error": 3.183231456205249e-12,
+          "chunked_gradient": 2503.660416870767,
+          "one_batch_gradient": 2503.6604168707704,
+          "parameter": "lens_voltage_ratio",
+          "relative_error": 1.2714309954957264e-15
+        }
+      ],
+      "loss_absolute_error": 2.842170943040401e-14
+    },
+    "finite": true,
+    "finite_difference_uses_same_seeded_target": true,
+    "particles": 1024
+  },
+  "hard_validation": {
+    "fit_hard_survivor_count": 992224,
+    "fit_hard_trace_counts": [
+      [
+        0.0,
+        0.0,
+        4178.0,
+        5198.0,
+        5015.0,
+        4740.0,
+        4594.0,
+        4372.0,
+        4118.0,
+        3918.0,
+        4021.0,
+        3675.0,
+        3660.0,
+        1159.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        10366.0,
+        12488.0,
+        11895.0,
+        11052.0,
+        10779.0,
+        10360.0,
+        10241.0,
+        9511.0,
+        9634.0,
+        9638.0,
+        9517.0,
+        3233.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        14090.0,
+        17049.0,
+        15682.0,
+        14684.0,
+        13688.0,
+        13004.0,
+        12698.0,
+        12142.0,
+        11982.0,
+        11502.0,
+        11460.0,
+        3740.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        11122.0,
+        13001.0,
+        11661.0,
+        10704.0,
+        9956.0,
+        8975.0,
+        8202.0,
+        7734.0,
+        7105.0,
+        6581.0,
+        5982.0,
+        1859.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        4829.0,
+        5449.0,
+        4769.0,
+        4126.0,
+        3762.0,
+        3334.0,
+        2788.0,
+        2437.0,
+        1974.0,
+        1573.0,
+        1266.0,
+        358.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "hard_trace_metrics_fit_vs_truth": {
+      "trace_relative_l2": 0.0073761218277929395,
+      "trace_rmse_counts": 56.25666627165175,
+      "trace_rmse_per_10000_source_particles": 0.5625666627165176
+    },
+    "truth_hard_survivor_count": 992728,
+    "truth_hard_trace_counts": [
+      [
+        0.0,
+        0.0,
+        4221.0,
+        5243.0,
+        5028.0,
+        4766.0,
+        4607.0,
+        4378.0,
+        4118.0,
+        3921.0,
+        4006.0,
+        3638.0,
+        3607.0,
+        1147.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        10472.0,
+        12613.0,
+        11999.0,
+        11124.0,
+        10856.0,
+        10441.0,
+        10311.0,
+        9574.0,
+        9714.0,
+        9743.0,
+        9562.0,
+        3271.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        14191.0,
+        17154.0,
+        15771.0,
+        14784.0,
+        13765.0,
+        13114.0,
+        12805.0,
+        12257.0,
+        12106.0,
+        11617.0,
+        11609.0,
+        3796.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        11073.0,
+        12997.0,
+        11666.0,
+        10724.0,
+        9970.0,
+        8966.0,
+        8229.0,
+        7764.0,
+        7138.0,
+        6606.0,
+        6014.0,
+        1883.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        4774.0,
+        5377.0,
+        4720.0,
+        4079.0,
+        3733.0,
+        3316.0,
+        2765.0,
+        2437.0,
+        1964.0,
+        1565.0,
+        1258.0,
+        358.0,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "held_out_validation": {
+    "trace_relative_l2": 0.006802310121422723,
+    "trace_rmse_counts": 53.296862949204034,
+    "trace_rmse_per_10000_source_particles": 0.5329686294920404
+  },
+  "memory_bytes": {
+    "cpu_peak_rss": 2046623744,
+    "hard_validation_peak_cuda_allocated": 138311168,
+    "hard_validation_peak_cuda_reserved": 3548381184,
+    "peak_cuda_allocated": 3325464576,
+    "peak_cuda_reserved": 3500146688
+  },
+  "physics": {
+    "dense_propagation": "exact constant-acceleration propagation outside the field region; dop853 inside the field region",
+    "early_aperture": {
+      "radius_m": 0.018,
+      "z_m": 0.1
+    },
+    "force_geometry": {
+      "activation_coordinate": "tilted lens-frame z'; cutoff values map global axis-plane z to z'",
+      "activation_global_z_m": [
+        0.05,
+        0.95
+      ],
+      "field_evaluation_buffer_m": 0.001,
+      "field_validity_radius_m": 0.023225000000000003,
+      "lens_tilt_mrad": 0.0,
+      "mechanical_bore_global_axis_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "mechanical_bore_radius_m": 0.022225,
+      "pivot_z_m": 0.5
+    },
+    "gravity": {
+      "acceleration_m_s2": [
+        0.0,
+        -9.81,
+        0.0
+      ],
+      "scope": "global"
+    },
+    "hard_propagation": "exact constant-acceleration propagation outside the field region; dop853 inside the field region",
+    "integrator": "dop853",
+    "model": "benchmark COMSOL-fit TlF PolynomialElectrostaticLens, full_potential force model",
+    "profile_at_field_cutoffs": {
+      "start": {
+        "Z": 5.968627780839064e-05,
+        "d2Z_dz2_per_m2": 0.2098498725103039,
+        "dZ_dz_per_m": 0.0035390899661795045,
+        "global_z_m": 0.05,
+        "lens_frame_z_m": -0.45
+      },
+      "stop": {
+        "Z": 5.968627780839064e-05,
+        "d2Z_dz2_per_m2": 0.2098498725103048,
+        "dZ_dz_per_m": -0.003539089966179519,
+        "global_z_m": 0.95,
+        "lens_frame_z_m": 0.44999999999999996
+      }
+    },
+    "profile_parameters": {
+      "B": 199.16917527732758,
+      "Q": 0.17549989486349324,
+      "c1": -0.2772285477882198,
+      "c2": 0.2772285477882198,
+      "dy": 1.0,
+      "nu": 3.3589614392622846,
+      "y0": 0.0
+    },
+    "source": "benchmark seed/severity; x/y Gaussian, vx/vy Gaussian sigma 0.50 m/s, vz uniform 120\u2013180 m/s",
+    "target_and_fit_source": "same deterministic source rows; exact additive trace gradients recomputed in two chunk passes",
+    "transport_bore": {
+      "radius_m": 0.0042,
+      "z_bounds_m": [
+        0.12,
+        0.22
+      ]
+    }
+  },
+  "schema_version": 1,
+  "timestamp_utc": "2026-09-27T16:08:40.129026+00:00",
+  "timing_seconds": {
+    "final_forward_only_objective": 122.31503929989412,
+    "gradient_check": 18.820505700074136,
+    "hard_validation": 250.97238310007378,
+    "held_out_target_generation": 129.30145539995283,
+    "held_out_validation": 119.54839910008013,
+    "initial_forward_only_objective": 119.25518089998513,
+    "optimizer_two_pass_objectives": [
+      388.38603639998473,
+      388.6562336999923
+    ],
+    "synthetic_target": 124.05836929986253,
+    "total": 1661.3136028998997
+  }
+}

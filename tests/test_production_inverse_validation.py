@@ -8,6 +8,8 @@ the actual observation plane.
 
 from __future__ import annotations
 
+from argparse import Namespace
+
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -54,7 +56,14 @@ def test_production_inverse_uses_the_benchmarked_source_and_lens_force():
         dtype=DTYPE,
     )
     times = torch.zeros(2, dtype=DTYPE)
-    inverse_force = make_inverse_physics(torch.tensor(30_000.0, dtype=DTYPE))
+    legacy_compatible = Namespace(
+        force_model="fast", lens_tilt_mrad=0.0,
+        field_start=0.25, field_stop=0.75,
+        field_evaluation_buffer_mm=0.0,
+    )
+    inverse_force = make_inverse_physics(
+        torch.tensor(30_000.0, dtype=DTYPE), legacy_compatible
+    )
     forward_force = make_forward_physics()["force"]
     torch.testing.assert_close(
         inverse_force.acceleration(times, states),

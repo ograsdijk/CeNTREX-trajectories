@@ -3,14 +3,16 @@
 The source, aperture, transport bore, COMSOL-fit polynomial lens, lens bore,
 and 1 m endpoint match ``benchmarks/run_pruning_benchmark.py``. Global gravity
 is explicit; recognized constant acceleration propagates exactly outside the
-active lens segment, where RK4 integrates the COMSOL-fit force. A fixed seeded
+active lens field region, where the selected fixed-step RK method integrates
+the COMSOL-fit force. The default force derives from the fitted scalar
+potential; ``--force-model fast`` selects the historical transverse-only path. A fixed seeded
 ensemble generates its own synthetic target; the same particles are replayed
 in two passes per optimizer iteration so exact gradients of the additive trace
 loss are accumulated while retaining only one chunk's RK graph at a time.
 
 Example smoke run from the repository root::
 
-    python Examples/inverse/production_scale_laser_fit.py --particles 256 --chunk-size 64 --steps 16 --iterations 3 --device cpu
+    python Examples/inverse/production_scale_laser_fit.py --particles 256 --chunk-size 64 --steps 16 --iterations 3 --integrator dop853 --device cpu
 
 The default is one million particles. Full-scale runs are intentionally not
 started automatically by this script's development smoke checks.
@@ -45,8 +47,9 @@ from centrex_trajectories.differentiable import (
     CircularAperture,
     DoubleRichardsProfile,
     Gravity,
+    LensFrameSegment,
     PolynomialElectrostaticLens,
-    Segment,
+    TiltedBore,
     propagate_z,
     propagate_z_hard,
 )
@@ -67,12 +70,15 @@ Z_STOP = 1.0
 APERTURE_Z = 0.10
 LENS_START = 0.25
 LENS_STOP = 0.75
+FIELD_START = 0.05
+FIELD_STOP = 0.95
 TRUE_VOLTAGE_V = 30_000.0
 LENS_BORE_RADIUS_M = 0.022225
+FIELD_EVALUATION_BUFFER_M = 0.001
 TRANSPORT_BORE_START = 0.12
 TRANSPORT_BORE_STOP = 0.22
 TRANSPORT_BORE_RADIUS_M = 0.0042
-STEPS = 128
+STEPS = 32
 APERTURE_RADII_M = {"severe": 0.0045, "mild": 0.018}
 SOURCE_SIGMAS_M = {"severe": 0.008, "mild": 0.001}
 PROFILE_PARAMETERS = {
@@ -86,24 +92,15 @@ PROFILE_PARAMETERS = {
 }
 
 
-class BoreLimitedForce:
-    """Keep the fitted field evaluation inside its COMSOL-valid clear bore."""
-
-    def __init__(self, inner_force: Any, radius: float):
-        self.inner_force = inner_force
-        self.radius = radius
-
-    def acceleration(self, time: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
-        in_bore = torch.linalg.vector_norm(state[:, :2], dim=1) < self.radius
-        safe_xy = torch.where(in_bore[:, None], state[:, :2], torch.zeros_like(state[:, :2]))
-        safe_state = torch.cat((safe_xy, state[:, 2:]), dim=1)
-        acceleration = self.inner_force.acceleration(time, safe_state)
-        return torch.where(in_bore[:, None], acceleration, torch.zeros_like(acceleration))
+def lens_frame_cutoff(global_z: float, pivot_z: float, tilt: float) -> float:
+    """Map an axis-plane global-z cutoff to lens z' at the lens axis."""
+    return math.cos(tilt) * (global_z - pivot_z)
 
 
-def make_physics(voltage: torch.Tensor):
-    """Build the same legacy-mapped COMSOL force used by the pruning benchmark."""
+def make_physics(voltage: torch.Tensor, args: argparse.Namespace):
+    """Build the separable fitted potential and matching tilted field region."""
     lens_middle = (LENS_START + LENS_STOP) / 2
+    tilt = args.lens_tilt_mrad * 1e-3
     legacy_profile = lambda z: double_richards_symmetric(z, **PROFILE_PARAMETERS)
     legacy_lens = ElectrostaticLensPolynomial(
         "benchmark COMSOL-fit polynomial lens",
@@ -112,6 +109,7 @@ def make_physics(voltage: torch.Tensor):
         LENS_STOP,
         TRUE_VOLTAGE_V,
         LENS_BORE_RADIUS_M,
+        tilt=tilt,
         potential_xy=Polynomial2D(kx=6, ky=6, coeffs=lens_coeffs_default),
         potential_z=lambda z: legacy_profile(z - lens_middle),
     )
@@ -119,12 +117,23 @@ def make_physics(voltage: torch.Tensor):
     force = PolynomialElectrostaticLens.from_legacy(
         legacy_lens,
         mass=float(TlF().mass),
-        potential_z=lambda z: profile(z - lens_middle),
-        potential_z_derivative=lambda z: profile.derivative(z - lens_middle),
-        legacy_force="fast",
+        potential_z=profile,
+        potential_z_derivative=profile.derivative,
+        potential_z_second_derivative=profile.second_derivative,
+        pivot_z=lens_middle,
+        force_model=args.force_model,
     )
     force.voltage = voltage
-    return BoreLimitedForce(force, LENS_BORE_RADIUS_M)
+    field_region = TiltedBore(
+        0.0,
+        0.0,
+        lens_frame_cutoff(args.field_start, lens_middle, tilt),
+        lens_frame_cutoff(args.field_stop, lens_middle, tilt),
+        LENS_BORE_RADIUS_M + args.field_evaluation_buffer_mm * 1e-3,
+        tilt=tilt,
+        pivot_z=lens_middle,
+    )
+    return LensFrameSegment(force, field_region)
 
 
 def make_source(count: int, seed: int, severity: str, dtype: torch.dtype) -> torch.Tensor:
@@ -144,6 +153,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--chunk-size", type=int, default=16_384,
                         help="particles per replay chunk (default 16384; reduce to lower GPU memory use)")
     parser.add_argument("--steps", type=int, default=STEPS)
+    parser.add_argument("--integrator", choices=("rk4", "rk45", "dop853"), default="dop853")
+    parser.add_argument("--force-model", choices=("fast", "full", "full_potential"), default="full_potential")
+    parser.add_argument("--field-start", type=float, default=FIELD_START,
+                        help="global-z field activation start in metres (default 0.05)")
+    parser.add_argument("--field-stop", type=float, default=FIELD_STOP,
+                        help="global-z field activation stop in metres (default 0.95)")
+    parser.add_argument("--lens-tilt-mrad", type=float, default=0.0,
+                        help="lens x-axis tilt in milliradians")
+    parser.add_argument("--field-evaluation-buffer-mm", type=float,
+                        default=FIELD_EVALUATION_BUFFER_M * 1e3,
+                        help="radial polynomial-evaluation guard beyond mechanical bore in millimetres")
     parser.add_argument("--collision-detection", choices=("events", "nodes"), default="events")
     parser.add_argument("--collision-substeps", type=int, default=8)
     parser.add_argument(
@@ -187,6 +207,10 @@ def parse_args() -> argparse.Namespace:
         parser.error("learning rate and all smoothing widths must be positive")
     if not 0.2 <= args.initial_voltage_ratio <= 1.8:
         parser.error("--initial-voltage-ratio must be between 0.2 and 1.8")
+    if not 0.0 <= args.field_start < args.field_stop <= Z_STOP:
+        parser.error("field cutoffs must satisfy 0 <= --field-start < --field-stop <= endpoint z")
+    if args.field_evaluation_buffer_mm < 0:
+        parser.error("--field-evaluation-buffer-mm must be nonnegative")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("--device cuda requested, but CUDA is unavailable")
     return args
@@ -197,11 +221,40 @@ def build_context(args: argparse.Namespace, device: torch.device, dtype: torch.d
     t0, t1 = args.time_range_ms
     edges = torch.linspace(t0 * 1e-3, t1 * 1e-3, args.time_bins + 1, device=device, dtype=dtype)
     aperture = CircularAperture(APERTURE_Z, APERTURE_RADII_M[args.severity])
+    lens_middle = (LENS_START + LENS_STOP) / 2
+    tilt = args.lens_tilt_mrad * 1e-3
     volumes = (
         Bore(0.0, 0.0, TRANSPORT_BORE_START, TRANSPORT_BORE_STOP, TRANSPORT_BORE_RADIUS_M),
-        Bore(0.0, 0.0, LENS_START, LENS_STOP, LENS_BORE_RADIUS_M),
+        TiltedBore(
+            0.0,
+            0.0,
+            lens_frame_cutoff(LENS_START, lens_middle, tilt),
+            lens_frame_cutoff(LENS_STOP, lens_middle, tilt),
+            LENS_BORE_RADIUS_M,
+            tilt=tilt,
+            pivot_z=lens_middle,
+        ),
     )
     return heights, edges, aperture, volumes
+
+
+def profile_cutoff_metadata(args: argparse.Namespace) -> dict[str, Any]:
+    """Report the axial profile and derivatives at the configured field planes."""
+    lens_middle = (LENS_START + LENS_STOP) / 2
+    tilt = args.lens_tilt_mrad * 1e-3
+    profile = DoubleRichardsProfile(**PROFILE_PARAMETERS)
+    cutoffs = {}
+    for key, global_z in (("start", args.field_start), ("stop", args.field_stop)):
+        local_z = lens_frame_cutoff(global_z, lens_middle, tilt)
+        z = torch.tensor(local_z, dtype=torch.float64)
+        cutoffs[key] = {
+            "global_z_m": float(global_z),
+            "lens_frame_z_m": float(local_z),
+            "Z": float(profile(z)),
+            "dZ_dz_per_m": float(profile.derivative(z)),
+            "d2Z_dz2_per_m2": float(profile.second_derivative(z)),
+        }
+    return cutoffs
 
 
 def trace_chunk(
@@ -220,11 +273,12 @@ def trace_chunk(
     initial = source.clone()
     initial[:, 1] = initial[:, 1] + y_offset_mm * 1e-3
     voltage = voltage_ratio * TRUE_VOLTAGE_V
-    force = make_physics(voltage)
+    force = make_physics(voltage, args)
     propagate = propagate_z if smooth else propagate_z_hard
     propagation_args = dict(
         n_steps=args.steps,
-        forces=(Gravity((0.0, -9.81, 0.0)), Segment(LENS_START, LENS_STOP, force)),
+        integrator=args.integrator,
+        forces=(Gravity((0.0, -9.81, 0.0)), force),
         apertures=(aperture,),
         volumes=volumes,
         collision_detection=args.collision_detection,
@@ -650,8 +704,11 @@ def main() -> None:
             "chunk_size": args.chunk_size,
             "chunks": len(train_chunks),
             "steps": args.steps,
-            "dense_propagation_mode": "exact constant acceleration outside active force segments; RK4 inside lens segment",
-            "hard_propagation_mode": "exact constant acceleration outside active force segments; RK4 inside lens segment",
+            "integrator": args.integrator,
+            "integrator_step_control": "fixed z steps within active force regions",
+            "force_model": args.force_model,
+            "dense_propagation_mode": f"exact constant acceleration outside active force regions; {args.integrator} inside",
+            "hard_propagation_mode": f"exact constant acceleration outside active force regions; {args.integrator} inside",
             "gravity_m_s2": [0.0, -9.81, 0.0],
             "collision_detection": args.collision_detection,
             "collision_substeps": args.collision_substeps,
@@ -668,6 +725,10 @@ def main() -> None:
             "severity": args.severity,
             "dtype": args.dtype,
             "endpoint_z_m": Z_STOP,
+            "field_start_global_z_m": args.field_start,
+            "field_stop_global_z_m": args.field_stop,
+            "lens_tilt_mrad": args.lens_tilt_mrad,
+            "field_evaluation_buffer_mm": args.field_evaluation_buffer_mm,
             "scan_heights_mm": list(args.scan_heights_mm),
             "time_range_ms": list(args.time_range_ms),
             "time_bins": args.time_bins,
@@ -723,11 +784,23 @@ def main() -> None:
         "gradient_check": gradient_check,
         "hard_validation": hard_validation,
         "physics": {
-            "model": "benchmark COMSOL-fit TlF PolynomialElectrostaticLens, legacy fast force",
-            "force_geometry": "lens segment z=[0.25,0.75] m; finite lens bore radius 22.225 mm",
+            "model": f"benchmark COMSOL-fit TlF PolynomialElectrostaticLens, {args.force_model} force model",
+            "force_geometry": {
+                "activation_global_z_m": [args.field_start, args.field_stop],
+                "activation_coordinate": "tilted lens-frame z'; cutoff values map global axis-plane z to z'",
+                "field_validity_radius_m": LENS_BORE_RADIUS_M + args.field_evaluation_buffer_mm * 1e-3,
+                "field_evaluation_buffer_m": args.field_evaluation_buffer_mm * 1e-3,
+                "mechanical_bore_global_axis_bounds_m": [LENS_START, LENS_STOP],
+                "mechanical_bore_radius_m": LENS_BORE_RADIUS_M,
+                "lens_tilt_mrad": args.lens_tilt_mrad,
+                "pivot_z_m": (LENS_START + LENS_STOP) / 2,
+            },
+            "integrator": args.integrator,
+            "profile_parameters": PROFILE_PARAMETERS,
+            "profile_at_field_cutoffs": profile_cutoff_metadata(args),
             "gravity": {"acceleration_m_s2": [0.0, -9.81, 0.0], "scope": "global"},
-            "dense_propagation": "exact constant-acceleration propagation outside the lens segment; RK4 only inside the active lens segment",
-            "hard_propagation": "exact constant-acceleration propagation outside the lens segment; RK4 only inside the active lens segment",
+            "dense_propagation": f"exact constant-acceleration propagation outside the field region; {args.integrator} inside the field region",
+            "hard_propagation": f"exact constant-acceleration propagation outside the field region; {args.integrator} inside the field region",
             "transport_bore": {"z_bounds_m": [TRANSPORT_BORE_START, TRANSPORT_BORE_STOP], "radius_m": TRANSPORT_BORE_RADIUS_M},
             "early_aperture": {"z_m": APERTURE_Z, "radius_m": APERTURE_RADII_M[args.severity]},
             "source": "benchmark seed/severity; x/y Gaussian, vx/vy Gaussian sigma 0.50 m/s, vz uniform 120–180 m/s",
@@ -737,7 +810,7 @@ def main() -> None:
     payload = json.dumps(result, indent=2, sort_keys=True)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(payload + "\n", encoding="utf-8")
+        args.output.write_text(payload + "\n", encoding="utf-8", newline="\n")
     print(payload)
 
 

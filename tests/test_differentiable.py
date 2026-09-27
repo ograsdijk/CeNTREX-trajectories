@@ -351,11 +351,133 @@ def test_double_richards_profile_matches_legacy_and_maps_tensor_parameters():
     torch.testing.assert_close(
         profile.derivative(z_for_derivative), automatic_derivative, rtol=1e-11, atol=1e-11
     )
+    automatic_second_derivative = torch.autograd.grad(
+        profile.derivative(z_for_derivative).sum(), z_for_derivative
+    )[0]
+    torch.testing.assert_close(
+        profile.second_derivative(z_for_derivative),
+        automatic_second_derivative,
+        rtol=1e-10,
+        atol=1e-10,
+    )
 
     amplitude = torch.tensor(1.0, dtype=torch.float64, requires_grad=True)
     differentiable = DoubleRichardsProfile(*params[:3], amplitude, *params[4:])
     differentiable(z).sum().backward()
     assert amplitude.grad is not None and amplitude.grad.abs() > 0
+
+
+@pytest.mark.parametrize("lab_z", [0.20, 0.31, 0.80])
+def test_full_potential_polynomial_lens_matches_stark_energy_gradient_with_tilt(lab_z):
+    voltage = torch.tensor(1200.0, dtype=torch.float64, requires_grad=True)
+    tilt = torch.tensor(0.13, dtype=torch.float64, requires_grad=True)
+    amplitude = torch.tensor(0.8, dtype=torch.float64, requires_grad=True)
+    profile = DoubleRichardsProfile(-0.28, 0.28, 0.0, amplitude, 0.1755, 19.0, 3.359)
+    coefficients = torch.tensor(
+        [[0.2, -0.1, 0.0], [0.7, 0.3, 0.0], [0.0, -0.08, 0.02]],
+        dtype=torch.float64,
+    )
+    mass = 7.0e-26
+    stark = (0.0, -1.0e-30, 2.0e-39)
+    lens = PolynomialElectrostaticLens(
+        voltage,
+        coefficients,
+        mass,
+        center=(0.001, -0.002),
+        tilt=tilt,
+        pivot_z=0.04,
+        stark_coefficients=stark,
+        potential_z=profile,
+        potential_z_derivative=profile.derivative,
+        potential_z_second_derivative=profile.second_derivative,
+        force_model="full_potential",
+    )
+    xyz = torch.tensor([[0.004, 0.003, lab_z]], dtype=torch.float64, requires_grad=True)
+    state = torch.cat((xyz, torch.zeros((1, 3), dtype=torch.float64)), dim=1)
+    acceleration = lens.acceleration(torch.zeros(1, dtype=torch.float64), state)
+
+    # Independently differentiate Phi in lab coordinates and use the Stark
+    # energy gradient as the reference force.
+    cosine, sine = torch.cos(tilt), torch.sin(tilt)
+    x = xyz[:, 0] - 0.001
+    y0 = xyz[:, 1] + 0.002
+    z0 = xyz[:, 2] - 0.04
+    y, z = y0 * cosine - z0 * sine, y0 * sine + z0 * cosine
+    polynomial = sum(
+        coefficients[i, j] * x.pow(i) * y.pow(j)
+        for i in range(coefficients.shape[0])
+        for j in range(coefficients.shape[1])
+    )
+    potential = voltage * polynomial * profile(z)
+    grad_phi = torch.autograd.grad(potential.sum(), xyz, create_graph=True)[0]
+    field_magnitude = torch.linalg.vector_norm(grad_phi, dim=1)
+    energy = sum(stark[i] * field_magnitude.pow(i) for i in range(len(stark)))
+    expected = -torch.autograd.grad(energy.sum(), xyz, create_graph=True)[0] / mass
+    torch.testing.assert_close(acceleration, expected, rtol=2e-10, atol=2e-9)
+
+    gradients = torch.autograd.grad(
+        acceleration.square().sum(), (voltage, tilt, amplitude)
+    )
+    assert all(torch.isfinite(gradient) and gradient.abs() > 0 for gradient in gradients)
+
+
+def test_full_potential_requires_profile_derivatives_and_defaults_to_constant_profile():
+    with pytest.raises(ValueError, match="first and second derivatives"):
+        PolynomialElectrostaticLens(
+            1000.0,
+            torch.tensor([[0.0, 1.0], [1.0, 0.0]], dtype=torch.float64),
+            7.0e-26,
+            potential_z=lambda z: 1.0 + z,
+            legacy_force="full_potential",
+        )
+    lens = PolynomialElectrostaticLens(
+        1000.0,
+        torch.tensor([[0.0, 1.0], [1.0, 0.0]], dtype=torch.float64),
+        7.0e-26,
+        force_model="full_potential",
+    )
+    state = torch.tensor([[0.001, 0.002, 0.3, 0.0, 0.0, 20.0]], dtype=torch.float64)
+    assert torch.isfinite(lens.acceleration(torch.zeros(1), state)).all()
+
+
+def test_full_potential_legacy_conversion_checks_resolved_profile_derivatives():
+    import numpy as np
+
+    from centrex_trajectories.beamline_objects import ElectrostaticLensPolynomial
+    from centrex_trajectories.particles import TlF
+    from centrex_trajectories.polynomials import Polynomial2D
+
+    profile = lambda z: 1.0 + 0.1 * z
+    derivative = lambda z: torch.zeros_like(z) + 0.1
+    legacy = ElectrostaticLensPolynomial(
+        "custom profile", [], 0.0, 1.0, 1000.0, 0.01,
+        potential_xy=Polynomial2D(1, 1, coeffs=np.array([[0.0, 1.0], [1.0, 0.0]])),
+        potential_z=profile,
+        potential_z_derivative=derivative,
+    )
+
+    with pytest.raises(ValueError, match="second derivatives for the resolved axial profile"):
+        PolynomialElectrostaticLens.from_legacy(
+            legacy, mass=TlF().mass, force_model="full_potential"
+        )
+
+    # An inherited callable can provide its second derivative as metadata.
+    legacy.potential_z.second_derivative = lambda z: torch.zeros_like(z)
+    converted = PolynomialElectrostaticLens.from_legacy(
+        legacy, mass=TlF().mass, force_model="full_potential"
+    )
+    state = torch.tensor([[0.001, 0.002, 0.3, 0.0, 0.0, 20.0]], dtype=torch.float64)
+    assert torch.isfinite(converted.acceleration(torch.zeros(1), state)).all()
+
+    # A legacy lens that uses the known constant default remains convertible.
+    default_legacy = ElectrostaticLensPolynomial(
+        "constant profile", [], 0.0, 1.0, 1000.0, 0.01,
+        potential_xy=Polynomial2D(1, 1, coeffs=np.array([[0.0, 1.0], [1.0, 0.0]])),
+    )
+    default_converted = PolynomialElectrostaticLens.from_legacy(
+        default_legacy, mass=TlF().mass, force_model="full_potential"
+    )
+    assert torch.isfinite(default_converted.acceleration(torch.zeros(1), state)).all()
 
 
 def test_magnetic_hexapole_legacy_geometry_mapping_matches_legacy_force():

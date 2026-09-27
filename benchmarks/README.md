@@ -620,3 +620,120 @@ records are [10k](results/pruning-10000.json), [100k](results/pruning-100000.jso
 [1m mild](results/pruning-1000000-mild.json). Read the raw timings and result
 metadata alongside the summary; compaction can cost more than it saves when
 few particles are rejected.
+
+## Corrected fitted lens and integration candidates
+
+The fitted COMSOL lens's axial profile is about 0.9998 at the mechanical lens
+ends (0.25 and 0.75 m). Treating those ends as field cutoffs removes the fringe
+field. `run_integrator_accuracy_benchmark.py` therefore records the field
+cutoffs separately from the mechanical bore, along with the profile value and
+its first and second derivatives at each cutoff. It benchmarks the historical
+`fast` force and the corrected `full_potential` force separately; their
+timings are **not** a like-for-like speed comparison because they calculate
+different physics.
+The field polynomial is evaluated 1 mm beyond the physical bore as a numerical
+guard for RK stage states. The bore still rejects particles at its original
+22.225 mm radius. An earlier trial that stopped the force exactly at that wall
+produced millimetre-scale contact-location errors for a grazing ray at coarse
+step counts because a stage just outside the wall saw zero force.
+
+The runner compares exact-gravity dispatch with fixed-step RK4, RK45, and
+DOP853 in the active field. A separate forced-RK4 baseline integrates even
+gravity-only drift numerically. It stores raw CPU/CUDA forward and backward
+timings, hardware and Git state, fine-RK4 state/time and gradient errors,
+survivor IDs, collision records, and detector histograms. Near-wall inputs
+exercise lens collision localization without the earlier aperture removing
+them. The standalone adaptive-driver measurements do not include collisions.
+For million-particle timings, the runner streams configurable chunks and
+stores the chunk count and peak allocation.
+
+In the [buffered tilted-lens convergence run](results/integrator-convergence-buffered-128-cpu-tilt-20260927.json),
+the 32-step DOP853 case matched survivor IDs and had at most 24 μm contact
+position error on the 64-ray near-wall subset against 512-step RK4. The
+64-step RK4 case had at most 82 μm contact position error. DOP853 at 16
+steps met the nominal-beam state/time and trace thresholds, but its near-wall
+contact error was about 0.60 mm, so use more steps when contact coordinates
+matter. On the matched 10,000-particle full-potential workload, recorded
+[RK4 CPU/CUDA timings](results/integrator-throughput-rk4-10k-cpu-cuda-20260927.json)
+and [DOP853 timings](results/integrator-throughput-dop853-10k-cpu-cuda-20260927.json)
+show that 64-step RK4 was faster at this chunk size: CPU dense forward 2.29
+versus 3.01 s; CUDA dense forward 2.91 versus 4.86 s. DOP853 gave the better
+near-wall accuracy at those settings. These comparisons use the same force,
+tilt, field span, precision, and particle source; their step counts differ to
+compare useful accuracy levels.
+
+`benchmark_rkn_integrators.py` evaluates time-domain velocity Verlet and
+fourth-order RKN against time-domain RK4 at a common z plane. The
+[1,024-particle CPU run](results/rkn-integrators-cpu-1024-20260927.json) and
+[CUDA run](results/rkn-integrators-cuda-1024-20260927.json) used approximately
+matched force-call counts and a 2,048-step z-domain RK4 reference. RKN4 and
+time-domain RK4 had essentially identical errors and runtimes. Verlet was
+less accurate and slower at matched force calls in both runs, so these
+candidates are not wired into the production propagator. The single fine
+reference is a comparative probe, not an independently certified error bound.
+
+`profile_plate_electrodes.py` compares the default plate margin with an
+opt-in recomputing first-order backward in `MemoryLightPlateElectrodes`. The
+[CPU/CUDA results](results/plate-electrodes-profile-20260927.json) include
+10,000 and 100,000-particle direct-margin and full-propagation cases. At
+100,000 particles, full-propagation saved autograd tensor storage fell from
+3.95 to 2.35 GB (41%) and peak CUDA allocation from 3.53 to 3.20 GB (9%).
+CUDA forward plus backward changed from 0.304 to 0.317 s in that run;
+timings varied across runs, so this is a memory option rather than a measured
+speedup. Its custom backward supports first-order inverse gradients; use the
+default `PlateElectrodes` if higher-order derivatives are needed.
+
+### Million-particle corrected inverse fit
+
+The [CUDA run](results/inverse-full-potential-1000000-cuda-20260927.json)
+and matching [CPU run](results/inverse-full-potential-1000000-cpu-20260927.json)
+uses one million seeded TlF trajectories, the full scalar-potential force,
+a 0.05–0.95 m fringe-field region, the 1 mm field evaluation guard, exact
+gravity transport outside that region, and 16 fixed DOP853 steps per metre.
+It fits source vertical offset and voltage to a synthetic laser-height/time
+trace. It starts near truth to measure a full-scale refinement; two Adam
+updates are not an optimizer-convergence claim. A 1,024-particle finite
+difference gradient preflight passed.
+
+On the RTX 5070 Ti, the smooth-trace loss fell from 29.677 to 0.283 after
+two updates. The fitted offset was 0.7413 mm versus 0.7000 mm truth, and the
+voltage was 29,904.8 V versus 30,000 V. The independent-seed smooth-trace
+relative error was 0.680%, and the fitted hard trace differed from its
+same-model hard target by 0.738%. Truth hard survival was 992,728 of one
+million particles. The optimizer's two-pass evaluations took 388.39 and
+388.66 s; target generation plus initial/final predictions and those updates
+took 1,142.67 s. The full run, including gradient, held-out, and hard checks,
+took 1,661.31 s. Peak CUDA allocation was 3.33 GB. All raw configuration,
+traces, timings, memory, hardware, and Git state are in the linked JSON.
+The CPU run recovered the same parameters and final loss to numerical
+precision. Its full runtime was 2,029.33 s and its two optimizer passes took
+1,025.52 s, versus 777.04 s on CUDA. This is a 1.22× full-run CUDA speedup
+and 1.32× optimizer-pass speedup on this hardware and chunk size.
+The earlier legacy SciPy and `fast` tensor runs used a different force model,
+so their fit times and losses do not isolate an integrator speedup here.
+
+### Fringe cutoff and adaptive driver checks
+
+The [field-cutoff runner](compare_field_cutoffs.py) replays the same 10,000
+seeded rays through four field spans with the same physical bore, 1 mm force
+guard, full-potential force, and 32-step DOP853 integration. It stores separate
+[smooth CPU](results/field-cutoffs-smooth-10k-cpu-20260927.json),
+[smooth CUDA](results/field-cutoffs-smooth-10k-cuda-20260927.json),
+[hard CPU](results/field-cutoffs-hard-10k-cpu-20260927.json), and
+[hard CUDA](results/field-cutoffs-hard-10k-cuda-20260927.json) records.
+Against the 0–1 m field reference, 0.05–0.95 m and 0.10–0.90 m changed the
+smooth trace by less than 0.001%; 0.25–0.75 m changed it by 9.59%. The hard
+trace changed by 12.18% at 0.25–0.75 m; all four spans retained 9,935 rays
+in this source. The CPU and CUDA trace metrics agreed. At this small batch
+size, CPU forward runs were faster than CUDA, consistent with launch overhead;
+the million-particle inverse measurement above gives the full-scale comparison.
+
+The [standalone adaptive-driver run](results/adaptive-driver-32-cpu-cuda-20260927.json)
+uses a 16-ray accuracy subset (from a 32-ray fixed-step case), a tilted
+full-potential field, rtol 1e-7, atol 1e-9, and a 128-step RK4 reference.
+Adaptive RK45 accepted/rejected 48/20 steps and DOP853 32/16, identically
+on CPU and CUDA. Maximum position differences from the reference were
+3.01e-10 m and 1.19e-9 m. These timings include only the standalone field
+driver: it has no hard-collision or pruning integration and is not a
+production throughput claim. Its controller uses the worst per-trajectory
+scaled RMS error when choosing a shared step.

@@ -160,8 +160,12 @@ and backpropagate through that observable. Hard aperture pass/fail is provided
 for evaluation; its discontinuity does not provide useful gradients. Gravity
 must be supplied explicitly, usually as a global `Gravity()` force. Regions
 with only gravity use an exact constant-acceleration trajectory; regions with
-position-dependent forces still use fixed longitudinal RK4 steps, so check
-their numerical convergence by increasing `n_steps`. Custom forces implement
+position-dependent forces use fixed longitudinal `rk4`, `rk45`, or `dop853`
+steps selected by `integrator=`. Check convergence by increasing `n_steps`;
+the higher-order methods cost more force evaluations per step. The separate
+`adaptive_integrators.integrate_adaptive_z` API supports adaptive RK45 and
+DOP853 for field-only studies, but does not yet apply aperture or volume
+rejection. Custom forces implement
 `acceleration(time, state) -> tensor[N, 3]` in m/s² and must use tensor
 operations to retain gradients. `Examples/inverse/fit_source_and_beamline.py`
 shows a complete synthetic fit. Experiment-specific detector models belong in
@@ -174,19 +178,36 @@ hexapole model. `ElectricQuadrupole` is a simpler effective linear force.
 by `ElectrostaticLensPolynomial`: a unit-voltage 2D potential polynomial times
 an optional axial profile. Its default `legacy_force="fast"` follows the force
 used in legacy trajectory propagation; `"full"` follows the legacy `force()`
-method, including that method's approximate axial gradient. A tensor-native
+method, including that method's approximate axial gradient.
+`force_model="full_potential"` derives the Stark force from the fitted scalar
+potential and includes both axial electric field and the profile's first and
+second derivatives, so longitudinal velocity can change through the lens.
+A tensor-native
 `DoubleRichardsProfile` supports the axial fit used in the COMSOL lens example.
 `PolynomialElectrostaticLens.from_legacy(...)` copies transverse and Stark
 coefficients from an existing lens; pass a tensor-native axial profile when the
 legacy profile uses NumPy. This is the repository's **fitted COMSOL model**,
 not a reader for arbitrary 3D field grids.
 
-Finite-length `Bore` and `PlateElectrodes` collision geometry can be passed in
+Finite-length `Bore`, `TiltedBore`, and `PlateElectrodes` collision geometry can be passed in
 `volumes=(...)`. With constant acceleration, event mode finds exact first
 contacts for these built-in volumes, including a bore-wall crossing under
-gravity. The bore's minimum clearance is exact; plate clearance uses boundary
+gravity. `TiltedBore` rotates the physical cylindrical side wall around the
+lab x axis; its ends are open. Use `LensFrameSegment(force, field_region)` to
+activate a fitted field in the same tilted coordinates. Its field region can
+extend through fringe fields beyond the mechanical bore, which is passed as
+a separate volume. The fitted axial profile remains appreciable at the
+mechanical lens endpoints in the supplied COMSOL example, so using those
+endpoints as field cutoffs truncates the fringe force.
+For numerical steps that straddle the bore wall, keep the field evaluation
+guard slightly wider than the physical bore; the production inverse example
+uses a 1 mm guard and still rejects at the mechanical radius.
+`LensFrameSegment` uses a hard validity boundary. When fitting its cutoff or
+tilt, check gradients against small parameter perturbations and refine
+`n_steps`, especially if the fitted force is still appreciable at the cutoff.
+The bore's minimum clearance is exact; plate clearance uses boundary
 crossings and interior samples for its smooth survival weight. Regions with
-other forces or custom volumes use probes within each RK4 step.
+other forces or custom volumes use probes within each numerical step.
 `RectangularApertureFinite(z, width_x, width_y, plate_width_x, plate_width_y)`
 models a thin rectangular hole in a plate with finite outer dimensions. A
 particle passes through the hole or around either outer edge. Its hole and
@@ -194,7 +215,7 @@ plate widths can be differentiable tensors. The legacy class required both
 outer coordinates to be beyond the plate bounds; the tensor class uses the
 correct either-edge rule.
 `collision_detection="nodes"` selects the former node-only behavior;
-`collision_substeps` changes probe resolution for the RK4/custom fallback.
+`collision_substeps` changes probe resolution for the numerical/custom fallback.
 That fallback locates detected crossings on a cubic interpolation and can
 miss an excursion entirely between probes. Check its collision results as
 `n_steps` and `collision_substeps` increase. The field and
@@ -293,10 +314,15 @@ two-pass additive trace loss that recomputes one deterministic particle chunk
 at a time to limit inverse-model memory use.
 [`production_scale_laser_fit.py`](Examples/inverse/production_scale_laser_fit.py)
 uses that method on the million-particle COMSOL-fit beamline with a synthetic
-laser height/time trace. It fits source vertical offset and lens voltage, then
+laser height/time trace. It defaults to the corrected full-potential force,
+a separate fringe-field region, and fixed-step DOP853; flags retain the
+historical `fast` force and select other integrators or lens tilt. It fits source vertical offset and lens voltage, then
 checks an independent source seed and hard-pruned counts. The measured run,
 including gradient checks, timings, and memory, is recorded in the
 [inverse benchmark results](benchmarks/README.md#million-particle-synthetic-inverse-fit).
+The [corrected full-potential rerun](benchmarks/README.md#million-particle-corrected-inverse-fit)
+records the new field and integration settings separately from the historical
+`fast` benchmark.
 The [legacy API fit comparison](benchmarks/README.md#legacy-api-inverse-fit-comparison)
 records an eight-worker SciPy Powell fit on the same synthetic beamline,
 including million-particle timing and hard-trace validation.

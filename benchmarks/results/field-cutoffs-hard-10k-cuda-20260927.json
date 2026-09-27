@@ -1,0 +1,608 @@
+{
+  "benchmark": "full-potential lens field cutoff comparison for synthetic laser traces",
+  "command": "benchmarks/compare_field_cutoffs.py --particles 10000 --chunk-size 4096 --steps 32 --integrator dop853 --device cuda --hard --repeats 2 --warmups 1 --output benchmarks/results/field-cutoffs-hard-10k-cuda-20260927.json",
+  "configuration": {
+    "chunk_size": 4096,
+    "chunks": 3,
+    "collision_detection": "events",
+    "collision_substeps": 8,
+    "dtype": "float64",
+    "field_evaluation_guard_m": 0.001,
+    "field_evaluation_radius_m": 0.023225000000000003,
+    "force_model": "full_potential",
+    "hard": true,
+    "integrator": "dop853",
+    "lens_tilt_mrad": 0.0,
+    "mechanical_bore": {
+      "global_axis_z_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "radius_m": 0.022225
+    },
+    "particles": 10000,
+    "profile_parameters": {
+      "B": 199.16917527732758,
+      "Q": 0.17549989486349324,
+      "c1": -0.2772285477882198,
+      "c2": 0.2772285477882198,
+      "dy": 1.0,
+      "nu": 3.3589614392622846,
+      "y0": 0.0
+    },
+    "repeats": 2,
+    "scan_heights_mm": [
+      -3.0,
+      -1.5,
+      0.0,
+      1.5,
+      3.0
+    ],
+    "seed": 20260926,
+    "severity": "mild",
+    "source_y_offset_mm": 0.7,
+    "steps": 32,
+    "time_bins": 16,
+    "time_range_ms": [
+      5.0,
+      9.0
+    ],
+    "transport_bore": {
+      "radius_m": 0.0042,
+      "z_bounds_m": [
+        0.12,
+        0.22
+      ]
+    },
+    "voltage_v": 30000.0,
+    "warmups": 1
+  },
+  "created_utc": "2026-09-27T21:36:10.576271+00:00",
+  "environment": {
+    "cuda_version": "12.8",
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5070 Ti",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "torch": "2.11.0+cu128"
+  },
+  "records": [
+    {
+      "field_span_global_z_m": [
+        0.0,
+        1.0
+      ],
+      "field_span_lens_frame_z_m": [
+        -0.5,
+        0.5
+      ],
+      "peak_cuda_allocated_bytes_raw": [
+        21862912,
+        21863936
+      ],
+      "profile_at_cutoffs": {
+        "start": {
+          "Z": 3.078242261533859e-06,
+          "d2Z_dz2_per_m2": 0.010822734635898093,
+          "dZ_dz_per_m": 0.0001825239686750277,
+          "global_z_m": 0.0,
+          "lens_frame_z_m": -0.5
+        },
+        "stop": {
+          "Z": 3.078242261533859e-06,
+          "d2Z_dz2_per_m2": 0.010822734635898093,
+          "dZ_dz_per_m": -0.0001825239686750277,
+          "global_z_m": 1.0,
+          "lens_frame_z_m": 0.5
+        }
+      },
+      "survivor_count": 9935,
+      "timing_seconds_median": 5.950197650003247,
+      "timing_seconds_raw": [
+        5.92281090002507,
+        5.977584399981424
+      ],
+      "trace_by_height_time_bin": [
+        [
+          0.0,
+          0.0,
+          43.0,
+          44.0,
+          49.0,
+          43.0,
+          48.0,
+          49.0,
+          36.0,
+          38.0,
+          44.0,
+          40.0,
+          27.0,
+          11.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          98.0,
+          131.0,
+          131.0,
+          116.0,
+          103.0,
+          102.0,
+          83.0,
+          85.0,
+          99.0,
+          85.0,
+          105.0,
+          30.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          150.0,
+          180.0,
+          166.0,
+          177.0,
+          155.0,
+          124.0,
+          139.0,
+          123.0,
+          115.0,
+          121.0,
+          128.0,
+          32.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          117.0,
+          108.0,
+          105.0,
+          114.0,
+          104.0,
+          83.0,
+          87.0,
+          81.0,
+          64.0,
+          60.0,
+          66.0,
+          18.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          57.0,
+          44.0,
+          46.0,
+          41.0,
+          31.0,
+          37.0,
+          34.0,
+          22.0,
+          22.0,
+          15.0,
+          11.0,
+          4.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "trace_relative_l2_vs_full_span": 0.0,
+      "trace_rmse_counts_vs_full_span": 0.0,
+      "trace_rmse_per_10000_source_particles_vs_full_span": 0.0
+    },
+    {
+      "field_span_global_z_m": [
+        0.05,
+        0.95
+      ],
+      "field_span_lens_frame_z_m": [
+        -0.45,
+        0.44999999999999996
+      ],
+      "peak_cuda_allocated_bytes_raw": [
+        21804544,
+        21805568
+      ],
+      "profile_at_cutoffs": {
+        "start": {
+          "Z": 5.968627780839064e-05,
+          "d2Z_dz2_per_m2": 0.2098498725103039,
+          "dZ_dz_per_m": 0.0035390899661795045,
+          "global_z_m": 0.05,
+          "lens_frame_z_m": -0.45
+        },
+        "stop": {
+          "Z": 5.968627780839064e-05,
+          "d2Z_dz2_per_m2": 0.2098498725103048,
+          "dZ_dz_per_m": -0.003539089966179519,
+          "global_z_m": 0.95,
+          "lens_frame_z_m": 0.44999999999999996
+        }
+      },
+      "survivor_count": 9935,
+      "timing_seconds_median": 5.923248200095259,
+      "timing_seconds_raw": [
+        5.894254500046372,
+        5.952241900144145
+      ],
+      "trace_by_height_time_bin": [
+        [
+          0.0,
+          0.0,
+          43.0,
+          44.0,
+          49.0,
+          43.0,
+          48.0,
+          49.0,
+          36.0,
+          38.0,
+          44.0,
+          40.0,
+          27.0,
+          11.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          98.0,
+          131.0,
+          131.0,
+          116.0,
+          103.0,
+          102.0,
+          83.0,
+          85.0,
+          99.0,
+          85.0,
+          105.0,
+          30.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          150.0,
+          180.0,
+          166.0,
+          177.0,
+          155.0,
+          124.0,
+          139.0,
+          123.0,
+          115.0,
+          121.0,
+          128.0,
+          32.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          117.0,
+          108.0,
+          105.0,
+          114.0,
+          104.0,
+          83.0,
+          87.0,
+          81.0,
+          64.0,
+          60.0,
+          66.0,
+          18.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          57.0,
+          44.0,
+          46.0,
+          41.0,
+          31.0,
+          37.0,
+          34.0,
+          22.0,
+          22.0,
+          15.0,
+          11.0,
+          4.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "trace_relative_l2_vs_full_span": 0.0,
+      "trace_rmse_counts_vs_full_span": 0.0,
+      "trace_rmse_per_10000_source_particles_vs_full_span": 0.0
+    },
+    {
+      "field_span_global_z_m": [
+        0.1,
+        0.9
+      ],
+      "field_span_lens_frame_z_m": [
+        -0.4,
+        0.4
+      ],
+      "peak_cuda_allocated_bytes_raw": [
+        21805568,
+        21806592
+      ],
+      "profile_at_cutoffs": {
+        "start": {
+          "Z": 0.001157300646239312,
+          "d2Z_dz2_per_m2": 4.0689317848040645,
+          "dZ_dz_per_m": 0.06862198908675184,
+          "global_z_m": 0.1,
+          "lens_frame_z_m": -0.4
+        },
+        "stop": {
+          "Z": 0.001157300646239312,
+          "d2Z_dz2_per_m2": 4.0689317848040645,
+          "dZ_dz_per_m": -0.06862198908675184,
+          "global_z_m": 0.9,
+          "lens_frame_z_m": 0.4
+        }
+      },
+      "survivor_count": 9935,
+      "timing_seconds_median": 5.050718700163998,
+      "timing_seconds_raw": [
+        5.033153900178149,
+        5.068283500149846
+      ],
+      "trace_by_height_time_bin": [
+        [
+          0.0,
+          0.0,
+          43.0,
+          44.0,
+          49.0,
+          43.0,
+          48.0,
+          49.0,
+          36.0,
+          38.0,
+          44.0,
+          40.0,
+          27.0,
+          11.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          98.0,
+          131.0,
+          131.0,
+          116.0,
+          103.0,
+          102.0,
+          83.0,
+          85.0,
+          99.0,
+          85.0,
+          105.0,
+          30.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          150.0,
+          180.0,
+          166.0,
+          177.0,
+          155.0,
+          124.0,
+          139.0,
+          123.0,
+          115.0,
+          121.0,
+          128.0,
+          32.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          117.0,
+          108.0,
+          105.0,
+          114.0,
+          104.0,
+          83.0,
+          87.0,
+          81.0,
+          64.0,
+          60.0,
+          66.0,
+          18.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          57.0,
+          44.0,
+          46.0,
+          41.0,
+          31.0,
+          37.0,
+          34.0,
+          22.0,
+          22.0,
+          15.0,
+          11.0,
+          4.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "trace_relative_l2_vs_full_span": 0.0,
+      "trace_rmse_counts_vs_full_span": 0.0,
+      "trace_rmse_per_10000_source_particles_vs_full_span": 0.0
+    },
+    {
+      "field_span_global_z_m": [
+        0.25,
+        0.75
+      ],
+      "field_span_lens_frame_z_m": [
+        -0.25,
+        0.25
+      ],
+      "peak_cuda_allocated_bytes_raw": [
+        21443584,
+        21444608
+      ],
+      "profile_at_cutoffs": {
+        "start": {
+          "Z": 0.9997695181600852,
+          "d2Z_dz2_per_m2": -9.129066444681174,
+          "dZ_dz_per_m": 0.045881822720320126,
+          "global_z_m": 0.25,
+          "lens_frame_z_m": -0.25
+        },
+        "stop": {
+          "Z": 0.9997695181600852,
+          "d2Z_dz2_per_m2": -9.129066444681174,
+          "dZ_dz_per_m": -0.045881822720320126,
+          "global_z_m": 0.75,
+          "lens_frame_z_m": 0.25
+        }
+      },
+      "survivor_count": 9935,
+      "timing_seconds_median": 2.837982050026767,
+      "timing_seconds_raw": [
+        2.80874040001072,
+        2.867223700042814
+      ],
+      "trace_by_height_time_bin": [
+        [
+          0.0,
+          0.0,
+          38.0,
+          44.0,
+          46.0,
+          46.0,
+          46.0,
+          50.0,
+          41.0,
+          36.0,
+          41.0,
+          42.0,
+          26.0,
+          10.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          96.0,
+          118.0,
+          116.0,
+          103.0,
+          88.0,
+          92.0,
+          78.0,
+          76.0,
+          87.0,
+          64.0,
+          88.0,
+          32.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          142.0,
+          170.0,
+          148.0,
+          147.0,
+          132.0,
+          107.0,
+          124.0,
+          104.0,
+          91.0,
+          103.0,
+          107.0,
+          33.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          130.0,
+          106.0,
+          94.0,
+          117.0,
+          95.0,
+          76.0,
+          94.0,
+          76.0,
+          62.0,
+          68.0,
+          63.0,
+          27.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          55.0,
+          50.0,
+          46.0,
+          40.0,
+          38.0,
+          42.0,
+          36.0,
+          28.0,
+          33.0,
+          20.0,
+          20.0,
+          5.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "trace_relative_l2_vs_full_span": 0.12184317716884421,
+      "trace_rmse_counts_vs_full_span": 9.453835200594519,
+      "trace_rmse_per_10000_source_particles_vs_full_span": 9.453835200594519
+    }
+  ],
+  "reference_span": [
+    0.0,
+    1.0
+  ],
+  "revision": {
+    "dirty": true,
+    "revision": "122d1a8d7d774e85ec0eb479a2bb753b6ff7dbb5"
+  },
+  "schema_version": 1,
+  "source_definition": "same seeded make_source from production_scale_laser_fit.py; same particles and offset for all cutoffs"
+}
