@@ -288,6 +288,9 @@ laser height/time trace. It fits source vertical offset and lens voltage, then
 checks an independent source seed and hard-pruned counts. The measured run,
 including gradient checks, timings, and memory, is recorded in the
 [inverse benchmark results](benchmarks/README.md#million-particle-synthetic-inverse-fit).
+The [legacy API fit comparison](benchmarks/README.md#legacy-api-inverse-fit-comparison)
+records an eight-worker SciPy Powell fit on the same synthetic beamline,
+including million-particle timing and hard-trace validation.
 
 **Planned inverse uncertainty work:** after converging the fit, propagate laser
 scan-height calibration errors through the fitted optimum to report how the
