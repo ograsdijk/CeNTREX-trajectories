@@ -1,0 +1,2664 @@
+{
+  "benchmark": "two-pass chunked inverse fit of additive laser height/time traces",
+  "configuration": {
+    "chunk_size": 24576,
+    "chunks": 41,
+    "collision_detection": "events",
+    "collision_substeps": 8,
+    "dense_propagation_mode": "exact constant acceleration outside active force regions; dop853 inside",
+    "dtype": "float64",
+    "endpoint_z_m": 1.0,
+    "field_evaluation_buffer_mm": 1.0,
+    "field_start_global_z_m": 0.05,
+    "field_stop_global_z_m": 0.95,
+    "footprint_width_x_mm": 4.0,
+    "footprint_width_y_mm": 1.0,
+    "force_model": "full_potential",
+    "gradient_check_particles": 1024,
+    "gravity_m_s2": [
+      0.0,
+      -9.81,
+      0.0
+    ],
+    "hard_propagation_mode": "exact constant acceleration outside active force regions; dop853 inside",
+    "hard_validation_enabled": true,
+    "held_out_seed": 20260928,
+    "integrator": "dop853",
+    "integrator_step_control": "fixed z steps within active force regions",
+    "iterations": 2,
+    "laser_edge_width_m": 0.00025,
+    "learning_rate": 0.02,
+    "lens_tilt_mrad": 0.0,
+    "loss": "mean squared error of trace counts scaled by (10000 / source particle count)",
+    "loss_scale": 0.01,
+    "optimizer": "Adam",
+    "particles": 1000000,
+    "scan_heights_mm": [
+      -3.0,
+      -1.5,
+      0.0,
+      1.5,
+      3.0
+    ],
+    "seed": 20260926,
+    "severity": "mild",
+    "smooth_width_m": 0.00025,
+    "source_y_offset_bounds_mm": [
+      -5.0,
+      5.0
+    ],
+    "steps": 16,
+    "time_bins": 16,
+    "time_edge_width_s": 2E-05,
+    "time_range_ms": [
+      5.0,
+      9.0
+    ],
+    "voltage_ratio_bounds": [
+      0.2,
+      1.8
+    ]
+  },
+  "environment": {
+    "cuda_version": "12.8",
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5070 Ti",
+    "git": {
+      "dirty": true,
+      "dirty_paths": [
+        "Examples/surrogates/CeNTREX EQL surrogate.ipynb\"",
+        "centrex_trajectories/beamline_objects.py",
+        "Examples/surrogates/data_te_full.npz",
+        "Examples/surrogates/data_tr_full.npz",
+        "Examples/surrogates/data_va_full.npz",
+        "benchmarks/results/inverse-full-potential-24576-preflight-cuda-20260927.json"
+      ],
+      "revision": "f542f2fd50f0bcf722982f01443e21471e41b8fa"
+    },
+    "installed_distribution_version": "0.4.1",
+    "logical_cpus": 16,
+    "numpy": "2.2.6",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "project_version": "0.5.0",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "torch": "2.11.0+cu128"
+  },
+  "fit": {
+    "final_loss": 0.2834585448605627,
+    "initial_loss": 29.67703701240713,
+    "loss_history_before_each_optimizer_update": [
+      29.67703701240713,
+      5.139362811168564
+    ],
+    "parameters": {
+      "lens_voltage_V": {
+        "fitted": 29904.794001159382,
+        "initial": 31042.5,
+        "truth": 30000.0
+      },
+      "source_y_offset_mm": {
+        "fitted": 0.7413380044592827,
+        "initial": 0.78,
+        "truth": 0.7
+      }
+    },
+    "training_trace_by_height_time_bin_fitted": [
+      [
+        0.0,
+        0.3840463087969638,
+        4513.841583143923,
+        5583.116300237493,
+        5395.844190633341,
+        5044.554397691055,
+        4933.391914986389,
+        4687.715082854431,
+        4469.228339391379,
+        4289.4634579266385,
+        4296.778328085339,
+        4024.2637684233114,
+        3940.5815530078216,
+        1263.4278413115148,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9270938769702024,
+        10659.140490825665,
+        12899.516734550167,
+        12190.69214986756,
+        11404.518739927416,
+        11056.85887534536,
+        10651.401180114093,
+        10413.109001344885,
+        9863.040866127942,
+        9917.413889678932,
+        9732.844522560854,
+        9678.725093271056,
+        3301.389400096593,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.307775901922502,
+        14423.715309798066,
+        17435.170807427283,
+        15951.142309858877,
+        14935.247569313697,
+        13968.166762445611,
+        13274.109901683138,
+        12852.615715035208,
+        12273.11025908957,
+        11953.453460306117,
+        11598.271156271638,
+        11466.55721125324,
+        3768.784752427987,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9797023009292144,
+        11443.242877099272,
+        13443.904342778671,
+        11993.049373583262,
+        11051.338182090556,
+        10204.515398463023,
+        9294.239717953538,
+        8535.897982166554,
+        7980.728988154011,
+        7337.201315732189,
+        6798.021031104432,
+        6219.049438855578,
+        1954.2150530849794,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.46667152431184733,
+        5131.0698660768385,
+        5812.024227453402,
+        5074.1279649618655,
+        4469.0234825948255,
+        4014.92576323433,
+        3552.1087947323203,
+        3059.262508747036,
+        2639.2221623780906,
+        2205.462514172579,
+        1819.1234265433272,
+        1483.0234841559143,
+        431.1278261923662,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_by_height_time_bin_initial": [
+      [
+        0.0,
+        0.37876178458120624,
+        4495.832713965072,
+        5575.563006979534,
+        5421.781085520315,
+        5074.5709548043205,
+        4986.813883778559,
+        4733.341135892992,
+        4512.4048458525995,
+        4331.377488575378,
+        4329.518265573627,
+        4029.285610525976,
+        3928.929510147152,
+        1260.8551634700916,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9730751098141862,
+        11171.268853268211,
+        13592.392990123091,
+        12930.295393896258,
+        12189.197626324876,
+        11898.787933572014,
+        11561.18032440872,
+        11385.787993231865,
+        10876.804125565057,
+        11012.354766523706,
+        10890.852413937242,
+        10934.161302282973,
+        3736.857346104308,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.3877643854437964,
+        15301.945079770052,
+        18572.55043541135,
+        17100.193117174367,
+        16114.35936310704,
+        15159.457217925528,
+        14468.503969986996,
+        14068.305037053628,
+        13567.299323728723,
+        13224.12233562406,
+        12883.376772924172,
+        12750.077432225798,
+        4206.3411190659845,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0151647885923785,
+        11818.813443160396,
+        13881.163183490096,
+        12389.138213123104,
+        11392.29258837775,
+        10504.08689252151,
+        9528.401411017196,
+        8731.805011236278,
+        8062.134544623165,
+        7333.446749331081,
+        6679.322156823851,
+        5992.424698065692,
+        1826.1715992389572,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.44861137085641994,
+        4932.591569598291,
+        5552.703712151829,
+        4794.563154115763,
+        4170.92354824763,
+        3700.6593009931576,
+        3182.013550256251,
+        2654.565841754737,
+        2192.255236082594,
+        1781.8000957311658,
+        1389.112762838141,
+        1051.7516274841394,
+        291.82858431446516,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_by_height_time_bin_truth": [
+      [
+        0.0,
+        0.38794708358462415,
+        4557.587802848112,
+        5629.463193052914,
+        5431.993701379891,
+        5069.796432811655,
+        4950.957032492521,
+        4694.6299189947285,
+        4466.63459143783,
+        4277.907134302583,
+        4275.612971641721,
+        3992.0346945262227,
+        3896.951126702944,
+        1247.1781895409126,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.935543089814514,
+        10756.324569540931,
+        13009.231824153167,
+        12287.973194753185,
+        11492.693747635425,
+        11137.863579268897,
+        10727.43852613516,
+        10484.268038319688,
+        9928.566470948903,
+        9979.312115455728,
+        9792.30803026158,
+        9736.19163887379,
+        3318.180213816925,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.3159677387252742,
+        14501.183110235259,
+        17530.519922916967,
+        16043.396321066952,
+        15030.695756849149,
+        14063.051392794932,
+        13370.60942608713,
+        12954.084619574334,
+        12383.372978507532,
+        12069.133002504708,
+        11720.847410018176,
+        11597.364278546498,
+        3817.7505788427834,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9784510105840045,
+        11423.41813989585,
+        13431.159367504366,
+        11993.384352636973,
+        11060.970801332418,
+        10224.372927759687,
+        9321.893701969799,
+        8572.674348391665,
+        8022.970387319985,
+        7384.767805907626,
+        6850.050396425822,
+        6275.544952896063,
+        1972.957012728971,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.46097000115130443,
+        5075.601420170278,
+        5754.448111816622,
+        5031.791361971261,
+        4436.405446136929,
+        3992.5787252598752,
+        3534.2945219561157,
+        3046.618916986304,
+        2629.223458462447,
+        2199.906809066088,
+        1814.884216422282,
+        1480.1484144990445,
+        430.1947697658235,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_metrics_final": {
+      "trace_relative_l2": 0.006802029130826448,
+      "trace_rmse_counts": 53.24082501807825,
+      "trace_rmse_per_10000_source_particles": 0.5324082501807825
+    },
+    "training_trace_metrics_initial": {
+      "trace_relative_l2": 0.0695991571068922,
+      "trace_rmse_counts": 544.7663445221917,
+      "trace_rmse_per_10000_source_particles": 5.4476634452219175
+    }
+  },
+  "gradient_check": {
+    "centered_finite_difference": [
+      {
+        "absolute_error": 1.374931245834432E-05,
+        "autodiff": 42.89287349010495,
+        "central_finite_difference": 42.89285974079249,
+        "parameter": "source_y_offset_mm",
+        "relative_error": 3.205500433892866E-07,
+        "step": 0.001,
+        "step_refinement_trials": [
+          {
+            "central_finite_difference": 42.89285974079249,
+            "relative_error": 3.205500433892866E-07,
+            "step": 0.001
+          }
+        ]
+      },
+      {
+        "absolute_error": 0.0010437785017529677,
+        "autodiff": 2503.660416870767,
+        "central_finite_difference": 2503.661460649269,
+        "parameter": "lens_voltage_ratio",
+        "relative_error": 4.1690081433065913E-07,
+        "step": 0.0001,
+        "step_refinement_trials": [
+          {
+            "central_finite_difference": 2503.661460649269,
+            "relative_error": 4.1690081433065913E-07,
+            "step": 0.0001
+          }
+        ]
+      }
+    ],
+    "checks_pass": true,
+    "chunk_sizes": [
+      512,
+      512
+    ],
+    "chunked_vs_one_batch": {
+      "gradient_comparison": [
+        {
+          "absolute_error": 2.842170943040401E-14,
+          "chunked_gradient": 42.89287349010495,
+          "one_batch_gradient": 42.89287349010492,
+          "parameter": "source_y_offset_mm",
+          "relative_error": 6.626207833093923E-16
+        },
+        {
+          "absolute_error": 3.183231456205249E-12,
+          "chunked_gradient": 2503.660416870767,
+          "one_batch_gradient": 2503.6604168707704,
+          "parameter": "lens_voltage_ratio",
+          "relative_error": 1.2714309954957264E-15
+        }
+      ],
+      "loss_absolute_error": 2.842170943040401E-14
+    },
+    "finite": true,
+    "finite_difference_uses_same_seeded_target": true,
+    "particles": 1024
+  },
+  "hard_validation": {
+    "fit_hard_survivor_count": 992224,
+    "fit_hard_trace_counts": [
+      [
+        0.0,
+        0.0,
+        4178.0,
+        5198.0,
+        5015.0,
+        4740.0,
+        4594.0,
+        4372.0,
+        4118.0,
+        3918.0,
+        4021.0,
+        3675.0,
+        3660.0,
+        1159.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        10366.0,
+        12488.0,
+        11895.0,
+        11052.0,
+        10779.0,
+        10360.0,
+        10241.0,
+        9511.0,
+        9634.0,
+        9638.0,
+        9517.0,
+        3233.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        14090.0,
+        17049.0,
+        15682.0,
+        14684.0,
+        13688.0,
+        13004.0,
+        12698.0,
+        12142.0,
+        11982.0,
+        11502.0,
+        11460.0,
+        3740.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        11122.0,
+        13001.0,
+        11661.0,
+        10704.0,
+        9956.0,
+        8975.0,
+        8202.0,
+        7734.0,
+        7105.0,
+        6581.0,
+        5982.0,
+        1859.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        4829.0,
+        5449.0,
+        4769.0,
+        4126.0,
+        3762.0,
+        3334.0,
+        2788.0,
+        2437.0,
+        1974.0,
+        1573.0,
+        1266.0,
+        358.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "hard_trace_metrics_fit_vs_truth": {
+      "trace_relative_l2": 0.0073761218277929395,
+      "trace_rmse_counts": 56.25666627165175,
+      "trace_rmse_per_10000_source_particles": 0.5625666627165176
+    },
+    "truth_hard_survivor_count": 992728,
+    "truth_hard_trace_counts": [
+      [
+        0.0,
+        0.0,
+        4221.0,
+        5243.0,
+        5028.0,
+        4766.0,
+        4607.0,
+        4378.0,
+        4118.0,
+        3921.0,
+        4006.0,
+        3638.0,
+        3607.0,
+        1147.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        10472.0,
+        12613.0,
+        11999.0,
+        11124.0,
+        10856.0,
+        10441.0,
+        10311.0,
+        9574.0,
+        9714.0,
+        9743.0,
+        9562.0,
+        3271.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        14191.0,
+        17154.0,
+        15771.0,
+        14784.0,
+        13765.0,
+        13114.0,
+        12805.0,
+        12257.0,
+        12106.0,
+        11617.0,
+        11609.0,
+        3796.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        11073.0,
+        12997.0,
+        11666.0,
+        10724.0,
+        9970.0,
+        8966.0,
+        8229.0,
+        7764.0,
+        7138.0,
+        6606.0,
+        6014.0,
+        1883.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        4774.0,
+        5377.0,
+        4720.0,
+        4079.0,
+        3733.0,
+        3316.0,
+        2765.0,
+        2437.0,
+        1964.0,
+        1565.0,
+        1258.0,
+        358.0,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "held_out_validation": {
+    "trace_relative_l2": 0.0068023101214225645,
+    "trace_rmse_counts": 53.29686294920278,
+    "trace_rmse_per_10000_source_particles": 0.532968629492028
+  },
+  "memory_bytes": {
+    "cpu_peak_rss": 2107269120,
+    "hard_validation_peak_cuda_allocated": 189249536,
+    "hard_validation_peak_cuda_reserved": 10592714752,
+    "peak_cuda_allocated": 10037792768,
+    "peak_cuda_reserved": 10544480256
+  },
+  "physics": {
+    "dense_propagation": "exact constant-acceleration propagation outside the field region; dop853 inside the field region",
+    "early_aperture": {
+      "radius_m": 0.018,
+      "z_m": 0.1
+    },
+    "force_geometry": {
+      "activation_coordinate": "tilted lens-frame z'; cutoff values map global axis-plane z to z'",
+      "activation_global_z_m": [
+        0.05,
+        0.95
+      ],
+      "field_evaluation_buffer_m": 0.001,
+      "field_validity_radius_m": 0.023225000000000003,
+      "lens_tilt_mrad": 0.0,
+      "mechanical_bore_global_axis_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "mechanical_bore_radius_m": 0.022225,
+      "pivot_z_m": 0.5
+    },
+    "gravity": {
+      "acceleration_m_s2": [
+        0.0,
+        -9.81,
+        0.0
+      ],
+      "scope": "global"
+    },
+    "hard_propagation": "exact constant-acceleration propagation outside the field region; dop853 inside the field region",
+    "integrator": "dop853",
+    "model": "benchmark COMSOL-fit TlF PolynomialElectrostaticLens, full_potential force model",
+    "profile_at_field_cutoffs": {
+      "start": {
+        "Z": 5.968627780839064E-05,
+        "d2Z_dz2_per_m2": 0.2098498725103039,
+        "dZ_dz_per_m": 0.0035390899661795045,
+        "global_z_m": 0.05,
+        "lens_frame_z_m": -0.45
+      },
+      "stop": {
+        "Z": 5.968627780839064E-05,
+        "d2Z_dz2_per_m2": 0.2098498725103048,
+        "dZ_dz_per_m": -0.003539089966179519,
+        "global_z_m": 0.95,
+        "lens_frame_z_m": 0.44999999999999996
+      }
+    },
+    "profile_parameters": {
+      "B": 199.16917527732758,
+      "Q": 0.17549989486349324,
+      "c1": -0.2772285477882198,
+      "c2": 0.2772285477882198,
+      "dy": 1.0,
+      "nu": 3.3589614392622846,
+      "y0": 0.0
+    },
+    "source": "benchmark seed/severity; x/y Gaussian, vx/vy Gaussian sigma 0.50 m/s, vz uniform 120–180 m/s",
+    "target_and_fit_source": "same deterministic source rows; exact additive trace gradients recomputed in two chunk passes",
+    "transport_bore": {
+      "radius_m": 0.0042,
+      "z_bounds_m": [
+        0.12,
+        0.22
+      ]
+    }
+  },
+  "schema_version": 1,
+  "timestamp_utc": "2026-09-27T21:01:10.114408-05:00",
+  "timing_seconds": {
+    "final_forward_only_objective": 47.97441960009746,
+    "gradient_check": 20.3461185998749,
+    "hard_validation": 98.19786950014532,
+    "held_out_target_generation": 48.60509490012191,
+    "held_out_validation": 47.1609124999959,
+    "initial_forward_only_objective": 44.61134370020591,
+    "optimizer_two_pass_objectives": [
+      149.06570690008812,
+      152.32297850004397
+    ],
+    "synthetic_target": 45.02799530001357,
+    "total": 653.3124395005871
+  },
+  "nvidia_smi_monitoring": {
+    "sample_interval_seconds": 2,
+    "samples": [
+      {
+        "timestamp": "2026/09/27 20:50:14.444",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      },
+      {
+        "timestamp": "2026/09/27 20:50:16.522",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11522,
+        "memory_used_MiB": 4474
+      },
+      {
+        "timestamp": "2026/09/27 20:50:18.585",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:20.647",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:22.713",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:24.776",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:26.829",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:28.892",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:30.954",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:33.010",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:35.080",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:37.148",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:39.210",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:41.270",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:43.334",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:45.388",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:47.446",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:49.505",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:51.562",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:53.623",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:55.678",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:57.733",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:50:59.793",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11470,
+        "memory_used_MiB": 4526
+      },
+      {
+        "timestamp": "2026/09/27 20:51:01.856",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11454,
+        "memory_used_MiB": 4542
+      },
+      {
+        "timestamp": "2026/09/27 20:51:03.910",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11454,
+        "memory_used_MiB": 4542
+      },
+      {
+        "timestamp": "2026/09/27 20:51:05.981",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11368,
+        "memory_used_MiB": 4628
+      },
+      {
+        "timestamp": "2026/09/27 20:51:08.039",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11280,
+        "memory_used_MiB": 4716
+      },
+      {
+        "timestamp": "2026/09/27 20:51:10.095",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11280,
+        "memory_used_MiB": 4716
+      },
+      {
+        "timestamp": "2026/09/27 20:51:12.160",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11164,
+        "memory_used_MiB": 4832
+      },
+      {
+        "timestamp": "2026/09/27 20:51:14.224",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11070,
+        "memory_used_MiB": 4926
+      },
+      {
+        "timestamp": "2026/09/27 20:51:16.285",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11070,
+        "memory_used_MiB": 4926
+      },
+      {
+        "timestamp": "2026/09/27 20:51:18.343",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11070,
+        "memory_used_MiB": 4926
+      },
+      {
+        "timestamp": "2026/09/27 20:51:20.410",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11070,
+        "memory_used_MiB": 4926
+      },
+      {
+        "timestamp": "2026/09/27 20:51:22.483",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11070,
+        "memory_used_MiB": 4926
+      },
+      {
+        "timestamp": "2026/09/27 20:51:24.541",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:26.603",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:28.661",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:30.714",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:32.782",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:34.876",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:36.938",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:38.994",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:41.060",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:43.125",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:45.190",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:47.255",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:49.311",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:51.368",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:53.429",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:55.483",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:57.547",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:51:59.605",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:01.664",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:03.720",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:05.789",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:07.847",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:09.913",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:11.979",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:14.043",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:16.104",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:18.178",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:20.228",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:22.284",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:24.349",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:26.405",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:28.461",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:30.513",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:32.564",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:34.613",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:36.663",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:38.713",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:40.784",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:42.855",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:44.925",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:46.998",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:49.056",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:51.116",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11054,
+        "memory_used_MiB": 4942
+      },
+      {
+        "timestamp": "2026/09/27 20:52:53.171",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 2600,
+        "memory_used_MiB": 13396
+      },
+      {
+        "timestamp": "2026/09/27 20:52:55.237",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1582,
+        "memory_used_MiB": 14414
+      },
+      {
+        "timestamp": "2026/09/27 20:52:57.319",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:52:59.382",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:01.450",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:03.519",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:05.593",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:07.662",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:09.735",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:11.805",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:13.873",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:15.981",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:18.047",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:20.105",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:22.162",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:24.237",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:26.308",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:28.378",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:30.449",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:32.538",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:34.600",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:36.664",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:38.735",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:40.804",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:42.871",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:44.941",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:47.010",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:49.074",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1566,
+        "memory_used_MiB": 14430
+      },
+      {
+        "timestamp": "2026/09/27 20:53:51.143",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1513,
+        "memory_used_MiB": 14483
+      },
+      {
+        "timestamp": "2026/09/27 20:53:53.211",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1527,
+        "memory_used_MiB": 14469
+      },
+      {
+        "timestamp": "2026/09/27 20:53:55.281",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1512,
+        "memory_used_MiB": 14484
+      },
+      {
+        "timestamp": "2026/09/27 20:53:57.355",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1560,
+        "memory_used_MiB": 14436
+      },
+      {
+        "timestamp": "2026/09/27 20:53:59.415",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1560,
+        "memory_used_MiB": 14436
+      },
+      {
+        "timestamp": "2026/09/27 20:54:01.489",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1560,
+        "memory_used_MiB": 14436
+      },
+      {
+        "timestamp": "2026/09/27 20:54:03.562",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1528,
+        "memory_used_MiB": 14468
+      },
+      {
+        "timestamp": "2026/09/27 20:54:05.628",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1543,
+        "memory_used_MiB": 14453
+      },
+      {
+        "timestamp": "2026/09/27 20:54:07.703",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1512,
+        "memory_used_MiB": 14484
+      },
+      {
+        "timestamp": "2026/09/27 20:54:09.771",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1560,
+        "memory_used_MiB": 14436
+      },
+      {
+        "timestamp": "2026/09/27 20:54:11.846",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1560,
+        "memory_used_MiB": 14436
+      },
+      {
+        "timestamp": "2026/09/27 20:54:13.914",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:15.979",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:18.045",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:20.106",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:22.171",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:24.244",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:26.322",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:28.377",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:30.450",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:32.506",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:34.587",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:36.654",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:38.713",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:40.774",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:42.834",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:44.903",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:46.960",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:49.016",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:51.073",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:53.136",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:55.200",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:57.275",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:54:59.334",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:01.404",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:03.476",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:05.547",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:07.624",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:09.683",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:11.754",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:13.826",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:15.906",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:17.972",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:20.029",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:22.101",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:24.170",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:26.247",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:28.308",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:30.368",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:32.441",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:34.506",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:36.569",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:38.636",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1568,
+        "memory_used_MiB": 14428
+      },
+      {
+        "timestamp": "2026/09/27 20:55:40.696",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1483,
+        "memory_used_MiB": 14513
+      },
+      {
+        "timestamp": "2026/09/27 20:55:42.761",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1439,
+        "memory_used_MiB": 14557
+      },
+      {
+        "timestamp": "2026/09/27 20:55:44.829",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1188,
+        "memory_used_MiB": 14808
+      },
+      {
+        "timestamp": "2026/09/27 20:55:46.899",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1225,
+        "memory_used_MiB": 14771
+      },
+      {
+        "timestamp": "2026/09/27 20:55:48.962",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1230,
+        "memory_used_MiB": 14766
+      },
+      {
+        "timestamp": "2026/09/27 20:55:51.028",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1230,
+        "memory_used_MiB": 14766
+      },
+      {
+        "timestamp": "2026/09/27 20:55:53.088",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1230,
+        "memory_used_MiB": 14766
+      },
+      {
+        "timestamp": "2026/09/27 20:55:55.159",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1458,
+        "memory_used_MiB": 14538
+      },
+      {
+        "timestamp": "2026/09/27 20:55:57.225",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1458,
+        "memory_used_MiB": 14538
+      },
+      {
+        "timestamp": "2026/09/27 20:55:59.311",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1458,
+        "memory_used_MiB": 14538
+      },
+      {
+        "timestamp": "2026/09/27 20:56:01.385",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1458,
+        "memory_used_MiB": 14538
+      },
+      {
+        "timestamp": "2026/09/27 20:56:03.456",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1329,
+        "memory_used_MiB": 14667
+      },
+      {
+        "timestamp": "2026/09/27 20:56:05.544",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1377,
+        "memory_used_MiB": 14619
+      },
+      {
+        "timestamp": "2026/09/27 20:56:07.636",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1377,
+        "memory_used_MiB": 14619
+      },
+      {
+        "timestamp": "2026/09/27 20:56:09.702",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1377,
+        "memory_used_MiB": 14619
+      },
+      {
+        "timestamp": "2026/09/27 20:56:11.788",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1377,
+        "memory_used_MiB": 14619
+      },
+      {
+        "timestamp": "2026/09/27 20:56:13.861",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1569,
+        "memory_used_MiB": 14427
+      },
+      {
+        "timestamp": "2026/09/27 20:56:15.930",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1605,
+        "memory_used_MiB": 14391
+      },
+      {
+        "timestamp": "2026/09/27 20:56:18.008",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1605,
+        "memory_used_MiB": 14391
+      },
+      {
+        "timestamp": "2026/09/27 20:56:20.086",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1392,
+        "memory_used_MiB": 14604
+      },
+      {
+        "timestamp": "2026/09/27 20:56:22.155",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1392,
+        "memory_used_MiB": 14604
+      },
+      {
+        "timestamp": "2026/09/27 20:56:24.202",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:26.265",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:28.349",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:30.406",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:32.466",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:34.550",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:36.621",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:38.699",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:40.762",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:42.824",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:44.887",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:46.939",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:49.007",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:51.066",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:53.131",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:55.197",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:57.260",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1388,
+        "memory_used_MiB": 14608
+      },
+      {
+        "timestamp": "2026/09/27 20:56:59.319",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1313,
+        "memory_used_MiB": 14683
+      },
+      {
+        "timestamp": "2026/09/27 20:57:01.398",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1337,
+        "memory_used_MiB": 14659
+      },
+      {
+        "timestamp": "2026/09/27 20:57:03.468",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1416,
+        "memory_used_MiB": 14580
+      },
+      {
+        "timestamp": "2026/09/27 20:57:05.535",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1416,
+        "memory_used_MiB": 14580
+      },
+      {
+        "timestamp": "2026/09/27 20:57:07.604",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1342,
+        "memory_used_MiB": 14654
+      },
+      {
+        "timestamp": "2026/09/27 20:57:09.677",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1342,
+        "memory_used_MiB": 14654
+      },
+      {
+        "timestamp": "2026/09/27 20:57:11.748",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1347,
+        "memory_used_MiB": 14649
+      },
+      {
+        "timestamp": "2026/09/27 20:57:13.811",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:15.884",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:17.954",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:20.014",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:22.100",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:24.172",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:26.240",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:28.309",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:30.364",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:32.421",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:34.476",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1563,
+        "memory_used_MiB": 14433
+      },
+      {
+        "timestamp": "2026/09/27 20:57:36.545",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1215,
+        "memory_used_MiB": 14781
+      },
+      {
+        "timestamp": "2026/09/27 20:57:38.622",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1262,
+        "memory_used_MiB": 14734
+      },
+      {
+        "timestamp": "2026/09/27 20:57:40.692",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1258,
+        "memory_used_MiB": 14738
+      },
+      {
+        "timestamp": "2026/09/27 20:57:42.751",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1159,
+        "memory_used_MiB": 14837
+      },
+      {
+        "timestamp": "2026/09/27 20:57:44.807",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1163,
+        "memory_used_MiB": 14833
+      },
+      {
+        "timestamp": "2026/09/27 20:57:46.881",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1228,
+        "memory_used_MiB": 14768
+      },
+      {
+        "timestamp": "2026/09/27 20:57:48.952",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1228,
+        "memory_used_MiB": 14768
+      },
+      {
+        "timestamp": "2026/09/27 20:57:51.008",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1228,
+        "memory_used_MiB": 14768
+      },
+      {
+        "timestamp": "2026/09/27 20:57:53.078",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1228,
+        "memory_used_MiB": 14768
+      },
+      {
+        "timestamp": "2026/09/27 20:57:55.152",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1228,
+        "memory_used_MiB": 14768
+      },
+      {
+        "timestamp": "2026/09/27 20:57:57.226",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1182,
+        "memory_used_MiB": 14814
+      },
+      {
+        "timestamp": "2026/09/27 20:57:59.287",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1132,
+        "memory_used_MiB": 14864
+      },
+      {
+        "timestamp": "2026/09/27 20:58:01.355",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1124,
+        "memory_used_MiB": 14872
+      },
+      {
+        "timestamp": "2026/09/27 20:58:03.419",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1173,
+        "memory_used_MiB": 14823
+      },
+      {
+        "timestamp": "2026/09/27 20:58:05.515",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1165,
+        "memory_used_MiB": 14831
+      },
+      {
+        "timestamp": "2026/09/27 20:58:07.590",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1165,
+        "memory_used_MiB": 14831
+      },
+      {
+        "timestamp": "2026/09/27 20:58:09.656",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1165,
+        "memory_used_MiB": 14831
+      },
+      {
+        "timestamp": "2026/09/27 20:58:11.722",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1167,
+        "memory_used_MiB": 14829
+      },
+      {
+        "timestamp": "2026/09/27 20:58:13.789",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1167,
+        "memory_used_MiB": 14829
+      },
+      {
+        "timestamp": "2026/09/27 20:58:15.841",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1175,
+        "memory_used_MiB": 14821
+      },
+      {
+        "timestamp": "2026/09/27 20:58:17.914",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1175,
+        "memory_used_MiB": 14821
+      },
+      {
+        "timestamp": "2026/09/27 20:58:19.985",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1175,
+        "memory_used_MiB": 14821
+      },
+      {
+        "timestamp": "2026/09/27 20:58:22.041",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1175,
+        "memory_used_MiB": 14821
+      },
+      {
+        "timestamp": "2026/09/27 20:58:24.100",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1132,
+        "memory_used_MiB": 14864
+      },
+      {
+        "timestamp": "2026/09/27 20:58:26.169",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1081,
+        "memory_used_MiB": 14915
+      },
+      {
+        "timestamp": "2026/09/27 20:58:28.227",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1088,
+        "memory_used_MiB": 14908
+      },
+      {
+        "timestamp": "2026/09/27 20:58:30.307",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1087,
+        "memory_used_MiB": 14909
+      },
+      {
+        "timestamp": "2026/09/27 20:58:32.370",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1087,
+        "memory_used_MiB": 14909
+      },
+      {
+        "timestamp": "2026/09/27 20:58:34.422",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1087,
+        "memory_used_MiB": 14909
+      },
+      {
+        "timestamp": "2026/09/27 20:58:36.488",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1088,
+        "memory_used_MiB": 14908
+      },
+      {
+        "timestamp": "2026/09/27 20:58:38.551",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1088,
+        "memory_used_MiB": 14908
+      },
+      {
+        "timestamp": "2026/09/27 20:58:40.607",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1154,
+        "memory_used_MiB": 14842
+      },
+      {
+        "timestamp": "2026/09/27 20:58:42.666",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1154,
+        "memory_used_MiB": 14842
+      },
+      {
+        "timestamp": "2026/09/27 20:58:44.744",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1154,
+        "memory_used_MiB": 14842
+      },
+      {
+        "timestamp": "2026/09/27 20:58:46.804",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1154,
+        "memory_used_MiB": 14842
+      },
+      {
+        "timestamp": "2026/09/27 20:58:48.865",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1157,
+        "memory_used_MiB": 14839
+      },
+      {
+        "timestamp": "2026/09/27 20:58:50.936",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1157,
+        "memory_used_MiB": 14839
+      },
+      {
+        "timestamp": "2026/09/27 20:58:53.000",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1157,
+        "memory_used_MiB": 14839
+      },
+      {
+        "timestamp": "2026/09/27 20:58:55.071",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1157,
+        "memory_used_MiB": 14839
+      },
+      {
+        "timestamp": "2026/09/27 20:58:57.138",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1157,
+        "memory_used_MiB": 14839
+      },
+      {
+        "timestamp": "2026/09/27 20:58:59.190",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1161,
+        "memory_used_MiB": 14835
+      },
+      {
+        "timestamp": "2026/09/27 20:59:01.256",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1158,
+        "memory_used_MiB": 14838
+      },
+      {
+        "timestamp": "2026/09/27 20:59:03.325",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1158,
+        "memory_used_MiB": 14838
+      },
+      {
+        "timestamp": "2026/09/27 20:59:05.382",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 20:59:07.452",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 20:59:09.507",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 20:59:11.579",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 20:59:13.654",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 20:59:15.724",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 20:59:17.787",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 20:59:19.855",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1167,
+        "memory_used_MiB": 14829
+      },
+      {
+        "timestamp": "2026/09/27 20:59:21.927",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1167,
+        "memory_used_MiB": 14829
+      },
+      {
+        "timestamp": "2026/09/27 20:59:23.989",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1167,
+        "memory_used_MiB": 14829
+      },
+      {
+        "timestamp": "2026/09/27 20:59:26.054",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1167,
+        "memory_used_MiB": 14829
+      },
+      {
+        "timestamp": "2026/09/27 20:59:28.121",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1168,
+        "memory_used_MiB": 14828
+      },
+      {
+        "timestamp": "2026/09/27 20:59:30.177",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1060,
+        "memory_used_MiB": 14936
+      },
+      {
+        "timestamp": "2026/09/27 20:59:32.234",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1078,
+        "memory_used_MiB": 14918
+      },
+      {
+        "timestamp": "2026/09/27 20:59:34.307",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1076,
+        "memory_used_MiB": 14920
+      },
+      {
+        "timestamp": "2026/09/27 20:59:36.379",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1052,
+        "memory_used_MiB": 14944
+      },
+      {
+        "timestamp": "2026/09/27 20:59:38.445",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1055,
+        "memory_used_MiB": 14941
+      },
+      {
+        "timestamp": "2026/09/27 20:59:40.509",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1061,
+        "memory_used_MiB": 14935
+      },
+      {
+        "timestamp": "2026/09/27 20:59:42.579",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1079,
+        "memory_used_MiB": 14917
+      },
+      {
+        "timestamp": "2026/09/27 20:59:44.646",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1080,
+        "memory_used_MiB": 14916
+      },
+      {
+        "timestamp": "2026/09/27 20:59:46.716",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1080,
+        "memory_used_MiB": 14916
+      },
+      {
+        "timestamp": "2026/09/27 20:59:48.796",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1080,
+        "memory_used_MiB": 14916
+      },
+      {
+        "timestamp": "2026/09/27 20:59:50.874",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1080,
+        "memory_used_MiB": 14916
+      },
+      {
+        "timestamp": "2026/09/27 20:59:52.939",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1080,
+        "memory_used_MiB": 14916
+      },
+      {
+        "timestamp": "2026/09/27 20:59:55.009",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1149,
+        "memory_used_MiB": 14847
+      },
+      {
+        "timestamp": "2026/09/27 20:59:57.068",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1149,
+        "memory_used_MiB": 14847
+      },
+      {
+        "timestamp": "2026/09/27 20:59:59.127",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1149,
+        "memory_used_MiB": 14847
+      },
+      {
+        "timestamp": "2026/09/27 21:00:01.194",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1149,
+        "memory_used_MiB": 14847
+      },
+      {
+        "timestamp": "2026/09/27 21:00:03.263",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1149,
+        "memory_used_MiB": 14847
+      },
+      {
+        "timestamp": "2026/09/27 21:00:05.334",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1149,
+        "memory_used_MiB": 14847
+      },
+      {
+        "timestamp": "2026/09/27 21:00:07.399",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1149,
+        "memory_used_MiB": 14847
+      },
+      {
+        "timestamp": "2026/09/27 21:00:09.472",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1082,
+        "memory_used_MiB": 14914
+      },
+      {
+        "timestamp": "2026/09/27 21:00:11.556",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1120,
+        "memory_used_MiB": 14876
+      },
+      {
+        "timestamp": "2026/09/27 21:00:13.615",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1120,
+        "memory_used_MiB": 14876
+      },
+      {
+        "timestamp": "2026/09/27 21:00:15.683",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1120,
+        "memory_used_MiB": 14876
+      },
+      {
+        "timestamp": "2026/09/27 21:00:17.748",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1120,
+        "memory_used_MiB": 14876
+      },
+      {
+        "timestamp": "2026/09/27 21:00:19.828",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1120,
+        "memory_used_MiB": 14876
+      },
+      {
+        "timestamp": "2026/09/27 21:00:21.897",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1120,
+        "memory_used_MiB": 14876
+      },
+      {
+        "timestamp": "2026/09/27 21:00:23.960",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1120,
+        "memory_used_MiB": 14876
+      },
+      {
+        "timestamp": "2026/09/27 21:00:26.030",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1187,
+        "memory_used_MiB": 14809
+      },
+      {
+        "timestamp": "2026/09/27 21:00:28.101",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1187,
+        "memory_used_MiB": 14809
+      },
+      {
+        "timestamp": "2026/09/27 21:00:30.169",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1189,
+        "memory_used_MiB": 14807
+      },
+      {
+        "timestamp": "2026/09/27 21:00:32.238",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1189,
+        "memory_used_MiB": 14807
+      },
+      {
+        "timestamp": "2026/09/27 21:00:34.310",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1189,
+        "memory_used_MiB": 14807
+      },
+      {
+        "timestamp": "2026/09/27 21:00:36.374",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1189,
+        "memory_used_MiB": 14807
+      },
+      {
+        "timestamp": "2026/09/27 21:00:38.441",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1189,
+        "memory_used_MiB": 14807
+      },
+      {
+        "timestamp": "2026/09/27 21:00:40.510",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1189,
+        "memory_used_MiB": 14807
+      },
+      {
+        "timestamp": "2026/09/27 21:00:42.598",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1075,
+        "memory_used_MiB": 14921
+      },
+      {
+        "timestamp": "2026/09/27 21:00:44.668",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1042,
+        "memory_used_MiB": 14954
+      },
+      {
+        "timestamp": "2026/09/27 21:00:46.736",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 21:00:48.810",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 21:00:50.879",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1099,
+        "memory_used_MiB": 14897
+      },
+      {
+        "timestamp": "2026/09/27 21:00:52.941",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1109,
+        "memory_used_MiB": 14887
+      },
+      {
+        "timestamp": "2026/09/27 21:00:55.009",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1109,
+        "memory_used_MiB": 14887
+      },
+      {
+        "timestamp": "2026/09/27 21:00:57.077",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1109,
+        "memory_used_MiB": 14887
+      },
+      {
+        "timestamp": "2026/09/27 21:00:59.132",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1181,
+        "memory_used_MiB": 14815
+      },
+      {
+        "timestamp": "2026/09/27 21:01:01.194",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1181,
+        "memory_used_MiB": 14815
+      },
+      {
+        "timestamp": "2026/09/27 21:01:03.260",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1181,
+        "memory_used_MiB": 14815
+      },
+      {
+        "timestamp": "2026/09/27 21:01:05.324",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1150,
+        "memory_used_MiB": 14846
+      },
+      {
+        "timestamp": "2026/09/27 21:01:07.411",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1150,
+        "memory_used_MiB": 14846
+      },
+      {
+        "timestamp": "2026/09/27 21:01:09.480",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1146,
+        "memory_used_MiB": 14850
+      },
+      {
+        "timestamp": "2026/09/27 21:01:11.540",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11534,
+        "memory_used_MiB": 4462
+      }
+    ],
+    "peak_memory_used_MiB": 14954.0,
+    "minimum_memory_free_MiB": 1042.0
+  }
+}

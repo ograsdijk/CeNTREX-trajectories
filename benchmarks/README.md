@@ -739,6 +739,17 @@ near-wall contact positions but ran slower than 64-step RK4. For accurate
 contact coordinates, choose steps from the buffered near-wall convergence
 record rather than relying on the 16-step inverse-fit setting.
 
+A [24,576-particle pilot](results/inverse-full-potential-24576-preflight-cuda-20260927.json)
+also fit. In the [matched million-particle run](results/inverse-full-potential-1000000-chunk24576-cuda-20260927.json),
+41 chunks took 653.31 s versus 920.95 s for 62 chunks at 16,384 particles
+(1.41× faster). The configurations differed only in chunk size/count; fitted
+parameters and traces agreed to floating-point precision. Peak CUDA
+allocation/reservation was 10.04/10.54 GB. Whole-device monitoring recorded
+14,954 of 16,303 MiB used at peak, leaving 1,042 MiB free. Thus 24,576 is
+a measured faster option on this machine when GPU memory availability is
+similar; the 16,384 default leaves more room for other GPU use. A 32,768
+chunk was not tested and should not be inferred to fit from total card capacity.
+
 ### Fringe cutoff and adaptive driver checks
 
 The [field-cutoff runner](compare_field_cutoffs.py) replays the same 10,000

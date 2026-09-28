@@ -28,6 +28,9 @@ the matched large-batch DOP853/RK4 comparison. Their respective
 `inverse-full-potential-16384-preflight-cuda-20260927.json` and
 `inverse-full-potential-16384-rk4-preflight-cuda-20260927.json` records check
 GPU fit and memory before those full runs.
+`inverse-full-potential-24576-preflight-cuda-20260927.json` and
+`inverse-full-potential-1000000-chunk24576-cuda-20260927.json` extend the
+DOP853 batch-size comparison to 24,576 particles with limited free VRAM.
 The four `field-cutoffs-*-10k-*-20260927.json` records and
 `adaptive-driver-32-cpu-cuda-20260927.json` also use the corrected model;
 the adaptive record has a narrower, collision-free scope.

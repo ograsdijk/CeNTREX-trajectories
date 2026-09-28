@@ -1,0 +1,893 @@
+{
+  "benchmark": "two-pass chunked inverse fit of additive laser height/time traces",
+  "configuration": {
+    "chunk_size": 24576,
+    "chunks": 1,
+    "collision_detection": "events",
+    "collision_substeps": 8,
+    "dense_propagation_mode": "exact constant acceleration outside active force regions; dop853 inside",
+    "dtype": "float64",
+    "endpoint_z_m": 1.0,
+    "field_evaluation_buffer_mm": 1.0,
+    "field_start_global_z_m": 0.05,
+    "field_stop_global_z_m": 0.95,
+    "footprint_width_x_mm": 4.0,
+    "footprint_width_y_mm": 1.0,
+    "force_model": "full_potential",
+    "gradient_check_particles": null,
+    "gravity_m_s2": [
+      0.0,
+      -9.81,
+      0.0
+    ],
+    "hard_propagation_mode": "exact constant acceleration outside active force regions; dop853 inside",
+    "hard_validation_enabled": true,
+    "held_out_seed": 20260928,
+    "integrator": "dop853",
+    "integrator_step_control": "fixed z steps within active force regions",
+    "iterations": 1,
+    "laser_edge_width_m": 0.00025,
+    "learning_rate": 0.02,
+    "lens_tilt_mrad": 0.0,
+    "loss": "mean squared error of trace counts scaled by (10000 / source particle count)",
+    "loss_scale": 0.4069010416666667,
+    "optimizer": "Adam",
+    "particles": 24576,
+    "scan_heights_mm": [
+      -3.0,
+      -1.5,
+      0.0,
+      1.5,
+      3.0
+    ],
+    "seed": 20260926,
+    "severity": "mild",
+    "smooth_width_m": 0.00025,
+    "source_y_offset_bounds_mm": [
+      -5.0,
+      5.0
+    ],
+    "steps": 16,
+    "time_bins": 16,
+    "time_edge_width_s": 2E-05,
+    "time_range_ms": [
+      5.0,
+      9.0
+    ],
+    "voltage_ratio_bounds": [
+      0.2,
+      1.8
+    ]
+  },
+  "environment": {
+    "cuda_version": "12.8",
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5070 Ti",
+    "git": {
+      "dirty": true,
+      "dirty_paths": [
+        "Examples/surrogates/CeNTREX EQL surrogate.ipynb\"",
+        "centrex_trajectories/beamline_objects.py",
+        "Examples/surrogates/data_te_full.npz",
+        "Examples/surrogates/data_tr_full.npz",
+        "Examples/surrogates/data_va_full.npz"
+      ],
+      "revision": "f542f2fd50f0bcf722982f01443e21471e41b8fa"
+    },
+    "installed_distribution_version": "0.4.1",
+    "logical_cpus": 16,
+    "numpy": "2.2.6",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "project_version": "0.5.0",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "torch": "2.11.0+cu128"
+  },
+  "fit": {
+    "final_loss": 444.0165485238811,
+    "initial_loss": 516.7671968505391,
+    "loss_history_before_each_optimizer_update": [
+      516.7671968505391
+    ],
+    "parameters": {
+      "lens_voltage_V": {
+        "fitted": 24599.999999998345,
+        "initial": 24000.0,
+        "truth": 30000.0
+      },
+      "source_y_offset_mm": {
+        "fitted": -0.28000000000341674,
+        "initial": -0.3,
+        "truth": 0.7
+      }
+    },
+    "training_trace_by_height_time_bin_fitted": [
+      [
+        0.0,
+        0.011405094838197105,
+        146.54874032998276,
+        189.39048963797347,
+        146.87331082231674,
+        122.74532949781786,
+        124.89241497703378,
+        124.36029856516375,
+        110.60557310081757,
+        101.19181442645717,
+        110.97534911790419,
+        93.67233399675388,
+        83.95415535706361,
+        28.16279963910533,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.024879209181598375,
+        256.31140858936214,
+        297.4611551949689,
+        252.27096788235102,
+        220.52205975276541,
+        197.01105608488706,
+        200.64147229658423,
+        180.07884352031923,
+        172.71998893316012,
+        174.38630034340213,
+        153.69890590175186,
+        137.55420591607947,
+        50.9180621662117,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.020434390307520568,
+        269.2388766198676,
+        355.6774071517423,
+        281.07166771390774,
+        245.89488436918077,
+        224.79055814414272,
+        206.26278124528022,
+        189.7525965360337,
+        214.1192325290696,
+        186.8997763740142,
+        166.16871443189368,
+        168.65056386884743,
+        52.94432851220643,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.016859008476189315,
+        206.50778034491083,
+        251.43509794127306,
+        234.46106369814072,
+        200.7715888547062,
+        180.74957491342576,
+        196.9105255968168,
+        153.109677850983,
+        148.84607409874167,
+        153.59676563467306,
+        123.83282658575942,
+        135.60914038179556,
+        35.65282433320555,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.008048747444957736,
+        99.00465305780503,
+        117.89588613969819,
+        105.68230898435293,
+        102.18118964620913,
+        92.55378747139767,
+        99.83590063120528,
+        81.8350566230037,
+        85.54173378361614,
+        82.92684630511587,
+        63.62115022934694,
+        63.825665320622015,
+        19.80904964014099,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_by_height_time_bin_initial": [
+      [
+        0.0,
+        0.010848809896109545,
+        145.9032539531786,
+        188.98283663306017,
+        146.08325270066217,
+        122.72865057784429,
+        123.43870528907541,
+        123.87825334418868,
+        109.60631258585789,
+        99.881125620141,
+        108.37896378595298,
+        92.54651053486292,
+        83.13433392414322,
+        28.763457039875803,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.02469862683961177,
+        252.33014534880243,
+        291.6425581442313,
+        247.15227855919977,
+        214.4039418701724,
+        191.48050149617848,
+        195.81719609161405,
+        174.1456222888972,
+        168.06956118010464,
+        166.70308028715726,
+        147.36354548639687,
+        132.82803194604136,
+        48.66606608726172,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.019846113025687354,
+        262.0681934915991,
+        346.74997652909406,
+        272.73159074944056,
+        238.02685881184485,
+        217.62359773895378,
+        197.40703338014063,
+        181.97773145393103,
+        205.08383127518152,
+        178.2434378026452,
+        158.0021049610944,
+        160.14915391138553,
+        49.61901867761247,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.016619334360869886,
+        201.74699650363203,
+        245.67301094605347,
+        228.8759065865253,
+        194.79174369963823,
+        175.20766242721783,
+        191.40533874768525,
+        148.13133383180997,
+        143.64516496061103,
+        147.81864311433404,
+        118.56260769550829,
+        130.2865810187351,
+        34.41072986052524,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.007773564198511066,
+        99.11072542400251,
+        117.11833622829153,
+        104.73898231173675,
+        101.17879263508152,
+        91.19770130902609,
+        99.6024706229716,
+        81.64277596475321,
+        84.85311928957667,
+        82.4619768383256,
+        63.51346236937675,
+        62.298639180515764,
+        19.971751567058345,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_by_height_time_bin_truth": [
+      [
+        0.0,
+        0.012050490439493893,
+        120.13377887466214,
+        156.26875244918398,
+        127.11088569168176,
+        107.59723502027543,
+        122.95557640899085,
+        113.41857168983192,
+        108.31536221279231,
+        99.54233446566823,
+        122.84645717316279,
+        95.82441655995424,
+        105.06242426567924,
+        28.463227687937906,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.021717482016561398,
+        276.4559379962688,
+        333.29562422680215,
+        293.069963600145,
+        272.66191491125915,
+        259.7757310694962,
+        260.98407080549373,
+        248.54982586908883,
+        246.18055142332094,
+        259.9276253168606,
+        249.4278907755209,
+        225.7493052123259,
+        82.96821618735711,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.029573845501620386,
+        355.2539334538521,
+        460.7827438282651,
+        377.6748599230509,
+        344.41908050225413,
+        316.83087398082677,
+        316.55293915282317,
+        285.08416814889233,
+        324.7483990255107,
+        298.17434451572865,
+        271.8070763373387,
+        284.33714714300174,
+        95.81036047970221,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.021020634114083003,
+        276.40937927689555,
+        338.26278575723404,
+        307.63262707458364,
+        273.7769568229076,
+        244.26403419002287,
+        258.4722131317535,
+        215.35635893935418,
+        200.0523686976555,
+        189.91551044948739,
+        161.26531446217444,
+        153.93644452557618,
+        42.30590409123581,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.010142653725595393,
+        114.99325191994026,
+        136.06784484681017,
+        122.94928889326518,
+        110.26411614560222,
+        98.91937374769407,
+        93.64091361795754,
+        72.54411874736701,
+        64.37415913016194,
+        53.92268072338609,
+        37.92161894221246,
+        40.194855046301285,
+        15.770165543238603,
+        0.0,
+        0.0
+      ]
+    ],
+    "training_trace_metrics_final": {
+      "trace_relative_l2": 0.270152457593153,
+      "trace_rmse_counts": 51.78581036517116,
+      "trace_rmse_per_10000_source_particles": 21.071700181140606
+    },
+    "training_trace_metrics_initial": {
+      "trace_relative_l2": 0.2914451371214928,
+      "trace_rmse_counts": 55.867426627502404,
+      "trace_rmse_per_10000_source_particles": 22.732514089966802
+    }
+  },
+  "gradient_check": {
+    "skipped": true
+  },
+  "hard_validation": {
+    "fit_hard_survivor_count": 24492,
+    "fit_hard_trace_counts": [
+      [
+        0.0,
+        0.0,
+        137.0,
+        195.0,
+        137.0,
+        115.0,
+        124.0,
+        126.0,
+        104.0,
+        102.0,
+        109.0,
+        85.0,
+        85.0,
+        27.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        242.0,
+        292.0,
+        252.0,
+        207.0,
+        191.0,
+        204.0,
+        168.0,
+        176.0,
+        179.0,
+        143.0,
+        129.0,
+        48.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        252.0,
+        356.0,
+        277.0,
+        226.0,
+        231.0,
+        181.0,
+        189.0,
+        213.0,
+        186.0,
+        149.0,
+        162.0,
+        50.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        205.0,
+        238.0,
+        233.0,
+        193.0,
+        180.0,
+        201.0,
+        147.0,
+        142.0,
+        152.0,
+        124.0,
+        135.0,
+        33.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        95.0,
+        113.0,
+        94.0,
+        98.0,
+        84.0,
+        99.0,
+        73.0,
+        80.0,
+        87.0,
+        58.0,
+        63.0,
+        20.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "hard_trace_metrics_fit_vs_truth": {
+      "trace_relative_l2": 0.2829667570686886,
+      "trace_rmse_counts": 53.02440475856377,
+      "trace_rmse_per_10000_source_particles": 21.575685530014557
+    },
+    "truth_hard_survivor_count": 24418,
+    "truth_hard_trace_counts": [
+      [
+        0.0,
+        0.0,
+        111.0,
+        151.0,
+        116.0,
+        91.0,
+        119.0,
+        110.0,
+        100.0,
+        94.0,
+        111.0,
+        83.0,
+        108.0,
+        21.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        267.0,
+        318.0,
+        291.0,
+        275.0,
+        252.0,
+        254.0,
+        238.0,
+        242.0,
+        251.0,
+        245.0,
+        217.0,
+        74.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        354.0,
+        467.0,
+        365.0,
+        339.0,
+        308.0,
+        309.0,
+        283.0,
+        321.0,
+        294.0,
+        271.0,
+        283.0,
+        100.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        280.0,
+        320.0,
+        296.0,
+        272.0,
+        232.0,
+        259.0,
+        216.0,
+        196.0,
+        180.0,
+        150.0,
+        151.0,
+        40.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        109.0,
+        133.0,
+        120.0,
+        96.0,
+        92.0,
+        90.0,
+        67.0,
+        57.0,
+        41.0,
+        31.0,
+        35.0,
+        17.0,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "held_out_validation": {
+    "trace_relative_l2": 0.27529711575381793,
+    "trace_rmse_counts": 53.53318093252831,
+    "trace_rmse_per_10000_source_particles": 21.782707085175907
+  },
+  "memory_bytes": {
+    "cpu_peak_rss": 1977401344,
+    "hard_validation_peak_cuda_allocated": 96670208,
+    "hard_validation_peak_cuda_reserved": 10466885632,
+    "peak_cuda_allocated": 9981295104,
+    "peak_cuda_reserved": 10466885632
+  },
+  "physics": {
+    "dense_propagation": "exact constant-acceleration propagation outside the field region; dop853 inside the field region",
+    "early_aperture": {
+      "radius_m": 0.018,
+      "z_m": 0.1
+    },
+    "force_geometry": {
+      "activation_coordinate": "tilted lens-frame z'; cutoff values map global axis-plane z to z'",
+      "activation_global_z_m": [
+        0.05,
+        0.95
+      ],
+      "field_evaluation_buffer_m": 0.001,
+      "field_validity_radius_m": 0.023225000000000003,
+      "lens_tilt_mrad": 0.0,
+      "mechanical_bore_global_axis_bounds_m": [
+        0.25,
+        0.75
+      ],
+      "mechanical_bore_radius_m": 0.022225,
+      "pivot_z_m": 0.5
+    },
+    "gravity": {
+      "acceleration_m_s2": [
+        0.0,
+        -9.81,
+        0.0
+      ],
+      "scope": "global"
+    },
+    "hard_propagation": "exact constant-acceleration propagation outside the field region; dop853 inside the field region",
+    "integrator": "dop853",
+    "model": "benchmark COMSOL-fit TlF PolynomialElectrostaticLens, full_potential force model",
+    "profile_at_field_cutoffs": {
+      "start": {
+        "Z": 5.968627780839064E-05,
+        "d2Z_dz2_per_m2": 0.2098498725103039,
+        "dZ_dz_per_m": 0.0035390899661795045,
+        "global_z_m": 0.05,
+        "lens_frame_z_m": -0.45
+      },
+      "stop": {
+        "Z": 5.968627780839064E-05,
+        "d2Z_dz2_per_m2": 0.2098498725103048,
+        "dZ_dz_per_m": -0.003539089966179519,
+        "global_z_m": 0.95,
+        "lens_frame_z_m": 0.44999999999999996
+      }
+    },
+    "profile_parameters": {
+      "B": 199.16917527732758,
+      "Q": 0.17549989486349324,
+      "c1": -0.2772285477882198,
+      "c2": 0.2772285477882198,
+      "dy": 1.0,
+      "nu": 3.3589614392622846,
+      "y0": 0.0
+    },
+    "source": "benchmark seed/severity; x/y Gaussian, vx/vy Gaussian sigma 0.50 m/s, vz uniform 120–180 m/s",
+    "target_and_fit_source": "same deterministic source rows; exact additive trace gradients recomputed in two chunk passes",
+    "transport_bore": {
+      "radius_m": 0.0042,
+      "z_bounds_m": [
+        0.12,
+        0.22
+      ]
+    }
+  },
+  "schema_version": 1,
+  "timestamp_utc": "2026-09-27T20:48:52.416272-05:00",
+  "timing_seconds": {
+    "final_forward_only_objective": 1.238260499900207,
+    "gradient_check": 0.0,
+    "hard_validation": 2.5073017000686377,
+    "held_out_target_generation": 1.209506900049746,
+    "held_out_validation": 1.1964515000581741,
+    "initial_forward_only_objective": 1.1252963000442833,
+    "optimizer_two_pass_objectives": [
+      4.736267399974167
+    ],
+    "synthetic_target": 1.2743455998133868,
+    "total": 13.287429899908602
+  },
+  "nvidia_smi_monitoring": {
+    "sample_interval_ms": 500,
+    "samples": [
+      {
+        "timestamp": "2026/09/27 20:48:35.084",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      },
+      {
+        "timestamp": "2026/09/27 20:48:35.646",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      },
+      {
+        "timestamp": "2026/09/27 20:48:36.231",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      },
+      {
+        "timestamp": "2026/09/27 20:48:36.793",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      },
+      {
+        "timestamp": "2026/09/27 20:48:37.351",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      },
+      {
+        "timestamp": "2026/09/27 20:48:37.911",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      },
+      {
+        "timestamp": "2026/09/27 20:48:38.463",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11634,
+        "memory_used_MiB": 4362
+      },
+      {
+        "timestamp": "2026/09/27 20:48:39.030",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11548,
+        "memory_used_MiB": 4448
+      },
+      {
+        "timestamp": "2026/09/27 20:48:39.598",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11548,
+        "memory_used_MiB": 4448
+      },
+      {
+        "timestamp": "2026/09/27 20:48:40.160",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11516,
+        "memory_used_MiB": 4480
+      },
+      {
+        "timestamp": "2026/09/27 20:48:40.726",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11516,
+        "memory_used_MiB": 4480
+      },
+      {
+        "timestamp": "2026/09/27 20:48:41.294",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11516,
+        "memory_used_MiB": 4480
+      },
+      {
+        "timestamp": "2026/09/27 20:48:41.858",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11516,
+        "memory_used_MiB": 4480
+      },
+      {
+        "timestamp": "2026/09/27 20:48:42.430",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11516,
+        "memory_used_MiB": 4480
+      },
+      {
+        "timestamp": "2026/09/27 20:48:42.994",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 9172,
+        "memory_used_MiB": 6824
+      },
+      {
+        "timestamp": "2026/09/27 20:48:43.558",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 5668,
+        "memory_used_MiB": 10328
+      },
+      {
+        "timestamp": "2026/09/27 20:48:44.124",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 3482,
+        "memory_used_MiB": 12514
+      },
+      {
+        "timestamp": "2026/09/27 20:48:44.704",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1896,
+        "memory_used_MiB": 14100
+      },
+      {
+        "timestamp": "2026/09/27 20:48:45.275",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:45.845",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:46.410",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:46.991",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:47.554",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:48.119",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:48.672",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:49.237",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:49.815",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:50.378",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:50.955",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1656,
+        "memory_used_MiB": 14340
+      },
+      {
+        "timestamp": "2026/09/27 20:48:51.534",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1654,
+        "memory_used_MiB": 14342
+      },
+      {
+        "timestamp": "2026/09/27 20:48:52.113",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1654,
+        "memory_used_MiB": 14342
+      },
+      {
+        "timestamp": "2026/09/27 20:48:52.707",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 1654,
+        "memory_used_MiB": 14342
+      },
+      {
+        "timestamp": "2026/09/27 20:48:53.273",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      },
+      {
+        "timestamp": "2026/09/27 20:48:53.837",
+        "memory_total_MiB": 16303,
+        "memory_free_MiB": 11921,
+        "memory_used_MiB": 4075
+      }
+    ],
+    "peak_memory_used_MiB": 14342.0,
+    "minimum_memory_free_MiB": 1654.0
+  }
+}
