@@ -1,0 +1,99 @@
+{
+  "benchmark": "CPU chunk-size sweep for corrected full_potential DOP853 inverse",
+  "timestamp_utc": "2026-09-27",
+  "configuration": {
+    "particles": 98304,
+    "seed": 20260926,
+    "held_out_seed": 20260928,
+    "dtype": "float64",
+    "steps": 16,
+    "iterations": 1,
+    "field_start_m": 0.05,
+    "field_stop_m": 0.95,
+    "field_evaluation_buffer_mm": 1.0,
+    "initial_y_offset_mm": 0.78,
+    "initial_voltage_ratio": 1.03475,
+    "hard_validation": true,
+    "gradient_check": "skipped"
+  },
+  "runs": [
+    {
+      "chunk_size": 8192,
+      "chunks": 12,
+      "optimizer_two_pass_seconds": 51.22786969994195,
+      "optimizer_seconds_per_chunk": 4.268989141661829,
+      "optimizer_particles_per_second": 1918.95545482953,
+      "total_seconds": 139.96721180016175,
+      "hard_validation_seconds": 24.56422709999606,
+      "peak_rss_bytes": 4370845696,
+      "peak_rss_gib": 4.070667266845703,
+      "fitted_offset_mm": 0.7600000000273152,
+      "fitted_voltage_v": 30442.50000000334,
+      "final_loss": 5.214389749862967,
+      "output_file": "inverse-full-potential-cpu-98304-chunk8192-preflight-20260927.json"
+    },
+    {
+      "chunk_size": 16384,
+      "chunks": 6,
+      "optimizer_two_pass_seconds": 43.60895370016806,
+      "optimizer_seconds_per_chunk": 7.26815895002801,
+      "optimizer_particles_per_second": 2254.2159730748403,
+      "total_seconds": 115.16477119992487,
+      "hard_validation_seconds": 20.076649700058624,
+      "peak_rss_bytes": 7925604352,
+      "peak_rss_gib": 7.381294250488281,
+      "fitted_offset_mm": 0.7600000000273152,
+      "fitted_voltage_v": 30442.50000000334,
+      "final_loss": 5.21438974986297,
+      "output_file": "inverse-full-potential-cpu-98304-chunk16384-preflight-20260927.json",
+      "available_at_start_gib": 27.324230194091797,
+      "minimum_system_available_gib": 20.031875610351562,
+      "swap_in_bytes_delta": 0,
+      "swap_out_bytes_delta": 0
+    },
+    {
+      "chunk_size": 24576,
+      "chunks": 4,
+      "optimizer_two_pass_seconds": 34.31811340013519,
+      "optimizer_seconds_per_chunk": 8.579528350033797,
+      "optimizer_particles_per_second": 2864.493127982168,
+      "total_seconds": 97.04554110066965,
+      "hard_validation_seconds": 17.470053700031713,
+      "peak_rss_bytes": 11640012800,
+      "peak_rss_gib": 10.840606689453125,
+      "fitted_offset_mm": 0.7600000000273152,
+      "fitted_voltage_v": 30442.50000000334,
+      "final_loss": 5.2143897498629865,
+      "output_file": "inverse-full-potential-cpu-98304-chunk24576-preflight-20260927.json",
+      "available_at_start_gib": 27.249706268310547,
+      "minimum_system_available_gib": 16.389312744140625,
+      "swap_in_bytes_delta": 0,
+      "swap_out_bytes_delta": 0
+    },
+    {
+      "chunk_size": 32768,
+      "chunks": 3,
+      "optimizer_two_pass_seconds": 33.503273099893704,
+      "optimizer_seconds_per_chunk": 11.167757699964568,
+      "optimizer_particles_per_second": 2934.161080527738,
+      "total_seconds": 93.11121159978211,
+      "hard_validation_seconds": 16.39417969994247,
+      "peak_rss_bytes": 15235710976,
+      "peak_rss_gib": 14.189361572265625,
+      "fitted_offset_mm": 0.7600000000273152,
+      "fitted_voltage_v": 30442.50000000334,
+      "final_loss": 5.214389749862979,
+      "output_file": "inverse-full-potential-cpu-98304-chunk32768-preflight-20260927.json",
+      "available_at_start_gib": 27.35865020751953,
+      "minimum_system_available_gib": 13.748626708984375,
+      "swap_in_bytes_delta": 0,
+      "swap_out_bytes_delta": 0
+    }
+  ],
+  "skipped_chunk_sizes": [
+    {
+      "chunk_size": 49152,
+      "reason": "Measured peak RSS scaling projects about 23 GiB RSS; at current system availability of about 27 GiB, projected available headroom would be near 7 GiB. Skipped to retain paging headroom."
+    }
+  ]
+}
