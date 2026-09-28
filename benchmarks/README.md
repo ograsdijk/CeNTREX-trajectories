@@ -404,6 +404,57 @@ CPU inverse run was not benchmarked. Two updates demonstrate recovery from
 the warm start but do not establish optimizer convergence or performance on
 experimental data.
 
+### Fit sensitivity to integrator resolution
+
+[`run_laser_fit_convergence.py`](run_laser_fit_convergence.py) measures how
+integration choices change the recovered source offset and lens voltage. It
+creates one noiseless smooth-trace target with a fine DOP853 integration on a
+fixed seeded source ensemble. Each candidate fit uses that same target and
+source; a fine-grid fit from each matching start supplies the optimizer
+baseline. The saved record includes fitted parameters, parameter deltas from
+the fine-grid fit, trace residuals, optimizer closure history and stopping
+diagnostics. A hard-propagation check at truth parameters reports survivor
+count differences and hard laser-trace residuals on a seeded prefix.
+
+The [saved CUDA run](results/laser-fit-convergence-cuda-20260928.json) used
+256 mild-severity source rows, one start at the planted parameters, DOP853/64
+as its fit target and baseline, and 12 maximum L-BFGS iterations. DOP853/128
+truth traces differed from DOP853/64 by only 5.2×10⁻⁸ relative L2, checking
+that the reference target was already stable. The fit results were:
+
+| Candidate fit | Offset error vs truth | Voltage error vs truth | Relative trace error vs DOP853/64 target | Final gradient norm |
+| --- | ---: | ---: | ---: | ---: |
+| DOP853, 16 steps | −0.000069 mm | +0.173 V | 5.28×10⁻⁵ | 9.09×10⁻⁶ |
+| DOP853, 32 steps | −0.0000028 mm | +0.075 V | 1.65×10⁻⁶ | 4.79×10⁻⁹ |
+
+The fine baseline started at the planted parameters, so it had zero residual
+and gradient by construction. DOP853/32 greatly reduced the fit residual and
+parameter shift relative to DOP853/16. Neither candidate met the configured
+1×10⁻⁹ gradient tolerance; treat the values as near-truth fits with recorded
+optimizer residual, not a proof of full optimizer convergence. The independent
+128-row seed had relative trace errors of 2.09×10⁻⁵ and 7.64×10⁻⁶ when each
+recovered parameter pair was rescored at DOP853/64. In the hard check, both
+tested step counts retained the same 127 of 128 rows and the hard trace arrays
+matched.
+The saved run compares DOP853 resolutions; pass additional `--cases` entries
+to compare other methods on the same source and fine target.
+
+Reproduce the saved comparison from the repository root:
+
+```powershell
+python benchmarks/run_laser_fit_convergence.py --device cuda `
+  --particles 256 --chunk-size 256 --cases dop853:16 dop853:32 `
+  --reference-steps 64 --reference-sensitivity-steps 128 --max-iterations 12 `
+  --starts 0.7 1.0 --hard-validation-particles 128 --held-out-particles 128 `
+  --output benchmarks/results/laser-fit-convergence-local.json
+```
+
+Add optimizer starts with repeated `--starts Y_MM VOLTAGE_RATIO` options; add
+cases such as `rk4:64` to include another integration method. Pass zero to
+`--hard-validation-particles` or `--held-out-particles` to omit those checks.
+The JSON records the runtime environment and Git state alongside trace arrays
+and fit results.
+
 ### Gravity-inclusive exact/RK4 rerun (2026-09-27)
 
 The [million-particle rerun](results/inverse-gravity-1000000-mild-cuda-20260927.json)
@@ -821,3 +872,41 @@ on CPU and CUDA. Maximum position differences from the reference were
 driver: it has no hard-collision or pruning integration and is not a
 production throughput claim. Its controller uses the worst per-trajectory
 scaled RMS error when choosing a shared step.
+
+### Near-wall collision location
+
+[`run_collision_location_convergence.py`](run_collision_location_convergence.py)
+compares event-localized contact states for RK4 and DOP853 against fine RK4
+references. It uses a seeded outward-going beamlet with 3–5 mm initial radial
+clearance, 0.9–2.2 m/s transverse speed, the 5 mrad tilted bore, and the
+packaged full-potential TlF lens. The 512-ray fine reference had 108 interior
+side-wall contacts and 28 bore entrance contacts. CPU RK4-16/32 and CUDA
+RK4-32 mismatched collision IDs; RK4-64 and higher and every tested DOP853
+step count preserved IDs. Interior maximum contact errors were
+287 µm for RK4-64, 0.44 µm for RK4-128, 155 µm for DOP853-32, and 1.19 µm
+for DOP853-64 on both devices. At these step counts, CPU timings were 0.65,
+1.26, 0.72, and 1.33 s; CUDA timings were 2.02, 3.85, 2.19, and 4.13 s,
+respectively. For this sample, RK4-128 and DOP853-64 meet a 25 µm maximum
+position target for interior contacts. The CPU 2,048-to-4,096-step reference
+refinement changed the maximum position by 0.023 µm overall; CUDA's
+1,024-to-2,048-step refinement changed it by 0.046 µm. These differences
+estimate reference sensitivity, not rigorous error bounds. Check step choice
+against the application's own near-wall source.
+
+The matched [10k CPU](results/collision-location-throughput-cpu-10k.json) and
+[CUDA](results/collision-location-throughput-cuda-10k.json) throughput runs
+used one warmup and three timed repeats for each method. RK4-128 had median
+times of 3.30 s on CPU (3.284–3.306 s samples) and 4.19 s on CUDA
+(4.114–4.285 s). DOP853-64 took 3.79 s on CPU (3.745–3.852 s) and 4.26 s
+on CUDA (4.240–4.263 s). Both rejected 2,938 rays and their rejected particle
+IDs matched exactly on each device. DOP853 was about 15% slower on this CPU
+batch. The CUDA medians differed by about 2%, and their sample ranges overlap,
+so there is no robust CUDA throughput ranking here. Reproduce the CPU pilot with
+`python benchmarks/run_collision_location_convergence.py --device cpu --particles 128 --throughput-particles 10000 --throughput-cases rk4:128 dop853:64 --throughput-warmups 1 --steps 64 --reference-steps 256 512 --repeats 3 --integrators rk4 --output benchmarks/results/collision-location-throughput-cpu-10k.json`.
+Use `--device cuda` and the CUDA output path for the GPU run. Raw convergence records are in
+[`collision-location-convergence-cpu.json`](results/collision-location-convergence-cpu.json)
+and [`collision-location-convergence-cuda.json`](results/collision-location-convergence-cuda.json).
+Reproduce the saved CPU convergence run with
+`python benchmarks/run_collision_location_convergence.py --device cpu --particles 512 --steps 16 32 64 128 256 --reference-steps 2048 4096 --repeats 3`.
+The saved CUDA convergence run used
+`--device cuda --particles 512 --steps 32 64 128 --reference-steps 1024 2048 --repeats 1`.

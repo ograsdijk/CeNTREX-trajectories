@@ -225,6 +225,15 @@ the legacy `Bore` instead takes a start `z` and `length`. Large gradient graphs
 retain integration intermediates, so use smaller
 particle batches for inverse loops than for forward-only scans.
 
+For precise contact coordinates in the fitted TlF lens, the [near-wall
+convergence benchmark](benchmarks/README.md#near-wall-collision-location)
+found that `rk4` with 128 steps and `dop853` with 64 steps both preserved
+collision IDs and kept the largest interior-wall position error below 2 µm
+on its 512-ray stress sample. `dop853` with 16 steps preserved those IDs but
+had millimetre-scale contact error. The 16-step inverse setting is intended
+for scan-trace fitting; choose contact settings by rerunning convergence on
+the near-wall trajectories and geometry relevant to the application.
+
 For physical forward counts, use `propagate_z_hard`. It removes particles at
 aperture planes and after volume crossing checks, so later forces run
 on the surviving batch. Its `final_state` and `final_time` contain survivors
