@@ -88,12 +88,27 @@
       "minimum_system_available_gib": 13.748626708984375,
       "swap_in_bytes_delta": 0,
       "swap_out_bytes_delta": 0
-    }
-  ],
-  "skipped_chunk_sizes": [
+    },
     {
       "chunk_size": 49152,
-      "reason": "Measured peak RSS scaling projects about 23 GiB RSS; at current system availability of about 27 GiB, projected available headroom would be near 7 GiB. Skipped to retain paging headroom."
+      "chunks": 2,
+      "optimizer_two_pass_seconds": 26.923418699996546,
+      "optimizer_seconds_per_chunk": 13.461709349998273,
+      "optimizer_particles_per_second": 3651.2450775804564,
+      "total_seconds": 69.2045235002879,
+      "hard_validation_seconds": 11.639404500136152,
+      "peak_rss_bytes": 21252440064,
+      "peak_rss_gib": 19.792877197265625,
+      "fitted_offset_mm": 0.7600000000273152,
+      "fitted_voltage_v": 30442.50000000334,
+      "final_loss": 5.2143897498629785,
+      "output_file": "inverse-full-potential-cpu-98304-chunk49152-preflight-20260927.json",
+      "available_at_start_gib": 27.285709381103516,
+      "minimum_system_available_gib": 8.73337173461914,
+      "swap_in_bytes_delta": 0,
+      "swap_out_bytes_delta": 0
     }
-  ]
+  ],
+  "skipped_chunk_sizes": [],
+  "recommendation": "For this pilot, 49,152 was fastest and stayed above 8.7 GiB system-available RAM with no swap I/O; this is the best measured CPU chunk for the stated 64 GB machine. The full million-particle 49,152 run has not been measured."
 }

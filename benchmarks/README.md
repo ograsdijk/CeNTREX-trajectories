@@ -755,8 +755,8 @@ chunk was not tested and should not be inferred to fit from total card capacity.
 The [CPU sweep summary](results/inverse-full-potential-cpu-chunk-sweep-98304-20260927.json)
 compares the same 98,304 seeded particles with one Adam update, full-potential
 DOP853 at 16 steps, held-out and hard validation, and chunk sizes from 8,192
-to 32,768. Each [raw record](results/inverse-full-potential-cpu-98304-chunk24576-preflight-20260927.json)
-stores its configuration, timings, and peak process RSS. All four sizes gave
+to 49,152. Each [raw record](results/inverse-full-potential-cpu-98304-chunk24576-preflight-20260927.json)
+stores its configuration, timings, and peak process RSS. All five sizes gave
 the same fit to floating-point precision.
 
 | CPU particles per chunk | Total time | Optimizer pass | Peak RSS |
@@ -765,12 +765,15 @@ the same fit to floating-point precision.
 | 16,384 | 115.16 s | 43.61 s | 7.93 GB |
 | 24,576 | 97.05 s | 34.32 s | 11.64 GB |
 | 32,768 | 93.11 s | 33.50 s | 15.24 GB |
+| 49,152 | 69.20 s | 26.92 s | 21.25 GB |
 
 The 32,768 case saved only 2.4% of optimizer time relative to 24,576 while
-using 3.6 GB more process memory. The machine had 64 GB installed but about
-28.5 GiB available when the sweep began; 49,152 was skipped to avoid paging
-under that concurrent load. The 24,576 setting captures most of the measured
-gain and matches the GPU full-run chunk size for a direct hardware comparison.
+using 3.6 GB more process memory. The 49,152 case was substantially faster,
+peaking at 21.25 GB process RSS with 8.73 GiB minimum available system RAM
+and no swap I/O. The machine had 64 GB installed but about 28.5 GiB
+available when the sweep began. The 24,576 full run below matches the GPU
+chunk size for a direct hardware comparison; 49,152 is the fastest tested
+CPU size.
 
 The matched [million-particle CPU run at 24,576](results/inverse-full-potential-1000000-chunk24576-cpu-20260927.json)
 took 1,284.31 s, versus 653.31 s for [CUDA at the same chunk size](results/inverse-full-potential-1000000-chunk24576-cuda-20260927.json):
@@ -781,6 +784,17 @@ CPU peak process RSS was 11.89 GB, minimum available system memory was
 12.11 GiB, and monitoring recorded no swap I/O. Compared with the earlier
 8,192-chunk CPU result (2,029.33 s), the larger chunk reduced full runtime
 by 1.58× on this machine.
+
+The [million-particle CPU run at 49,152](results/inverse-full-potential-1000000-chunk49152-cpu-20260927.json)
+used 21 chunks and took 946.88 s, 1.36× faster than CPU at 24,576 and
+2.14× faster than the earlier CPU run at 8,192. Its two optimizer passes
+took 520.08 s, versus 655.61 s at 24,576. Fitted parameters, traces, and
+hard-survivor counts again agreed to floating-point precision. Peak process
+RSS was 21.92 GB; available system RAM stayed above 8.26 GiB, with no
+swap I/O. CUDA at its fastest tested 24,576 chunk size took 653.31 s, so
+it was 1.45× faster than this faster CPU configuration. The 24,576-to-24,576
+comparison above isolates device choice; this last ratio compares the
+fastest measured chunk size on each device.
 
 ### Fringe cutoff and adaptive driver checks
 

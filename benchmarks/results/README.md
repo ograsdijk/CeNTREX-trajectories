@@ -32,11 +32,14 @@ GPU fit and memory before those full runs.
 `inverse-full-potential-1000000-chunk24576-cuda-20260927.json` extend the
 DOP853 batch-size comparison to 24,576 particles with limited free VRAM.
 `inverse-full-potential-cpu-chunk-sweep-98304-20260927.json` summarizes the
-four `inverse-full-potential-cpu-98304-chunk*-preflight-20260927.json`
+five `inverse-full-potential-cpu-98304-chunk*-preflight-20260927.json`
 CPU runs on the same source and force model.
 `inverse-full-potential-1000000-chunk24576-cpu-20260927.json` is the
 million-particle CPU counterpart to the 24,576-chunk CUDA result. It includes
 system available-memory and swap-I/O monitoring.
+`inverse-full-potential-1000000-chunk49152-cpu-20260927.json` records the
+larger and faster million-particle CPU configuration, also with memory and
+swap monitoring.
 The four `field-cutoffs-*-10k-*-20260927.json` records and
 `adaptive-driver-32-cpu-cuda-20260927.json` also use the corrected model;
 the adaptive record has a narrower, collision-free scope.
