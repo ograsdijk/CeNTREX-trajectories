@@ -32,7 +32,15 @@ from benchmarks.run_integrator_accuracy_benchmark import (
     SEED,
     _make_physics,
     _numpy,
+    _source,
 )
+from Examples.inverse.laser_scan_adapter import laser_height_traces
+
+
+DETECTOR_SCAN_HEIGHTS_MM = (-3.0, -1.5, 0.0, 1.5, 3.0)
+DETECTOR_TIME_RANGE_MS = (5.0, 9.0)
+DETECTOR_TIME_BINS = 16
+DETECTOR_FOOTPRINT_MM = (4.0, 1.0)
 
 
 def _git(*args: str) -> str | None:
@@ -71,7 +79,8 @@ def _hit_rich_source(n: int, seed: int, tilt: float) -> np.ndarray:
 
 def _run(backend: Any, torch: Any, source: Any, n_steps: int,
          integrator: str, tilt: float, repeats: int,
-         device: str, warmups: int = 0) -> tuple[Any, list[float]]:
+         device: str, warmups: int = 0,
+         include_aperture: bool = False) -> tuple[Any, list[float]]:
     samples: list[float] = []
     result = None
     for run_index in range(warmups + repeats):
@@ -87,6 +96,7 @@ def _run(backend: Any, torch: Any, source: Any, n_steps: int,
             1.0,
             n_steps=n_steps,
             forces=physics["forces"],
+            apertures=(physics["aperture"],) if include_aperture else (),
             volumes=(physics["bore"],),
             z_save=(0.25, 0.75, 1.0),
             integrator=integrator,
@@ -123,6 +133,52 @@ def _ids_digest(ids: set[int]) -> str:
     return hashlib.sha256(values.tobytes()).hexdigest()
 
 
+def _hardware(torch: Any) -> dict[str, Any]:
+    cpu_model = platform.processor() or None
+    if sys.platform == "win32":
+        try:
+            import winreg
+
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            ) as key:
+                cpu_model = winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+        except (ImportError, OSError):
+            pass
+    try:
+        import psutil
+
+        memory_bytes = int(psutil.virtual_memory().total)
+    except ImportError:
+        memory_bytes = None
+    cuda_devices = []
+    if torch.cuda.is_available():
+        for index in range(torch.cuda.device_count()):
+            properties = torch.cuda.get_device_properties(index)
+            cuda_devices.append({
+                "index": index,
+                "name": properties.name,
+                "memory_bytes": int(properties.total_memory),
+                "capability": [properties.major, properties.minor],
+            })
+    driver_version = None
+    try:
+        driver_version = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
+            text=True, encoding="utf-8", stderr=subprocess.DEVNULL,
+        ).splitlines()[0].strip()
+    except (OSError, subprocess.CalledProcessError, IndexError):
+        pass
+    return {
+        "cpu_model": cpu_model,
+        "logical_cpu_count": os.cpu_count(),
+        "system_memory_bytes": memory_bytes,
+        "cuda_devices": cuda_devices,
+        "nvidia_driver_version": driver_version,
+    }
+
+
 def _contact_classification(hit: dict[str, Any], tilt: float) -> tuple[str, float, float]:
     state = np.asarray(hit["state"])
     c, s = np.cos(tilt), np.sin(tilt)
@@ -142,12 +198,41 @@ def _contact_classification(hit: dict[str, Any], tilt: float) -> tuple[str, floa
     return region, float(z_lens), radius
 
 
+def _detector_trace(result: Any) -> np.ndarray:
+    """Hard survivor laser-height/time trace using the inverse-fit adapter settings."""
+    states = result.final_state
+    times = result.final_time
+    torch = __import__("torch")
+    heights = torch.as_tensor(
+        DETECTOR_SCAN_HEIGHTS_MM, dtype=states.dtype, device=states.device
+    ) * 1e-3
+    edges = torch.linspace(
+        DETECTOR_TIME_RANGE_MS[0] * 1e-3,
+        DETECTOR_TIME_RANGE_MS[1] * 1e-3,
+        DETECTOR_TIME_BINS + 1,
+        dtype=states.dtype,
+        device=states.device,
+    )
+    trace = laser_height_traces(
+        states,
+        times,
+        heights,
+        edges,
+        footprint_width_x=DETECTOR_FOOTPRINT_MM[0] * 1e-3,
+        footprint_width_y=DETECTOR_FOOTPRINT_MM[1] * 1e-3,
+        smooth=False,
+    )["traces"]
+    return _numpy(trace).astype(np.float64)
+
+
 def _comparison(coarse: Any, reference: Any,
                 runtime_samples: list[float], reference_steps: int,
                 tilt: float) -> dict[str, Any]:
     ch, rh = _hits(coarse), _hits(reference)
     common = sorted(set(ch) & set(rh))
     same_kind = [pid for pid in common if ch[pid]["kind"] == rh[pid]["kind"]]
+    kind_differences = [pid for pid in common if ch[pid]["kind"] != rh[pid]["kind"]]
+    id_differences = sorted(set(ch) ^ set(rh))
     ref_classes = {pid: _contact_classification(rh[pid], tilt) for pid in rh}
     interior_ids = [pid for pid in same_kind if ref_classes[pid][0] == "interior_side_wall"]
     position = np.asarray([
@@ -169,8 +254,33 @@ def _comparison(coarse: Any, reference: Any,
         return {
             "median": float(np.quantile(values, 0.5)) if values.size else None,
             "p95": float(np.quantile(values, 0.95)) if values.size else None,
+            "p99": float(np.quantile(values, 0.99)) if values.size else None,
             "max": float(np.max(values)) if values.size else None,
         }
+
+    survivor_count = int(_numpy(coarse.hard_survival).astype(bool).sum())
+    reference_survivor_count = int(_numpy(reference.hard_survival).astype(bool).sum())
+    coarse_ids = _numpy(coarse.particle_ids).astype(np.int64)
+    reference_ids = _numpy(reference.particle_ids).astype(np.int64)
+    coarse_states = _numpy(coarse.final_state)
+    reference_states = _numpy(reference.final_state)
+    coarse_state_by_id = {int(pid): coarse_states[i] for i, pid in enumerate(coarse_ids)}
+    reference_state_by_id = {int(pid): reference_states[i] for i, pid in enumerate(reference_ids)}
+    common_survivors = sorted(set(coarse_state_by_id) & set(reference_state_by_id))
+    detector_position_error = np.asarray([
+        np.linalg.norm(coarse_state_by_id[pid][:3] - reference_state_by_id[pid][:3])
+        for pid in common_survivors
+    ])
+    detector_velocity_error = np.asarray([
+        np.linalg.norm(coarse_state_by_id[pid][3:] - reference_state_by_id[pid][3:])
+        for pid in common_survivors
+    ])
+    survivor_id_differences = sorted(set(coarse_state_by_id) ^ set(reference_state_by_id))
+    coarse_trace = _detector_trace(coarse)
+    reference_trace = _detector_trace(reference)
+    trace_difference = coarse_trace - reference_trace
+    reference_l1 = float(np.abs(reference_trace).sum())
+    reference_l2 = float(np.linalg.norm(reference_trace.ravel()))
 
     return {
         "reference_steps": reference_steps,
@@ -180,6 +290,35 @@ def _comparison(coarse: Any, reference: Any,
         "common_hit_count": len(common),
         "compared_same_kind_hit_count": len(same_kind),
         "collision_id_symmetric_difference_count": len(set(ch) ^ set(rh)),
+        "collision_id_difference_sample": id_differences[:20],
+        "collision_kind_difference_count": len(kind_differences),
+        "collision_kind_difference_sample": kind_differences[:20],
+        "detected_particle_count": survivor_count,
+        "reference_detected_particle_count": reference_survivor_count,
+        "detected_particle_count_difference": survivor_count - reference_survivor_count,
+        "detected_particle_id_symmetric_difference_count": len(survivor_id_differences),
+        "detected_particle_id_difference_sample": survivor_id_differences[:20],
+        "compared_same_detector_id_count": len(common_survivors),
+        "detector_position_error_m": summary(detector_position_error),
+        "detector_velocity_error_m_per_s": summary(detector_velocity_error),
+        "detector_trace": {
+            "coarse_total_counts": float(coarse_trace.sum()),
+            "reference_total_counts": float(reference_trace.sum()),
+            "signed_total_count_difference": float(coarse_trace.sum() - reference_trace.sum()),
+            "reference_l1_counts": reference_l1,
+            "reference_l2_counts": reference_l2,
+            "absolute_l1_difference_counts": float(np.abs(trace_difference).sum()),
+            "absolute_l2_difference_counts": float(np.linalg.norm(trace_difference.ravel())),
+            "relative_l1_error": (
+                float(np.abs(trace_difference).sum() / reference_l1)
+                if reference_l1 > 0 else None
+            ),
+            "relative_l2_error": (
+                float(np.linalg.norm(trace_difference.ravel()) / reference_l2)
+                if reference_l2 > 0 else None
+            ),
+            "reference_trace_zero": reference_l1 == 0.0,
+        },
         "reference_contact_regions": region_counts,
         "reference_contact_lens_z_m": {
             "min": min((value[1] for value in ref_classes.values()), default=None),
@@ -208,13 +347,20 @@ def main() -> None:
     parser.add_argument("--steps", type=int, nargs="+", default=(16, 32, 64, 128, 256))
     parser.add_argument("--reference-steps", type=int, nargs="+", default=(2048, 4096))
     parser.add_argument("--integrators", nargs="+", choices=("rk4", "dop853"), default=("rk4", "dop853"))
+    parser.add_argument("--cases", nargs="+", default=None,
+                        help="method-specific cases such as rk4:32 rk4:64 dop853:16")
+    parser.add_argument("--sources", nargs="+", choices=("typical", "interior_wall"),
+                        default=("interior_wall",),
+                        help="typical detector beam and/or contact-rich interior-wall beam")
+    parser.add_argument("--reference-device", choices=("same", "cpu"), default="same",
+                        help="compute references on the tested device or CPU (for shared CPU reference parity)")
     parser.add_argument("--tilt", type=float, default=0.005)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
-    if args.particles < 1 or args.throughput_particles < 0 or args.repeats < 1 or args.throughput_warmups < 0 or any(n < 1 for n in args.steps + args.reference_steps):
+    if args.particles < 1 or args.throughput_particles < 0 or args.repeats < 1 or args.throughput_warmups < 0 or any(n < 1 for n in (*args.steps, *args.reference_steps)):
         parser.error("particle, repeat, and step counts must be positive")
     if min(args.reference_steps) <= max(args.steps):
         parser.error("reference step counts must exceed every tested step count")
@@ -230,6 +376,21 @@ def main() -> None:
                 throughput_cases.append((method, parsed_count))
         except ValueError:
             parser.error("throughput-cases must contain rk4:N or dop853:N values")
+    cases = None
+    if args.cases is not None:
+        try:
+            cases = []
+            for item in args.cases:
+                method, count = item.split(":", 1)
+                parsed_count = int(count)
+                if method not in ("rk4", "dop853") or method not in args.integrators or parsed_count < 1:
+                    raise ValueError(item)
+                cases.append((method, parsed_count))
+        except ValueError:
+            parser.error("cases must contain selected integrator:positive-step-count values")
+    candidate_cases = cases or [
+        (integrator, steps) for integrator in args.integrators for steps in args.steps
+    ]
 
     import torch
     from centrex_trajectories import differentiable as backend
@@ -237,23 +398,35 @@ def main() -> None:
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA requested but unavailable")
 
-    source_np = _hit_rich_source(args.particles, args.seed, args.tilt)
-    source = torch.as_tensor(source_np, dtype=torch.float64, device=args.device)
-    # Refine RK4 once beyond the primary reference and compare reference hit
-    # locations to expose uncertainty in the nominally fine reference.
-    refs: dict[int, Any] = {}
-    reference_timing: dict[int, list[float]] = {}
-    with torch.no_grad():
-        for steps in args.reference_steps:
-            refs[steps], reference_timing[steps] = _run(
-                backend, torch, source, steps, "rk4", args.tilt, 1, args.device
-            )
-        rows = []
-        for integrator in args.integrators:
-            for steps in args.steps:
+    source_generators = {
+        "typical": lambda: _source(args.particles, args.seed),
+        "interior_wall": lambda: _hit_rich_source(args.particles, args.seed, args.tilt),
+    }
+    source_runs: dict[str, dict[str, Any]] = {}
+    for source_name in args.sources:
+        include_aperture = source_name == "typical"
+        source_np = source_generators[source_name]()
+        tested_source = torch.as_tensor(source_np, dtype=torch.float64, device=args.device)
+        reference_device = "cpu" if args.reference_device == "cpu" else args.device
+        reference_source = torch.as_tensor(source_np, dtype=torch.float64, device=reference_device)
+        # Refine RK4 once beyond the primary reference and compare reference hit
+        # locations to expose sensitivity. CPU references can be shared across
+        # separate CPU and CUDA runs for an explicit device parity check.
+        refs: dict[int, Any] = {}
+        reference_timing: dict[int, list[float]] = {}
+        with torch.no_grad():
+            for reference_steps in args.reference_steps:
+                refs[reference_steps], reference_timing[reference_steps] = _run(
+                    backend, torch, reference_source, reference_steps,
+                    "rk4", args.tilt, 1, reference_device,
+                    include_aperture=include_aperture,
+                )
+            rows = []
+            for integrator, steps in candidate_cases:
                 result, samples = _run(
-                    backend, torch, source, steps, integrator, args.tilt,
-                    args.repeats, args.device,
+                    backend, torch, tested_source, steps, integrator,
+                    args.tilt, args.repeats, args.device,
+                    include_aperture=include_aperture,
                 )
                 for reference_steps in args.reference_steps:
                     rows.append({
@@ -265,12 +438,26 @@ def main() -> None:
                         ),
                     })
 
-    uncertainty = None
-    if len(args.reference_steps) >= 2:
-        low, high = args.reference_steps[-2:]
-        uncertainty = _comparison(
-            refs[low], refs[high], reference_timing[low], high, args.tilt
-        )
+        uncertainty = None
+        if len(args.reference_steps) >= 2:
+            low, high = args.reference_steps[-2:]
+            uncertainty = _comparison(
+                refs[low], refs[high], reference_timing[low], high, args.tilt
+            )
+        source_runs[source_name] = {
+            "propagation_geometry": {
+                "lens_bore": "TiltedBore, radius 0.022225 m, span 0.25 to 0.75 m",
+                "entrance_aperture": (
+                    {"radius_m": 0.018, "z_m": 0.10}
+                    if include_aperture else None
+                ),
+            },
+            "reference_refinement": {
+                "comparison": uncertainty,
+                "interpretation": "difference between the two finest references; estimate of reference sensitivity, not a rigorous error bound",
+            },
+            "runs": rows,
+        }
     throughput_rows = []
     throughput_hit_ids: dict[tuple[str, int], set[int]] = {}
     if args.throughput_particles:
@@ -281,8 +468,7 @@ def main() -> None:
         )
         with torch.no_grad():
             selected_throughput_cases = throughput_cases or [
-                (integrator, steps)
-                for integrator in args.integrators for steps in args.steps
+                (integrator, steps) for integrator, steps in candidate_cases
             ]
             for integrator, steps in selected_throughput_cases:
                 large_result, timing_samples = _run(
@@ -328,11 +514,11 @@ def main() -> None:
         "environment": {
             "python": sys.version,
             "platform": platform.platform(),
-            "processor": platform.processor(),
-            "logical_cpu_count": os.cpu_count(),
+            "hardware": _hardware(torch),
             "numpy": np.__version__,
             "torch": torch.__version__,
             "device": args.device,
+            "reference_device": args.reference_device,
             "throughput_particles": args.throughput_particles,
             "throughput_cases": args.throughput_cases,
             "throughput_warmups": args.throughput_warmups,
@@ -340,43 +526,64 @@ def main() -> None:
         "settings": {
             "seed": args.seed,
             "particles": args.particles,
+            "sources": args.sources,
             "steps": args.steps,
             "integrators": args.integrators,
+            "cases": candidate_cases,
             "reference_steps": args.reference_steps,
             "reference_integrator": "RK4",
             "repeats": args.repeats,
             "tilt_rad": args.tilt,
             "force_model": "full_potential packaged TlF COMSOL polynomial lens",
             "force_field_span_m": [0.05, 0.95],
-            "mechanical_bore": "TiltedBore, radius 0.022225 m, span 0.25–0.75 m",
+            "mechanical_bore": "TiltedBore, radius 0.022225 m, span 0.25 to 0.75 m",
             "field_evaluation_guard_m": 0.001,
             "collision_detection": "events, 8 Hermite probe intervals per step",
+            "detector_trace": {
+                "implementation": "Examples.inverse.laser_scan_adapter.laser_height_traces",
+                "survivors": "hard propagated final survivors",
+                "scan_heights_mm": DETECTOR_SCAN_HEIGHTS_MM,
+                "time_range_ms": DETECTOR_TIME_RANGE_MS,
+                "time_bins": DETECTOR_TIME_BINS,
+                "footprint_width_x_y_mm": DETECTOR_FOOTPRINT_MM,
+                "edge_mode": "hard spatial and time binning",
+            },
             "device": args.device,
-            "source": {
-                "generation": "seeded outward-going near-wall rays generated by this runner",
-                "initial_radial_clearance_m": [0.003, 0.005],
-                "radial_speed_m_per_s": [0.9, 2.2],
-                "transverse_speed_jitter_m_per_s": 0.03,
-                "longitudinal_speed_m_per_s": [120.0, 180.0],
+            "source_definitions": {
+                "typical": {
+                    "generation": "seeded beam from the standard integrator accuracy benchmark source generator",
+                    "initial_transverse_position_normal_sigma_m": 0.001,
+                    "transverse_velocity_normal_sigma_m_per_s": 0.5,
+                    "longitudinal_velocity_uniform_m_per_s": [120.0, 180.0],
+                    "entrance_aperture": "CircularAperture at z=0.10 m, radius=0.018 m",
+                },
+                "interior_wall": {
+                    "generation": "seeded outward-going near-wall rays generated by this runner",
+                    "initial_radial_clearance_m": [0.003, 0.005],
+                    "radial_speed_m_per_s": [0.9, 2.2],
+                    "transverse_speed_jitter_m_per_s": 0.03,
+                    "longitudinal_speed_m_per_s": [120.0, 180.0],
+                    "entrance_aperture": "disabled to isolate interior lens-wall contacts",
+                },
             },
         },
-        "reference_refinement": {
-            "comparison": uncertainty,
-            "interpretation": "difference between the two finest references; estimate of reference sensitivity, not a rigorous error bound",
-        },
-        "runs": rows,
+        "source_runs": source_runs,
         "throughput_runs": throughput_rows,
     }
-    output_path = args.output or Path(f"benchmarks/results/collision-location-convergence-{args.device}.json")
+    source_tag = "-".join(args.sources)
+    output_path = args.output or Path(
+        f"benchmarks/results/collision-location-accuracy-{source_tag}-{args.particles}-{args.device}.json"
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8", newline="\n")
     print("Wrote", output_path)
-    for row in rows:
-        cmp = row["comparison"]
-        print(row["integrator"], row["steps"], "vs", cmp["reference_steps"],
-              "hits", cmp["coarse_hit_count"], "same", cmp["same_hit_ids_and_kinds"],
-              "max position error", cmp["contact_position_error_m"]["max"],
-              "median s", cmp["forward_median_seconds"])
+    for source_name, source_data in source_runs.items():
+        for row in source_data["runs"]:
+            cmp = row["comparison"]
+            print(source_name, row["integrator"], row["steps"], "vs", cmp["reference_steps"],
+                  "hits", cmp["coarse_hit_count"], "same", cmp["same_hit_ids_and_kinds"],
+                  "max position error", cmp["contact_position_error_m"]["max"],
+                  "median s", cmp["forward_median_seconds"])
 
 
 if __name__ == "__main__":

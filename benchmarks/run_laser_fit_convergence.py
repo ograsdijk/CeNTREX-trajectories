@@ -15,9 +15,12 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
+import os
 import platform
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -51,7 +54,11 @@ def parse_args() -> argparse.Namespace:
                         help="prefix of seeded rows for hard survivor/trace comparison; 0 disables")
     parser.add_argument("--held-out-particles", type=int, default=128,
                         help="independent-seed smooth-trace score size; 0 disables")
+    parser.add_argument("--target-from", type=Path, default=None,
+                        help="load reference_target.trace_counts from another run JSON")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--resume", action="store_true",
+                        help="resume completed fit configurations from an interrupted output JSON")
     args = parser.parse_args()
     if min(args.particles, args.chunk_size, args.reference_steps,
            args.reference_sensitivity_steps, args.max_iterations) < 1:
@@ -102,6 +109,116 @@ def sync(device: torch.device) -> None:
         torch.cuda.synchronize(device)
 
 
+def host_memory_snapshot() -> tuple[int | None, int | None, int | None, int | None]:
+    """Return current RSS, available/total RAM, and lifetime peak RSS in bytes."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class MemoryStatusEx(ctypes.Structure):
+                _fields_ = [("dwLength", wintypes.DWORD), ("dwMemoryLoad", wintypes.DWORD),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+            status = MemoryStatusEx()
+            status.dwLength = ctypes.sizeof(status)
+            available = None
+            total = None
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                available = int(status.ullAvailPhys)
+                total = int(status.ullTotalPhys)
+
+            class ProcessMemoryCounters(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                            ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("PagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("NonPagedPoolUsage", ctypes.c_size_t),
+                            ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+
+            counters = ProcessMemoryCounters()
+            counters.cb = ctypes.sizeof(counters)
+            kernel32 = ctypes.windll.kernel32
+            kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+            psapi = ctypes.windll.psapi
+            psapi.GetProcessMemoryInfo.argtypes = [ctypes.c_void_p,
+                                                   ctypes.POINTER(ProcessMemoryCounters), wintypes.DWORD]
+            psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+            process = kernel32.GetCurrentProcess()
+            rss = None
+            lifetime_peak = None
+            if psapi.GetProcessMemoryInfo(process, ctypes.byref(counters), counters.cb):
+                rss = int(counters.WorkingSetSize)
+                lifetime_peak = int(counters.PeakWorkingSetSize)
+            return rss, available, total, lifetime_peak
+        except (AttributeError, OSError):
+            return None, None, None, None
+    try:
+        import resource
+        lifetime_peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        if sys.platform != "darwin":
+            lifetime_peak *= 1024
+        rss = None
+        if sys.platform.startswith("linux"):
+            with Path("/proc/self/statm").open(encoding="ascii") as statm:
+                resident_pages = int(statm.read().split()[1])
+            rss = resident_pages * os.sysconf("SC_PAGE_SIZE")
+        else:
+            rss = None
+        available = int(os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
+        total = int(os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
+        return rss, available, total, lifetime_peak
+    except (ImportError, OSError, ValueError):
+        return None, None, None, None
+
+
+class MemoryMonitor:
+    """Sample process peak RSS and system headroom while one fit is running."""
+
+    def __init__(self, interval_seconds: float = 0.2) -> None:
+        self.interval_seconds = interval_seconds
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._sample_loop, daemon=True)
+        self.peak_rss_bytes: int | None = None
+        self.lifetime_peak_rss_bytes: int | None = None
+        self.minimum_available_ram_bytes: int | None = None
+        self.total_ram_bytes: int | None = None
+
+    def _sample(self) -> None:
+        rss, available, total, lifetime_peak = host_memory_snapshot()
+        if rss is not None:
+            self.peak_rss_bytes = max(self.peak_rss_bytes or 0, rss)
+        if available is not None:
+            self.minimum_available_ram_bytes = min(
+                self.minimum_available_ram_bytes or available, available
+            )
+        if total is not None:
+            self.total_ram_bytes = total
+        if lifetime_peak is not None:
+            self.lifetime_peak_rss_bytes = max(self.lifetime_peak_rss_bytes or 0, lifetime_peak)
+
+    def _sample_loop(self) -> None:
+        while not self._stop.wait(self.interval_seconds):
+            self._sample()
+
+    def start(self) -> None:
+        self._sample()
+        self._thread.start()
+
+    def stop(self) -> dict[str, int | None]:
+        self._sample()
+        self._stop.set()
+        self._thread.join()
+        return {
+            "host_fit_peak_rss_bytes": self.peak_rss_bytes,
+            "host_process_lifetime_peak_rss_bytes": self.lifetime_peak_rss_bytes,
+            "host_minimum_available_ram_bytes": self.minimum_available_ram_bytes,
+            "host_total_ram_bytes": self.total_ram_bytes,
+        }
+
+
 def trace_for(source_chunks, y_mm, voltage_ratio, args, context):
     heights, edges, aperture, volumes = context
     total = None
@@ -131,7 +248,7 @@ def hard_trace_for(source_chunks, y_mm, voltage_ratio, args, context):
     return total, survivors
 
 
-def fit_one(source_chunks, target, context, cli, integrator, steps, start):
+def fit_one_impl(source_chunks, target, context, cli, integrator, steps, start):
     args = make_fit_args(integrator, steps)
     heights, edges, aperture, volumes = context
     y_fit = torch.nn.Parameter(torch.tensor(start[0], device=target.device, dtype=target.dtype))
@@ -153,19 +270,25 @@ def fit_one(source_chunks, target, context, cli, integrator, steps, start):
     def loss_from_total(trace):
         return ((trace - target) * scale).square().mean()
 
+    if target.device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(target.device)
     sync(target.device)
     start_time = time.perf_counter()
     initial_prediction = fit.predict_additive(source_chunks, predict)
     initial_loss = float(loss_from_total(initial_prediction).cpu())
     losses = []
+    evaluation_seconds = []
 
     def closure():
+        evaluation_started = time.perf_counter()
         optimizer.zero_grad(set_to_none=True)
         evaluated = fit.two_pass_additive_objective(source_chunks, predict, loss_from_total, parameters)
         if any(not torch.isfinite(g).all().item() for g in evaluated.gradients):
             raise FloatingPointError(f"non-finite gradient for {integrator}/{steps}")
         y_fit.grad, voltage_fit.grad = evaluated.gradients
         losses.append(float(evaluated.loss.cpu()))
+        sync(target.device)
+        evaluation_seconds.append(time.perf_counter() - evaluation_started)
         return evaluated.loss
 
     optimizer.step(closure)
@@ -182,6 +305,13 @@ def fit_one(source_chunks, target, context, cli, integrator, steps, start):
     final_gradient_norm = float(torch.linalg.vector_norm(torch.stack([
         g.detach() for g in final_objective.gradients
     ])).cpu())
+    optimizer_state = optimizer.state[y_fit]
+    if final_gradient_norm <= 1e-9:
+        stop_reason = "gradient_tolerance"
+    elif int(optimizer_state.get("n_iter", 0)) >= cli.max_iterations:
+        stop_reason = "max_iterations"
+    else:
+        stop_reason = "stopped_before_iteration_cap; inspect closure history and tolerance_change"
     return {
         "integrator": integrator,
         "steps": steps,
@@ -197,28 +327,80 @@ def fit_one(source_chunks, target, context, cli, integrator, steps, start):
         },
         "initial_loss_vs_fine_target": initial_loss,
         "final_loss_vs_fine_target": float(loss_from_total(final_prediction).cpu()),
+        "objective_loss_multiplier": scale,
         "optimizer_closure_losses": losses,
-        "optimizer_iterations": int(optimizer.state[y_fit].get("n_iter", 0)),
-        "optimizer_function_evaluations": int(optimizer.state[y_fit].get("func_evals", 0)),
+        "optimizer_closure_evaluation_seconds": evaluation_seconds,
+        "optimizer_iterations": int(optimizer_state.get("n_iter", 0)),
+        "optimizer_function_evaluations": int(optimizer_state.get("func_evals", 0)),
+        "optimizer_stop_reason": stop_reason,
         "final_gradient_norm": final_gradient_norm,
         "optimizer_converged_by_gradient_tolerance": final_gradient_norm <= 1e-9,
         "trace_metrics_vs_fine_target": metrics,
         "trace_counts_fitted": final_prediction.detach().cpu().tolist(),
         "optimizer_elapsed_seconds": elapsed,
+        "cuda_peak_allocated_bytes": (
+            int(torch.cuda.max_memory_allocated(target.device))
+            if target.device.type == "cuda" else None
+        ),
+        "cuda_peak_reserved_bytes": (
+            int(torch.cuda.max_memory_reserved(target.device))
+            if target.device.type == "cuda" else None
+        ),
     }
 
 
+def fit_one(source_chunks, target, context, cli, integrator, steps, start):
+    """Run a fit and stop its memory sampler even if the optimizer raises."""
+    memory_monitor = MemoryMonitor()
+    memory_monitor.start()
+    try:
+        result = fit_one_impl(source_chunks, target, context, cli, integrator, steps, start)
+    finally:
+        host_memory = memory_monitor.stop()
+    result.update(host_memory)
+    return result
+
+
 def environment(device: torch.device) -> dict[str, Any]:
+    properties = torch.cuda.get_device_properties(device) if device.type == "cuda" else None
+    cpu_name = platform.processor() or platform.uname().processor
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                                r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+                exact_name = winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+                if exact_name:
+                    cpu_name = exact_name
+        except OSError:
+            pass
     return {
         "python": sys.version,
         "platform": platform.platform(),
         "torch": torch.__version__,
         "cuda_version": torch.version.cuda,
         "device": str(device),
-        "device_name": torch.cuda.get_device_name(device) if device.type == "cuda" else platform.processor(),
+        "device_name": torch.cuda.get_device_name(device) if device.type == "cuda" else cpu_name,
+        "device_memory_bytes": int(properties.total_memory) if properties else None,
+        "host_total_ram_bytes": host_memory_snapshot()[2],
+        "cpu_count_logical": os.cpu_count(),
         "numpy": np.__version__,
         "git": fit.git_metadata(),
     }
+
+
+def atomic_write(path: Path, result: dict[str, Any]) -> None:
+    """Flush a complete, valid JSON checkpoint so interrupted sweeps can resume."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def fit_key(item: dict[str, Any]) -> tuple[str, int, float, float]:
+    start = item["start"]
+    return (item["integrator"], int(item["steps"]),
+            float(start["source_y_offset_mm"]), float(start["voltage_ratio"]))
 
 
 def main() -> None:
@@ -227,6 +409,64 @@ def main() -> None:
         "cuda" if cli.device == "cuda" or (cli.device == "auto" and torch.cuda.is_available()) else "cpu"
     )
     dtype = torch.float32 if cli.dtype == "float32" else torch.float64
+    repository = Path(__file__).resolve().parents[1]
+    fingerprint_paths = (
+        Path(__file__).resolve(),
+        Path(fit.__file__).resolve(),
+        repository / "Examples" / "inverse" / "laser_scan_adapter.py",
+        repository / "centrex_trajectories" / "differentiable.py",
+    )
+    code_fingerprints = {
+        str(path.relative_to(repository)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in fingerprint_paths
+    }
+    signature = {
+        "particles": cli.particles, "chunk_size": cli.chunk_size,
+        "seed": cli.seed, "severity": cli.severity, "dtype": cli.dtype,
+        "device": str(device),
+        "code_fingerprints_sha256": code_fingerprints,
+        "shared_target_sha256": (
+            hashlib.sha256(cli.target_from.read_bytes()).hexdigest()
+            if cli.target_from is not None else None
+        ),
+        "cases": [{"integrator": method, "steps": steps} for method, steps in cli.cases],
+        "reference_integrator": cli.reference_integrator,
+        "reference_steps": cli.reference_steps,
+        "reference_sensitivity_steps": cli.reference_sensitivity_steps,
+        "starts": [{"source_y_offset_mm": s[0], "voltage_ratio": s[1]} for s in cli.starts],
+        "max_iterations": cli.max_iterations,
+        "hard_validation_particles": cli.hard_validation_particles,
+        "held_out_particles": cli.held_out_particles,
+        "target_and_source": {
+            "source_generator": "fit.make_source",
+            "source_seed": cli.seed,
+            "truth_source_y_offset_mm": 0.7,
+            "truth_voltage_ratio": 1.0,
+            "truth_voltage_V": fit.TRUE_VOLTAGE_V,
+        },
+        "physics": {
+            "force_model": "full_potential", "lens_tilt_mrad": 0.0,
+            "field_start": fit.FIELD_START, "field_stop": fit.FIELD_STOP,
+            "field_evaluation_buffer_m": fit.FIELD_EVALUATION_BUFFER_M,
+            "collision_detection": "events", "collision_substeps": 8,
+            "smooth_width": 2.5e-4, "footprint_x_mm": 4.0, "footprint_y_mm": 1.0,
+            "laser_edge_width": 2.5e-4, "time_edge_width": 2.0e-5,
+            "scan_heights_mm": [-3.0, -1.5, 0.0, 1.5, 3.0],
+            "time_range_ms": [5.0, 9.0], "time_bins": 16,
+        },
+        "optimizer": {
+            "name": "L-BFGS", "line_search": "strong_wolfe", "lr": 1.0,
+            "max_iterations": cli.max_iterations, "max_function_evaluations": cli.max_iterations * 2,
+            "tolerance_grad": 1e-9, "tolerance_change": 1e-12,
+        },
+    }
+    previous: dict[str, Any] = {}
+    if cli.resume:
+        if not cli.output.exists():
+            raise SystemExit(f"cannot resume: output does not exist: {cli.output}")
+        previous = json.loads(cli.output.read_text(encoding="utf-8"))
+        if previous.get("run_signature") != signature:
+            raise SystemExit("cannot resume: output run signature differs from requested configuration")
     source = fit.make_source(cli.particles, cli.seed, cli.severity, dtype).to(device)
     chunks = fit.chunks_of(source, cli.chunk_size)
     reference_args = make_fit_args(cli.reference_integrator, cli.reference_steps)
@@ -238,11 +478,40 @@ def main() -> None:
     true_y = torch.tensor(0.7, device=device, dtype=dtype)
     true_v = torch.tensor(1.0, device=device, dtype=dtype)
 
-    sync(device)
-    target_started = time.perf_counter()
-    target = trace_for(chunks, true_y, true_v, reference_args, context)
-    sync(device)
-    target_seconds = time.perf_counter() - target_started
+    shared_target_metadata = None
+    if cli.target_from is not None:
+        shared_run = json.loads(cli.target_from.read_text(encoding="utf-8"))
+        shared_signature = shared_run.get("run_signature")
+        if not isinstance(shared_signature, dict):
+            raise SystemExit("--target-from file has no run_signature; use a current benchmark output")
+        must_match = (
+            "particles", "seed", "severity", "dtype", "reference_integrator",
+            "reference_steps", "reference_sensitivity_steps", "target_and_source",
+            "physics", "code_fingerprints_sha256",
+        )
+        mismatched = [key for key in must_match if shared_signature.get(key) != signature.get(key)]
+        trace_counts = shared_run.get("reference_target", {}).get("trace_counts")
+        if mismatched:
+            raise SystemExit("--target-from configuration mismatch: " + ", ".join(mismatched))
+        if not isinstance(trace_counts, list):
+            raise SystemExit("--target-from file has no reference_target.trace_counts")
+        target = torch.as_tensor(trace_counts, device=device, dtype=dtype)
+        if target.shape != (5, 16) or not torch.isfinite(target).all().item():
+            raise SystemExit("--target-from trace must be a finite 5-by-16 scan array")
+        target_seconds = 0.0
+        shared_target_metadata = {
+            "path": str(cli.target_from),
+            "sha256": signature["shared_target_sha256"],
+            "source_device": shared_signature.get("device"),
+            "source_revision": shared_run.get("environment", {}).get("git", {}).get("revision"),
+            "source_generation_seconds": shared_run.get("reference_target", {}).get("generation_seconds"),
+        }
+    else:
+        sync(device)
+        target_started = time.perf_counter()
+        target = trace_for(chunks, true_y, true_v, reference_args, context)
+        sync(device)
+        target_seconds = time.perf_counter() - target_started
     sensitivity_args = make_fit_args(cli.reference_integrator, cli.reference_sensitivity_steps)
     sensitivity_target = trace_for(chunks, true_y, true_v, sensitivity_args, context)
     reference_grid_sensitivity = {
@@ -255,18 +524,47 @@ def main() -> None:
         "fine_trace_counts": sensitivity_target.detach().cpu().tolist(),
     }
 
-    configurations = []
+    configurations = list(previous.get("fits", []))
+    completed = {fit_key(item) for item in configurations}
+    checkpoint = {
+        "schema_version": 2,
+        "benchmark": "synthetic laser inverse-fit integrator convergence",
+        "status": "running",
+        "timestamp_utc": previous.get("timestamp_utc", dt.datetime.now(dt.timezone.utc).isoformat()),
+        "run_signature": signature,
+        "environment": environment(device),
+        "configuration": signature,
+        "reference_target": {"generation_seconds": target_seconds,
+                             "shared_from": shared_target_metadata,
+                             "trace_counts": target.detach().cpu().tolist()},
+        "reference_grid_sensitivity": reference_grid_sensitivity,
+        "fits": configurations,
+        "fine_optimizer_baseline": list(previous.get("fine_optimizer_baseline", [])),
+    }
+    atomic_write(cli.output, checkpoint)
     for integrator, steps in cli.cases:
         for start in cli.starts:
+            key = (integrator, steps, float(start[0]), float(start[1]))
+            if key in completed:
+                print(f"Skipping completed {integrator}/{steps} start={start}", flush=True)
+                continue
             print(f"Fitting {integrator}/{steps} from y={start[0]:g} mm, V/V0={start[1]:g}", flush=True)
             configurations.append(fit_one(
                 chunks, target, context, cli, integrator, steps, start
             ))
-    reference_fits = [
-        fit_one(chunks, target, context, cli, cli.reference_integrator,
-                cli.reference_steps, start)
-        for start in cli.starts
-    ]
+            checkpoint["fits"] = configurations
+            atomic_write(cli.output, checkpoint)
+    reference_fits = list(previous.get("fine_optimizer_baseline", []))
+    reference_completed = {fit_key(item) for item in reference_fits}
+    for start in cli.starts:
+        key = (cli.reference_integrator, cli.reference_steps, float(start[0]), float(start[1]))
+        if key not in reference_completed:
+            reference_fits.append(fit_one(
+                chunks, target, context, cli, cli.reference_integrator,
+                cli.reference_steps, start
+            ))
+            checkpoint["fine_optimizer_baseline"] = reference_fits
+            atomic_write(cli.output, checkpoint)
     ref_by_start = {
         (item["start"]["source_y_offset_mm"], item["start"]["voltage_ratio"]): item
         for item in reference_fits
@@ -328,11 +626,34 @@ def main() -> None:
             "reference_trace_counts": hard_ref.detach().cpu().tolist(),
             "candidates": hard_rows,
         }
+        fit_validation_chunks = fit.chunks_of(source[:hard_count], cli.chunk_size)
+        for item in all_fits:
+            candidate_args = make_fit_args(item["integrator"], item["steps"])
+            fitted_y = torch.tensor(item["fitted"]["source_y_offset_mm"], device=device, dtype=dtype)
+            fitted_v = torch.tensor(item["fitted"]["voltage_ratio"], device=device, dtype=dtype)
+            candidate_trace, candidate_survivors = hard_trace_for(
+                fit_validation_chunks, fitted_y, fitted_v, candidate_args, context
+            )
+            same_parameter_reference, reference_survivors = hard_trace_for(
+                fit_validation_chunks, fitted_y, fitted_v, reference_args, context
+            )
+            item["hard_validation_at_fitted_parameters"] = {
+                "particles": hard_count,
+                "candidate_survivors": candidate_survivors,
+                "fine_solver_survivors_at_same_parameters": reference_survivors,
+                "survivor_delta_vs_fine_solver": candidate_survivors - reference_survivors,
+                "trace_metrics_vs_fine_solver_at_same_parameters": fit.rmse_metrics(
+                    candidate_trace, same_parameter_reference, hard_count
+                ),
+                "candidate_trace_counts": candidate_trace.detach().cpu().tolist(),
+            }
 
     result = {
-        "schema_version": 1,
+        "schema_version": 2,
         "benchmark": "synthetic laser inverse-fit integrator convergence",
+        "status": "complete",
         "timestamp_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "run_signature": signature,
         "environment": environment(device),
         "configuration": {
             "particles": cli.particles,
@@ -357,6 +678,7 @@ def main() -> None:
         },
         "reference_target": {
             "generation_seconds": target_seconds,
+            "shared_from": shared_target_metadata,
             "trace_counts": target.detach().cpu().tolist(),
         },
         "reference_grid_sensitivity": reference_grid_sensitivity,
@@ -370,8 +692,7 @@ def main() -> None:
             "trace_metrics": "candidate fitted trace compared with the common fine-reference truth trace",
         },
     }
-    cli.output.parent.mkdir(parents=True, exist_ok=True)
-    cli.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    atomic_write(cli.output, result)
     print(json.dumps({"output": str(cli.output), "fits": len(configurations),
                       "reference_fits": len(reference_fits), "target_seconds": target_seconds}, indent=2))
 

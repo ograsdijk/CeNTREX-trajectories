@@ -1,0 +1,112 @@
+{
+  "created_utc": "2026-09-29T19:39:08.383271+00:00",
+  "plot_script_sha256": "8edfd08c715d252dff44e34243eb9ea1a1754e0eb39b01fa7fdf956119d02b0e",
+  "matplotlib_version": "3.10.8",
+  "inputs": [
+    {
+      "path": "benchmarks\\results\\laser-fit-convergence-cuda-20260928.json",
+      "sha256": "68d62e31c6f54af35413ed03e45b76e5b91084a92eb152f8a65bcd2e645df870"
+    },
+    {
+      "path": "benchmarks\\results\\collision-location-accuracy-typical-aperture-10000-cpu-20260928.json",
+      "sha256": "1f7f771417f175af0b105ad32e36a4661bdc01131bc9339533431ca644478f4e"
+    },
+    {
+      "path": "benchmarks\\results\\collision-location-accuracy-typical-interior_wall-10000-cpu-20260928.json",
+      "sha256": "47712aad74db9bd5e66a239e28329c7a6b4a3fa3e5e4682f26e70a343eddf0ae"
+    },
+    {
+      "path": "benchmarks\\results\\collision-location-accuracy-typical-interior_wall-10000-cuda-20260928.json",
+      "sha256": "7249d9894c70c5b23223e700934596e960ece5f4245dd1f0486b8001a106530e"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-100k-cpu-chunks-20260928.json",
+      "sha256": "445518cc949b41dd9014717652615b128d5491c0233278b25091e899ed558c3d"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-100k-cpu-pilot-20260928.json",
+      "sha256": "33124c58892b8ea5d58743a3feeb1469478025449b1b4e6f0b1c6579a911946c"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-100k-cpu-signal-chunks-20260929.json",
+      "sha256": "7f4d79ad17edc9a9247f0b178956d404b5fc597e7f9787723b6d6fed2a75bd13"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-100k-cuda-chunks-20260929.json",
+      "sha256": "c247e1bd8c35ad8e11f3c6c54708e4b272a8c3331a12afb50ab99f60c7b32535"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-100k-cuda-pilot-20260928.json",
+      "sha256": "22f6b2d6ff5c440612abaf64a44828d8c5db5ad2eadd308b3054ff30d9348610"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-100k-cuda-signal-chunks-20260929.json",
+      "sha256": "516679d813e5f0c3e68f9eb578fd8493277c43f023986a3388e7325014a75a33"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-500k-cpu-contact-20260929.json",
+      "sha256": "ac7f4ba5730888c1b355a6fb6c71300391c0aae4aab4ee5eecd4816ba0111095"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-500k-cpu-signal-20260929.json",
+      "sha256": "6f955ff23a8b64d46b4170204ad2f278bd809a850ad51cc00d4b6b11ee5297bf"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-500k-cuda-contact-20260929.json",
+      "sha256": "61daa9290718ceb590351c4b233620bf9ed6e9fa40c80bbf8799034ecec7b58b"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-500k-cuda-signal-20260929.json",
+      "sha256": "4359d55ab6ad137f1aa1de77eb1a0a0dab1accc59100ff766175bce9ebdde382"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-1m-cpu-contact-20260929.json",
+      "sha256": "95a0b3ed4f59789f1c7f25f6ad037d26eb9249cdc5397bba68ca9c01d4d1fcb8"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-1m-cpu-signal-20260929.json",
+      "sha256": "4d0a1e064d413b881deebf3f1905bd26f563bf5d61c5da4a4c5277eaeb161d5d"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-1m-cuda-contact-20260929.json",
+      "sha256": "15dd4ce84e6ae0d97967fb725776fb6bd0979b811ec69c6c1ad3f39fd8a2d618"
+    },
+    {
+      "path": "benchmarks\\results\\hard-throughput-1m-cuda-signal-20260929.json",
+      "sha256": "6070f19c704664c31b006d5ac20c9c559c2aedd4527940ea33eb83c0799d4844"
+    },
+    {
+      "path": "benchmarks\\results\\laser-fit-convergence-10k-cuda-20260929.json",
+      "sha256": "d7c8e44a48d47f39bb453cd2c01ea0dd511e19e0b8b55318c51a60e3ae195b56"
+    },
+    {
+      "path": "benchmarks\\results\\laser-fit-convergence-10k-cpu-20260929.json",
+      "sha256": "a52b69fe1024d645a19b9899a02ef204d133d537a250273777d6e49be2af801c"
+    },
+    {
+      "path": "benchmarks\\results\\laser-fit-convergence-100k-cuda-20260929.json",
+      "sha256": "e91c7d905bcc68af7753d111b62b25e9f5ce2b8f01f89eb2edd953d1c486fbcc"
+    }
+  ],
+  "outputs": [
+    "benchmarks\\figures\\inverse_256.png",
+    "benchmarks\\figures\\inverse_256.svg",
+    "benchmarks\\figures\\production_tradeoff.png",
+    "benchmarks\\figures\\production_tradeoff.svg",
+    "benchmarks\\figures\\accuracy_tradeoff.png",
+    "benchmarks\\figures\\accuracy_tradeoff.svg",
+    "benchmarks\\figures\\throughput_100000.png",
+    "benchmarks\\figures\\throughput_100000.svg",
+    "benchmarks\\figures\\throughput_500000.png",
+    "benchmarks\\figures\\throughput_500000.svg",
+    "benchmarks\\figures\\throughput_1000000.png",
+    "benchmarks\\figures\\throughput_1000000.svg",
+    "benchmarks\\figures\\production_tradeoff_1000000.png",
+    "benchmarks\\figures\\production_tradeoff_1000000.svg",
+    "benchmarks\\figures\\inverse_10000.png",
+    "benchmarks\\figures\\inverse_10000.svg",
+    "benchmarks\\figures\\inverse_100000.png",
+    "benchmarks\\figures\\inverse_100000.svg"
+  ],
+  "hardware_caption": "NVIDIA GeForce RTX 5070 Ti"
+}

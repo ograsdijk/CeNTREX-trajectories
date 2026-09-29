@@ -1,0 +1,1197 @@
+{
+  "schema_version": 1,
+  "benchmark": "Chunked production hard-propagation throughput",
+  "created_utc": "2026-09-29T09:53:24.260868+00:00",
+  "run_signature": {
+    "settings": {
+      "particles": 500000,
+      "chunk_sizes": [
+        100000,
+        250000,
+        500000
+      ],
+      "cases": [
+        [
+          "rk4",
+          128
+        ],
+        [
+          "rk4",
+          256
+        ],
+        [
+          "dop853",
+          64
+        ]
+      ],
+      "devices": [
+        "cuda"
+      ],
+      "sources": [
+        "typical",
+        "near_wall"
+      ],
+      "warmups": 1,
+      "repeats": 3,
+      "seed": 20260927,
+      "tilt": 0.005
+    },
+    "code_sha256": {
+      "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\run_hard_throughput_sweep.py": "33ea07e534223b3dcde21c17d831a41237a88f4d6e05105d3444864340f3771f",
+      "benchmarks\\run_collision_location_convergence.py": "70fdf4d45942495c5f359cf2289e765a9d91a04e53029eac5aa9fc6ff2691c97",
+      "benchmarks\\run_integrator_accuracy_benchmark.py": "2c1f9fe55366ad3ab3b92d52a02ef474e8fd449fe7c11d850a2245cea4bc052f",
+      "centrex_trajectories\\differentiable.py": "f64ffc3344d4ca0aa190132b3c2897337d3ca7f610337634b9ae52a4f512475a"
+    }
+  },
+  "revision": "1b3054b46ce4f47165c463094b5779580af0f153",
+  "dirty": true,
+  "dirty_paths": [
+    "Examples/surrogates/CeNTREX EQL surrogate.ipynb\"",
+    "benchmarks/README.md",
+    "benchmarks/run_collision_location_convergence.py",
+    "benchmarks/run_laser_fit_convergence.py",
+    "centrex_trajectories/beamline_objects.py",
+    "Examples/surrogates/data_te_full.npz",
+    "Examples/surrogates/data_tr_full.npz",
+    "Examples/surrogates/data_va_full.npz",
+    "benchmarks/figures/",
+    "benchmarks/plot_solver_tradeoffs.py",
+    "benchmarks/results/collision-dispute-near-wall-100k-cpu-20260928.json",
+    "benchmarks/results/collision-location-accuracy-typical-aperture-10000-cpu-20260928.json",
+    "benchmarks/results/collision-location-accuracy-typical-interior_wall-10000-cpu-20260928.json",
+    "benchmarks/results/collision-location-accuracy-typical-interior_wall-10000-cuda-20260928.json",
+    "benchmarks/results/collision-location-trace-replay-typical-10000-cpu-20260928.json",
+    "benchmarks/results/hard-throughput-100k-cpu-chunks-20260928.json",
+    "benchmarks/results/hard-throughput-100k-cpu-pilot-20260928.json",
+    "benchmarks/results/hard-throughput-100k-cpu-signal-chunks-20260929.json",
+    "benchmarks/results/hard-throughput-100k-cuda-chunks-20260929.json",
+    "benchmarks/results/hard-throughput-100k-cuda-pilot-20260928.json",
+    "benchmarks/results/hard-throughput-100k-cuda-signal-chunks-20260929.json",
+    "benchmarks/results/hard-throughput-500k-cpu-contact-20260929.json",
+    "benchmarks/results/hard-throughput-500k-cuda-contact-20260929.json.checkpoint.json",
+    "benchmarks/run_collision_dispute_diagnostic.py",
+    "benchmarks/run_hard_throughput_sweep.py"
+  ],
+  "hardware_and_software": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "machine": "AMD64",
+    "logical_cpu_count": 16,
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "cuda_devices": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 5070 Ti",
+        "total_memory_bytes": 17094475776,
+        "compute_capability": [
+          12,
+          0
+        ],
+        "driver_version": "591.86"
+      }
+    ],
+    "torch_cpu_threads": 8,
+    "torch_interop_threads": 8,
+    "torch_thread_policy": "PyTorch defaults; no benchmark-specific thread changes",
+    "cpu_model": "AMD Ryzen 7 9800X3D 8-Core Processor",
+    "physical_cpu_count": 8,
+    "system_memory_total_bytes": 66186956800
+  },
+  "settings": {
+    "seed": 20260927,
+    "total_particles_per_source": 500000,
+    "chunk_sizes": [
+      100000,
+      250000,
+      500000
+    ],
+    "integrator_steps": [
+      {
+        "integrator": "rk4",
+        "steps": 128
+      },
+      {
+        "integrator": "rk4",
+        "steps": 256
+      },
+      {
+        "integrator": "dop853",
+        "steps": 64
+      }
+    ],
+    "devices": [
+      "cuda"
+    ],
+    "sources": [
+      "typical",
+      "near_wall"
+    ],
+    "warmups": 1,
+    "repeats": 3,
+    "dtype": "float64",
+    "force_model": "packaged TlF full-potential COMSOL polynomial lens",
+    "force_field_span_m": [
+      0.05,
+      0.95
+    ],
+    "gravity_m_per_s2": [
+      0.0,
+      -9.81,
+      0.0
+    ],
+    "lens_and_bore_tilt_rad": 0.005,
+    "bore": "TiltedBore, radius 0.022225 m, span 0.25\u20130.75 m",
+    "field_evaluation_guard_m": 0.001,
+    "collision_detection": "events with 8 Hermite probe intervals per fixed step",
+    "timing_scope": "full hard propagation across all chunks; excludes source generation, model construction, and ID validation pass",
+    "source_definitions": {
+      "typical": "seeded centered Gaussian position (1 mm sigma), transverse velocity (0.5 m/s sigma), longitudinal velocity uniform 120\u2013180 m/s; aperture at z=0.10 m radius 18 mm enabled",
+      "near_wall": "seeded outward-going rays 3\u20135 mm inside the bore wall, radial speed 0.9\u20132.2 m/s, longitudinal speed 120\u2013180 m/s; entrance aperture disabled to retain the diagnostic beamlet"
+    },
+    "host_inventory_supplied_by_campaign_coordinator": {
+      "cpu_model": "AMD Ryzen 7 9800X3D 8-Core Processor",
+      "system_memory_total_bytes": 66186956800,
+      "gpu": "NVIDIA GeForce RTX 5070 Ti",
+      "gpu_memory_mib": 16303,
+      "nvidia_driver": "591.86",
+      "note": "Live runtime hardware_and_software fields are recorded separately; this inventory provides the exact PC labels requested for plot captions."
+    }
+  },
+  "runs": [
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 128,
+      "total_particles": 500000,
+      "chunk_size": 100000,
+      "chunk_count": 5,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        21.983201100025326,
+        21.892337600002065,
+        22.02849469985813
+      ],
+      "median_seconds": 21.983201100025326,
+      "particles_per_second": 22744.640224367686,
+      "peak_process_rss_samples_bytes": [
+        1495814144,
+        1495871488,
+        1495912448
+      ],
+      "min_system_available_samples_bytes": [
+        24127483904,
+        24038121472,
+        24064901120
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        274048512,
+        274048512,
+        274048512
+      ],
+      "validation_peak_cuda_allocated_bytes": 274048512,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 128,
+      "total_particles": 500000,
+      "chunk_size": 250000,
+      "chunk_count": 2,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        13.448411599965766,
+        13.599936599843204,
+        13.540680499980226
+      ],
+      "median_seconds": 13.540680499980226,
+      "particles_per_second": 36925.7660278396,
+      "peak_process_rss_samples_bytes": [
+        1497669632,
+        1497661440,
+        1497665536
+      ],
+      "min_system_available_samples_bytes": [
+        24273911808,
+        24118587392,
+        24260538368
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        675036672,
+        675036672,
+        675036672
+      ],
+      "validation_peak_cuda_allocated_bytes": 675036672,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 128,
+      "total_particles": 500000,
+      "chunk_size": 500000,
+      "chunk_count": 1,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        11.554969999939203,
+        11.637708300026134,
+        11.687073200009763
+      ],
+      "median_seconds": 11.637708300026134,
+      "particles_per_second": 42963.78523243079,
+      "peak_process_rss_samples_bytes": [
+        1498857472,
+        1498873856,
+        1498996736
+      ],
+      "min_system_available_samples_bytes": [
+        24264728576,
+        23993659392,
+        23561629696
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        1334957056,
+        1334957056,
+        1334957056
+      ],
+      "validation_peak_cuda_allocated_bytes": 1334957056,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 256,
+      "total_particles": 500000,
+      "chunk_size": 100000,
+      "chunk_count": 5,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        43.46823919983581,
+        43.37726159999147,
+        43.215295899892226
+      ],
+      "median_seconds": 43.37726159999147,
+      "particles_per_second": 11526.77650818092,
+      "peak_process_rss_samples_bytes": [
+        1501384704,
+        1501425664,
+        1501458432
+      ],
+      "min_system_available_samples_bytes": [
+        23995301888,
+        23495634944,
+        23883567104
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        274498048,
+        274498048,
+        274498048
+      ],
+      "validation_peak_cuda_allocated_bytes": 274498048,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 256,
+      "total_particles": 500000,
+      "chunk_size": 250000,
+      "chunk_count": 2,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        26.585472400067374,
+        26.528671900043264,
+        26.61986569990404
+      ],
+      "median_seconds": 26.585472400067374,
+      "particles_per_second": 18807.264075500607,
+      "peak_process_rss_samples_bytes": [
+        1501474816,
+        1501474816,
+        1501474816
+      ],
+      "min_system_available_samples_bytes": [
+        24001761280,
+        23952519168,
+        23917350912
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        675040768,
+        675040768,
+        675040768
+      ],
+      "validation_peak_cuda_allocated_bytes": 675040768,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 256,
+      "total_particles": 500000,
+      "chunk_size": 500000,
+      "chunk_count": 1,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        22.815500899916515,
+        22.700172499986365,
+        22.727000100072473
+      ],
+      "median_seconds": 22.727000100072473,
+      "particles_per_second": 22000.26390629556,
+      "peak_process_rss_samples_bytes": [
+        1501499392,
+        1501499392,
+        1501499392
+      ],
+      "min_system_available_samples_bytes": [
+        23886299136,
+        24050053120,
+        24026091520
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        1334957056,
+        1334957056,
+        1334957056
+      ],
+      "validation_peak_cuda_allocated_bytes": 1334957056,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 64,
+      "total_particles": 500000,
+      "chunk_size": 100000,
+      "chunk_count": 5,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        27.100486099952832,
+        26.788194099906832,
+        26.586959099862725
+      ],
+      "median_seconds": 26.788194099906832,
+      "particles_per_second": 18664.93867168668,
+      "peak_process_rss_samples_bytes": [
+        1501564928,
+        1501569024,
+        1501577216
+      ],
+      "min_system_available_samples_bytes": [
+        24049750016,
+        24153174016,
+        24194297856
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        328451072,
+        328451072,
+        328451072
+      ],
+      "validation_peak_cuda_allocated_bytes": 328451072,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 64,
+      "total_particles": 500000,
+      "chunk_size": 250000,
+      "chunk_count": 2,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        17.46077540004626,
+        17.64957490004599,
+        17.442438599886373
+      ],
+      "median_seconds": 17.46077540004626,
+      "particles_per_second": 28635.61259706,
+      "peak_process_rss_samples_bytes": [
+        1501614080,
+        1501634560,
+        1501659136
+      ],
+      "min_system_available_samples_bytes": [
+        24166486016,
+        24218079232,
+        24325300224
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        802064384,
+        802064384,
+        802064384
+      ],
+      "validation_peak_cuda_allocated_bytes": 802064384,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "typical",
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 64,
+      "total_particles": 500000,
+      "chunk_size": 500000,
+      "chunk_count": 1,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        15.640457700006664,
+        15.751310300081968,
+        15.661624500062317
+      ],
+      "median_seconds": 15.661624500062317,
+      "particles_per_second": 31925.168426685912,
+      "peak_process_rss_samples_bytes": [
+        1501708288,
+        1501716480,
+        1501716480
+      ],
+      "min_system_available_samples_bytes": [
+        24241106944,
+        23561535488,
+        24108449792
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        1589989376,
+        1589989376,
+        1589989376
+      ],
+      "validation_peak_cuda_allocated_bytes": 1589989376,
+      "validation": {
+        "collision_count": 0,
+        "survivor_count": 500000,
+        "collision_ids_and_kinds_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 128,
+      "total_particles": 500000,
+      "chunk_size": 100000,
+      "chunk_count": 5,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        25.769475999986753,
+        25.71067460021004,
+        26.63162719993852
+      ],
+      "median_seconds": 25.769475999986753,
+      "particles_per_second": 19402.80042947932,
+      "peak_process_rss_samples_bytes": [
+        1532219392,
+        1532231680,
+        1532231680
+      ],
+      "min_system_available_samples_bytes": [
+        24095813632,
+        24076410880,
+        23493394432
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        263885312,
+        263885312,
+        263885312
+      ],
+      "validation_peak_cuda_allocated_bytes": 263885312,
+      "validation": {
+        "collision_count": 143402,
+        "survivor_count": 356598,
+        "collision_ids_and_kinds_sha256": "288f01497504021cee7a5a2ac012eb8e3519ec1bd71c5527af65e62a2aff7bc9"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 128,
+      "total_particles": 500000,
+      "chunk_size": 250000,
+      "chunk_count": 2,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        14.065521699842066,
+        14.131180200027302,
+        14.148601100081578
+      ],
+      "median_seconds": 14.131180200027302,
+      "particles_per_second": 35382.74885200558,
+      "peak_process_rss_samples_bytes": [
+        1540456448,
+        1540456448,
+        1540456448
+      ],
+      "min_system_available_samples_bytes": [
+        24074907648,
+        23926255616,
+        24089812992
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        649867264,
+        649867264,
+        649867264
+      ],
+      "validation_peak_cuda_allocated_bytes": 649867264,
+      "validation": {
+        "collision_count": 143402,
+        "survivor_count": 356598,
+        "collision_ids_and_kinds_sha256": "288f01497504021cee7a5a2ac012eb8e3519ec1bd71c5527af65e62a2aff7bc9"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 128,
+      "total_particles": 500000,
+      "chunk_size": 500000,
+      "chunk_count": 1,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        10.955743599915877,
+        10.685245800064877,
+        10.74749520001933
+      ],
+      "median_seconds": 10.74749520001933,
+      "particles_per_second": 46522.467858287644,
+      "peak_process_rss_samples_bytes": [
+        1541554176,
+        1541554176,
+        1541554176
+      ],
+      "min_system_available_samples_bytes": [
+        23408218112,
+        24069443584,
+        23909715968
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        1285005824,
+        1285005824,
+        1285005824
+      ],
+      "validation_peak_cuda_allocated_bytes": 1285005824,
+      "validation": {
+        "collision_count": 143402,
+        "survivor_count": 356598,
+        "collision_ids_and_kinds_sha256": "288f01497504021cee7a5a2ac012eb8e3519ec1bd71c5527af65e62a2aff7bc9"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 256,
+      "total_particles": 500000,
+      "chunk_size": 100000,
+      "chunk_count": 5,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        51.447189500089735,
+        51.51088989991695,
+        51.03363629989326
+      ],
+      "median_seconds": 51.447189500089735,
+      "particles_per_second": 9718.703875925581,
+      "peak_process_rss_samples_bytes": [
+        1542664192,
+        1542664192,
+        1542664192
+      ],
+      "min_system_available_samples_bytes": [
+        23346372608,
+        23841460224,
+        23815114752
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        263885312,
+        263885312,
+        263885312
+      ],
+      "validation_peak_cuda_allocated_bytes": 263885312,
+      "validation": {
+        "collision_count": 143402,
+        "survivor_count": 356598,
+        "collision_ids_and_kinds_sha256": "288f01497504021cee7a5a2ac012eb8e3519ec1bd71c5527af65e62a2aff7bc9"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 256,
+      "total_particles": 500000,
+      "chunk_size": 250000,
+      "chunk_count": 2,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        27.701400900026783,
+        27.646464300109074,
+        27.88815589994192
+      ],
+      "median_seconds": 27.701400900026783,
+      "particles_per_second": 18049.628674177144,
+      "peak_process_rss_samples_bytes": [
+        1543548928,
+        1543548928,
+        1543548928
+      ],
+      "min_system_available_samples_bytes": [
+        23912615936,
+        23957352448,
+        23470972928
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        649669120,
+        649669120,
+        649669120
+      ],
+      "validation_peak_cuda_allocated_bytes": 649669120,
+      "validation": {
+        "collision_count": 143402,
+        "survivor_count": 356598,
+        "collision_ids_and_kinds_sha256": "288f01497504021cee7a5a2ac012eb8e3519ec1bd71c5527af65e62a2aff7bc9"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "rk4",
+      "steps": 256,
+      "total_particles": 500000,
+      "chunk_size": 500000,
+      "chunk_count": 1,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        21.13238209998235,
+        21.067115699872375,
+        21.28353379992768
+      ],
+      "median_seconds": 21.13238209998235,
+      "particles_per_second": 23660.370971638713,
+      "peak_process_rss_samples_bytes": [
+        1544577024,
+        1544581120,
+        1544581120
+      ],
+      "min_system_available_samples_bytes": [
+        23965958144,
+        24137330688,
+        23472754688
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        1284303360,
+        1284303360,
+        1284303360
+      ],
+      "validation_peak_cuda_allocated_bytes": 1284303360,
+      "validation": {
+        "collision_count": 143402,
+        "survivor_count": 356598,
+        "collision_ids_and_kinds_sha256": "288f01497504021cee7a5a2ac012eb8e3519ec1bd71c5527af65e62a2aff7bc9"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": true,
+        "collision_count_delta": 0,
+        "survivor_count_delta": 0
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 64,
+      "total_particles": 500000,
+      "chunk_size": 100000,
+      "chunk_count": 5,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        27.048138699959964,
+        27.48981269984506,
+        27.43528309999965
+      ],
+      "median_seconds": 27.43528309999965,
+      "particles_per_second": 18224.707147272205,
+      "peak_process_rss_samples_bytes": [
+        1544593408,
+        1544597504,
+        1544597504
+      ],
+      "min_system_available_samples_bytes": [
+        23841800192,
+        23778971648,
+        23361597440
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        308306944,
+        308306944,
+        308306944
+      ],
+      "validation_peak_cuda_allocated_bytes": 308306944,
+      "validation": {
+        "collision_count": 143401,
+        "survivor_count": 356599,
+        "collision_ids_and_kinds_sha256": "f60a682eeea709316a39cd1f66f50dc221bc7b6748759e56993877531fafce9a"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": false,
+        "collision_count_delta": -1,
+        "survivor_count_delta": 1
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 64,
+      "total_particles": 500000,
+      "chunk_size": 250000,
+      "chunk_count": 2,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        15.591597500024363,
+        15.70679029985331,
+        16.231894500087947
+      ],
+      "median_seconds": 15.70679029985331,
+      "particles_per_second": 31833.365726202483,
+      "peak_process_rss_samples_bytes": [
+        1545617408,
+        1545617408,
+        1545617408
+      ],
+      "min_system_available_samples_bytes": [
+        24003403776,
+        23800197120,
+        23795490816
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        755423744,
+        755423744,
+        755423744
+      ],
+      "validation_peak_cuda_allocated_bytes": 755423744,
+      "validation": {
+        "collision_count": 143401,
+        "survivor_count": 356599,
+        "collision_ids_and_kinds_sha256": "f60a682eeea709316a39cd1f66f50dc221bc7b6748759e56993877531fafce9a"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": false,
+        "collision_count_delta": -1,
+        "survivor_count_delta": 1
+      }
+    },
+    {
+      "source_mode": "near_wall",
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 64,
+      "total_particles": 500000,
+      "chunk_size": 500000,
+      "chunk_count": 1,
+      "warmups": 1,
+      "timing_samples_seconds": [
+        13.483041899977252,
+        13.212811399949715,
+        13.192485200008377
+      ],
+      "median_seconds": 13.212811399949715,
+      "particles_per_second": 37842.05986637355,
+      "peak_process_rss_samples_bytes": [
+        1545621504,
+        1545621504,
+        1545621504
+      ],
+      "min_system_available_samples_bytes": [
+        23330598912,
+        23972483072,
+        23813410816
+      ],
+      "system_swap_io_samples_bytes": [
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        },
+        {
+          "swap_in_bytes": 0,
+          "swap_out_bytes": 0
+        }
+      ],
+      "peak_cuda_allocated_samples_bytes": [
+        1496495616,
+        1496495616,
+        1496495616
+      ],
+      "validation_peak_cuda_allocated_bytes": 1496495616,
+      "validation": {
+        "collision_count": 143401,
+        "survivor_count": 356599,
+        "collision_ids_and_kinds_sha256": "f60a682eeea709316a39cd1f66f50dc221bc7b6748759e56993877531fafce9a"
+      },
+      "collision_id_parity_to_rk4_128": {
+        "same_collision_ids_and_kinds": false,
+        "collision_count_delta": -1,
+        "survivor_count_delta": 1
+      }
+    }
+  ],
+  "notes": [
+    "Process RSS is sampled at 10 ms intervals when psutil is installed; it is a sampled process peak, not an OS-wide memory peak.",
+    "CUDA peak memory is torch max_memory_allocated for the active device; it excludes context and driver reservations.",
+    "Collision digest includes sorted (global input particle ID, rejection kind) pairs; survivor and rejection counts are recorded by the untimed validation pass."
+  ]
+}

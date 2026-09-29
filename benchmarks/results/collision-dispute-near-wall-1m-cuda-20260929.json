@@ -1,0 +1,638 @@
+{
+  "schema_version": 1,
+  "benchmark": "Targeted near-wall collision-ID discrepancy diagnostic",
+  "created_utc": "2026-09-29T12:39:40.652838+00:00",
+  "revision": "1b3054b46ce4f47165c463094b5779580af0f153",
+  "dirty": true,
+  "dirty_paths": [
+    "Examples/surrogates/CeNTREX EQL surrogate.ipynb\"",
+    "benchmarks/README.md",
+    "benchmarks/run_collision_location_convergence.py",
+    "benchmarks/run_laser_fit_convergence.py",
+    "centrex_trajectories/beamline_objects.py",
+    "Examples/surrogates/data_te_full.npz",
+    "Examples/surrogates/data_tr_full.npz",
+    "Examples/surrogates/data_va_full.npz",
+    "benchmarks/figures/",
+    "benchmarks/plot_solver_tradeoffs.py",
+    "benchmarks/results/collision-dispute-near-wall-100k-cpu-20260928.json",
+    "benchmarks/results/collision-location-accuracy-typical-aperture-10000-cpu-20260928.json",
+    "benchmarks/results/collision-location-accuracy-typical-interior_wall-10000-cpu-20260928.json",
+    "benchmarks/results/collision-location-accuracy-typical-interior_wall-10000-cuda-20260928.json",
+    "benchmarks/results/collision-location-trace-replay-typical-10000-cpu-20260928.json",
+    "benchmarks/results/hard-throughput-100k-cpu-chunks-20260928.json",
+    "benchmarks/results/hard-throughput-100k-cpu-pilot-20260928.json",
+    "benchmarks/results/hard-throughput-100k-cpu-signal-chunks-20260929.json",
+    "benchmarks/results/hard-throughput-100k-cuda-chunks-20260929.json",
+    "benchmarks/results/hard-throughput-100k-cuda-pilot-20260928.json",
+    "benchmarks/results/hard-throughput-100k-cuda-signal-chunks-20260929.json",
+    "benchmarks/results/hard-throughput-1m-cpu-contact-20260929.json",
+    "benchmarks/results/hard-throughput-1m-cpu-signal-20260929.json",
+    "benchmarks/results/hard-throughput-1m-cuda-contact-20260929.json",
+    "benchmarks/results/hard-throughput-1m-cuda-signal-20260929.json",
+    "benchmarks/results/hard-throughput-500k-cpu-contact-20260929.json",
+    "benchmarks/results/hard-throughput-500k-cpu-signal-20260929.json",
+    "benchmarks/results/hard-throughput-500k-cuda-contact-20260929.json",
+    "benchmarks/results/hard-throughput-500k-cuda-signal-20260929.json",
+    "benchmarks/run_collision_dispute_diagnostic.py",
+    "benchmarks/run_hard_throughput_sweep.py"
+  ],
+  "hardware_and_software": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "machine": "AMD64",
+    "logical_cpu_count": 16,
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "cuda_devices": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 5070 Ti",
+        "total_memory_bytes": 17094475776,
+        "compute_capability": [
+          12,
+          0
+        ],
+        "driver_version": "591.86"
+      }
+    ],
+    "torch_cpu_threads": 8,
+    "torch_interop_threads": 8,
+    "torch_thread_policy": "PyTorch defaults; no benchmark-specific thread changes",
+    "cpu_model": "AMD Ryzen 7 9800X3D 8-Core Processor",
+    "physical_cpu_count": 8,
+    "system_memory_total_bytes": 66186956800
+  },
+  "settings": {
+    "seed": 20260927,
+    "particles": 1000000,
+    "chunk_size": 500000,
+    "device": "cuda",
+    "dtype": "float64",
+    "source": "same seeded near-wall generator as the 100k throughput pilot; aperture disabled",
+    "candidate_cases": [
+      {
+        "integrator": "rk4",
+        "steps": 128
+      },
+      {
+        "integrator": "rk4",
+        "steps": 256
+      },
+      {
+        "integrator": "dop853",
+        "steps": 64
+      }
+    ],
+    "anchor_case": {
+      "integrator": "rk4",
+      "steps": 256
+    },
+    "single_particle_reference_cases": [
+      {
+        "integrator": "rk4",
+        "steps": 512
+      },
+      {
+        "integrator": "rk4",
+        "steps": 1024
+      },
+      {
+        "integrator": "rk4",
+        "steps": 2048
+      },
+      {
+        "integrator": "rk4",
+        "steps": 4096
+      },
+      {
+        "integrator": "dop853",
+        "steps": 256
+      },
+      {
+        "integrator": "dop853",
+        "steps": 512
+      }
+    ],
+    "force_model": "packaged TlF full-potential COMSOL polynomial lens with gravity",
+    "tilt_rad": 0.005,
+    "bore": "TiltedBore radius 0.022225 m, z 0.25 to 0.75 m",
+    "field_evaluation_guard_m": 0.001,
+    "collision_detection": "events with 8 Hermite probe intervals per fixed step"
+  },
+  "throughput_record_context": {
+    "path": "benchmarks\\results\\hard-throughput-1m-cuda-contact-20260929.json",
+    "file_sha256": "15dd4ce84e6ae0d97967fb725776fb6bd0979b811ec69c6c1ad3f39fd8a2d618",
+    "revision": "1b3054b46ce4f47165c463094b5779580af0f153",
+    "signature_metadata_present": true,
+    "record_signature_settings": {
+      "particles": 1000000,
+      "chunk_sizes": [
+        500000,
+        1000000
+      ],
+      "cases": [
+        [
+          "rk4",
+          128
+        ],
+        [
+          "rk4",
+          256
+        ],
+        [
+          "dop853",
+          64
+        ]
+      ],
+      "devices": [
+        "cuda"
+      ],
+      "sources": [
+        "near_wall"
+      ],
+      "warmups": 1,
+      "repeats": 3,
+      "seed": 20260927,
+      "tilt": 0.005
+    },
+    "signature_checks": {
+      "particles_match": true,
+      "seed_match": true,
+      "tilt_match": true,
+      "device_match": true,
+      "near_wall_source_in_signature": true,
+      "all_candidates_in_signature": true
+    },
+    "near_wall_runs": [
+      {
+        "integrator": "rk4",
+        "steps": 128,
+        "device": "cuda",
+        "total_particles": 1000000,
+        "chunk_size": 500000,
+        "collision_count": 287369,
+        "collision_ids_and_kinds_sha256": "36c9b3ff311b62c6de16ff0043d3bb1ac223e5308e7ae68c9fb3f721cf79d4b5",
+        "matches_diagnostic_count": true,
+        "matches_diagnostic_digest": true
+      },
+      {
+        "integrator": "rk4",
+        "steps": 128,
+        "device": "cuda",
+        "total_particles": 1000000,
+        "chunk_size": 1000000,
+        "collision_count": 287369,
+        "collision_ids_and_kinds_sha256": "36c9b3ff311b62c6de16ff0043d3bb1ac223e5308e7ae68c9fb3f721cf79d4b5",
+        "matches_diagnostic_count": true,
+        "matches_diagnostic_digest": true
+      },
+      {
+        "integrator": "rk4",
+        "steps": 256,
+        "device": "cuda",
+        "total_particles": 1000000,
+        "chunk_size": 500000,
+        "collision_count": 287369,
+        "collision_ids_and_kinds_sha256": "36c9b3ff311b62c6de16ff0043d3bb1ac223e5308e7ae68c9fb3f721cf79d4b5",
+        "matches_diagnostic_count": true,
+        "matches_diagnostic_digest": true
+      },
+      {
+        "integrator": "rk4",
+        "steps": 256,
+        "device": "cuda",
+        "total_particles": 1000000,
+        "chunk_size": 1000000,
+        "collision_count": 287369,
+        "collision_ids_and_kinds_sha256": "36c9b3ff311b62c6de16ff0043d3bb1ac223e5308e7ae68c9fb3f721cf79d4b5",
+        "matches_diagnostic_count": true,
+        "matches_diagnostic_digest": true
+      },
+      {
+        "integrator": "dop853",
+        "steps": 64,
+        "device": "cuda",
+        "total_particles": 1000000,
+        "chunk_size": 500000,
+        "collision_count": 287367,
+        "collision_ids_and_kinds_sha256": "769cb11f72dcc292efb94c5987946c1782c4d2844c217d66d668b2fd817ed839",
+        "matches_diagnostic_count": true,
+        "matches_diagnostic_digest": true
+      },
+      {
+        "integrator": "dop853",
+        "steps": 64,
+        "device": "cuda",
+        "total_particles": 1000000,
+        "chunk_size": 1000000,
+        "collision_count": 287367,
+        "collision_ids_and_kinds_sha256": "769cb11f72dcc292efb94c5987946c1782c4d2844c217d66d668b2fd817ed839",
+        "matches_diagnostic_count": true,
+        "matches_diagnostic_digest": true
+      }
+    ],
+    "unmatched_near_wall_runs": []
+  },
+  "candidate_batch_runs": [
+    {
+      "integrator": "rk4",
+      "steps": 128,
+      "collision_count": 287369,
+      "collision_ids_and_kinds_sha256": "36c9b3ff311b62c6de16ff0043d3bb1ac223e5308e7ae68c9fb3f721cf79d4b5"
+    },
+    {
+      "integrator": "rk4",
+      "steps": 256,
+      "collision_count": 287369,
+      "collision_ids_and_kinds_sha256": "36c9b3ff311b62c6de16ff0043d3bb1ac223e5308e7ae68c9fb3f721cf79d4b5"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 64,
+      "collision_count": 287367,
+      "collision_ids_and_kinds_sha256": "769cb11f72dcc292efb94c5987946c1782c4d2844c217d66d668b2fd817ed839"
+    }
+  ],
+  "disagreement_summary": {
+    "anchor": {
+      "integrator": "rk4",
+      "steps": 256
+    },
+    "anchor_only_ids_vs_intersection_of_other_candidates": [
+      229958,
+      662589
+    ],
+    "intersection_other_candidates_only_ids_vs_anchor": [],
+    "rk4_256_only_ids_vs_intersection_of_other_candidates": [
+      229958,
+      662589
+    ],
+    "other_candidates_only_ids_vs_rk4_256": [],
+    "candidate_majority_disagreement_ids": [
+      229958,
+      662589
+    ],
+    "majority_candidate_collision_count": 287369,
+    "number_of_candidates": 3,
+    "intersection_other_candidate_ids_count": 287367,
+    "union_other_candidate_ids_count": 287369,
+    "ids_with_presence_mismatch_vs_anchor": [
+      229958,
+      662589
+    ],
+    "ids_with_presence_mismatch_vs_rk4_256": [
+      229958,
+      662589
+    ],
+    "ids_with_collision_presence_or_kind_mismatch_vs_anchor": [
+      229958,
+      662589
+    ]
+  },
+  "particle_refinements": [
+    {
+      "particle_id": 229958,
+      "initial_state_xyz_vxyz": [
+        0.015906781837303787,
+        0.006042609478139776,
+        0.0,
+        1.6397977685097822,
+        1.5763821948216346,
+        138.18015263056557
+      ],
+      "candidate_observations": {
+        "rk4_128": {
+          "rejection_kind": 2
+        },
+        "rk4_256": {
+          "rejection_kind": 2
+        }
+      },
+      "fine_single_particle_runs": [
+        {
+          "integrator": "rk4",
+          "steps": 512,
+          "elapsed_seconds": 4.660254999995232,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.422555061606289,
+          "time_s": 0.0030593862259498616,
+          "state_xyz_vxyz": [
+            0.019674665447102436,
+            0.009950123581546576,
+            0.422555061606289,
+            0.10734322571376358,
+            0.4973874722612757,
+            138.06045565854748
+          ],
+          "lens_frame_z_m": -0.07739421992338415,
+          "radius_m": 0.022225000000000005,
+          "signed_wall_margin_m": 3.469446951953614e-18
+        },
+        {
+          "integrator": "rk4",
+          "steps": 1024,
+          "elapsed_seconds": 9.413543700007722,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.42255506112566366,
+          "time_s": 0.0030593862224684446,
+          "state_xyz_vxyz": [
+            0.01967466544676542,
+            0.009950123579784873,
+            0.42255506112566366,
+            0.10734322897590202,
+            0.4973874744533665,
+            138.06045565854166
+          ],
+          "lens_frame_z_m": -0.07739422040401227,
+          "radius_m": 0.022225000000000005,
+          "signed_wall_margin_m": 3.469446951953614e-18
+        },
+        {
+          "integrator": "rk4",
+          "steps": 2048,
+          "elapsed_seconds": 18.264338600216433,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.42255506141366794,
+          "time_s": 0.003059386224554585,
+          "state_xyz_vxyz": [
+            0.019674665446982133,
+            0.009950123580812433,
+            0.42255506141366794,
+            0.10734322703454685,
+            0.4973874731221067,
+            138.06045565854407
+          ],
+          "lens_frame_z_m": -0.07739422011600644,
+          "radius_m": 0.022225000000000005,
+          "signed_wall_margin_m": 3.469446951953614e-18
+        },
+        {
+          "integrator": "rk4",
+          "steps": 4096,
+          "elapsed_seconds": 36.90981940017082,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.4225550615833775,
+          "time_s": 0.003059386225783877,
+          "state_xyz_vxyz": [
+            0.01967466544710908,
+            0.00995012358141937,
+            0.4225550615833775,
+            0.10734322588998033,
+            0.4973874723385956,
+            138.0604556585453
+          ],
+          "lens_frame_z_m": -0.07739421994629594,
+          "radius_m": 0.022225,
+          "signed_wall_margin_m": 0.0
+        },
+        {
+          "integrator": "dop853",
+          "steps": 256,
+          "elapsed_seconds": 5.274306999985129,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.4225550599862231,
+          "time_s": 0.0030593862142151793,
+          "state_xyz_vxyz": [
+            0.019674665445924135,
+            0.009950123575688839,
+            0.4225550599862231,
+            0.10734323665130793,
+            0.4973874797003332,
+            138.0604556585186
+          ],
+          "lens_frame_z_m": -0.07739422154345905,
+          "radius_m": 0.022225,
+          "signed_wall_margin_m": 0.0
+        },
+        {
+          "integrator": "dop853",
+          "steps": 512,
+          "elapsed_seconds": 10.536664699902758,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.42255506116950414,
+          "time_s": 0.00305938622278604,
+          "state_xyz_vxyz": [
+            0.019674665446801094,
+            0.009950123579936175,
+            0.42255506116950414,
+            0.10734322867972189,
+            0.49738747424739077,
+            138.06045565853955
+          ],
+          "lens_frame_z_m": -0.07739422036017157,
+          "radius_m": 0.022225,
+          "signed_wall_margin_m": 0.0
+        }
+      ],
+      "rk4_reference_refinement": [
+        {
+          "from_steps": 512,
+          "to_steps": 1024,
+          "same_rejection_and_kind": true,
+          "contact_position_delta_m": 4.806286641790845e-10,
+          "contact_z_delta_m": 4.80625317322847e-10,
+          "contact_time_delta_s": 3.481416977618723e-12,
+          "wall_margin_delta_m": 0.0
+        },
+        {
+          "from_steps": 1024,
+          "to_steps": 2048,
+          "same_rejection_and_kind": true,
+          "contact_position_delta_m": 2.880062017098648e-10,
+          "contact_z_delta_m": 2.880042870856414e-10,
+          "contact_time_delta_s": 2.0861402882932367e-12,
+          "wall_margin_delta_m": 0.0
+        },
+        {
+          "from_steps": 2048,
+          "to_steps": 4096,
+          "same_rejection_and_kind": true,
+          "contact_position_delta_m": 1.697107124990949e-10,
+          "contact_z_delta_m": 1.6970957972262113e-10,
+          "contact_time_delta_s": 1.2292922756118596e-12,
+          "wall_margin_delta_m": 3.469446951953614e-18
+        }
+      ]
+    },
+    {
+      "particle_id": 662589,
+      "initial_state_xyz_vxyz": [
+        -0.007286294074682225,
+        -0.01847811324980448,
+        0.0,
+        -0.846110082496728,
+        -1.1234940764557613,
+        148.72528216060917
+      ],
+      "candidate_observations": {
+        "rk4_128": {
+          "rejection_kind": 2
+        },
+        "rk4_256": {
+          "rejection_kind": 2
+        }
+      },
+      "fine_single_particle_runs": [
+        {
+          "integrator": "rk4",
+          "steps": 512,
+          "elapsed_seconds": 5.321653299964964,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.4770170179188824,
+          "time_s": 0.003208795281178414,
+          "state_xyz_vxyz": [
+            -0.00897666701253212,
+            -0.020446674492669414,
+            0.4770170179188824,
+            0.229843235688346,
+            0.6367950027772313,
+            148.60435773122555
+          ],
+          "lens_frame_z_m": -0.023084927740931592,
+          "radius_m": 0.022224999999999998,
+          "signed_wall_margin_m": -3.469446951953614e-18
+        },
+        {
+          "integrator": "rk4",
+          "steps": 1024,
+          "elapsed_seconds": 10.444407700095326,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.47701701693198123,
+          "time_s": 0.0032087952745372076,
+          "state_xyz_vxyz": [
+            -0.008976667014026945,
+            -0.020446674496943967,
+            0.47701701693198123,
+            0.22984323200816456,
+            0.6367949966021699,
+            148.6043577312581
+          ],
+          "lens_frame_z_m": -0.0230849287278418,
+          "radius_m": 0.022224999999999998,
+          "signed_wall_margin_m": -3.469446951953614e-18
+        },
+        {
+          "integrator": "rk4",
+          "steps": 2048,
+          "elapsed_seconds": 20.79082820005715,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.47701701724120227,
+          "time_s": 0.0032087952766181017,
+          "state_xyz_vxyz": [
+            -0.008976667013540005,
+            -0.020446674495612847,
+            0.47701701724120227,
+            0.2298432331704944,
+            0.6367949985303929,
+            148.60435773124527
+          ],
+          "lens_frame_z_m": -0.02308492841861797,
+          "radius_m": 0.022225000000000005,
+          "signed_wall_margin_m": 3.469446951953614e-18
+        },
+        {
+          "integrator": "rk4",
+          "steps": 4096,
+          "elapsed_seconds": 41.774765299865976,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.4770170166209873,
+          "time_s": 0.0032087952724443973,
+          "state_xyz_vxyz": [
+            -0.008976667014510371,
+            -0.02044667449828551,
+            0.4770170166209873,
+            0.2298432308424063,
+            0.6367949946606367,
+            148.60435773126977
+          ],
+          "lens_frame_z_m": -0.023084929038838575,
+          "radius_m": 0.022225000000000005,
+          "signed_wall_margin_m": 3.469446951953614e-18
+        },
+        {
+          "integrator": "dop853",
+          "steps": 256,
+          "elapsed_seconds": 6.132468500174582,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.47701701617785375,
+          "time_s": 0.0032087952694624237,
+          "state_xyz_vxyz": [
+            -0.008976667015196511,
+            -0.02044667450019825,
+            0.47701701617785375,
+            0.2298432291825855,
+            0.6367949918999116,
+            148.60435773128407
+          ],
+          "lens_frame_z_m": -0.023084929481976126,
+          "radius_m": 0.022225000000000005,
+          "signed_wall_margin_m": 3.469446951953614e-18
+        },
+        {
+          "integrator": "dop853",
+          "steps": 512,
+          "elapsed_seconds": 11.92185499984771,
+          "rejected": true,
+          "rejection_kind": 2,
+          "z_m": 0.4770170170360472,
+          "time_s": 0.0032087952752375385,
+          "state_xyz_vxyz": [
+            -0.008976667013859496,
+            -0.020446674496497563,
+            0.4770170170360472,
+            0.22984323240115803,
+            0.6367949972510822,
+            148.60435773125207
+          ],
+          "lens_frame_z_m": -0.02308492862377489,
+          "radius_m": 0.022225,
+          "signed_wall_margin_m": 0.0
+        }
+      ],
+      "rk4_reference_refinement": [
+        {
+          "from_steps": 512,
+          "to_steps": 1024,
+          "same_rejection_and_kind": true,
+          "contact_position_delta_m": 9.869115610800855e-10,
+          "contact_z_delta_m": 9.869011718954823e-10,
+          "contact_time_delta_s": 6.641206248131359e-12,
+          "wall_margin_delta_m": 0.0
+        },
+        {
+          "from_steps": 1024,
+          "to_steps": 2048,
+          "same_rejection_and_kind": true,
+          "contact_position_delta_m": 3.092242861153049e-10,
+          "contact_z_delta_m": 3.0922103766428677e-10,
+          "contact_time_delta_s": 2.080894050821014e-12,
+          "wall_margin_delta_m": 6.938893903907228e-18
+        },
+        {
+          "from_steps": 2048,
+          "to_steps": 4096,
+          "same_rejection_and_kind": true,
+          "contact_position_delta_m": 6.202215081373197e-10,
+          "contact_z_delta_m": 6.202149904765974e-10,
+          "contact_time_delta_s": 4.1737043508793814e-12,
+          "wall_margin_delta_m": 0.0
+        }
+      ]
+    }
+  ]
+}
