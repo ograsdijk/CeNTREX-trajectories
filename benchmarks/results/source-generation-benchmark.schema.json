@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://centrex-trajectories.invalid/schemas/source-generation-benchmark.schema.json",
+  "title": "Initial source generation and transfer benchmark result",
+  "type": "object",
+  "required": ["schema_version", "benchmark", "status", "created_utc", "comparison_semantics", "configuration", "run_signature", "hardware", "code_sha256", "runs"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "benchmark": {"const": "initial_state_generation_and_transfer"},
+    "status": {"enum": ["running", "complete"]},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "comparison_semantics": {
+      "type": "object",
+      "required": ["numpy_vs_torch", "solver_parity_claimed", "paired_source_cpu_cuda_solver_comparison", "torch_native_full_state_device_to_host_copy"],
+      "properties": {
+        "numpy_vs_torch": {"type": "string"},
+        "solver_parity_claimed": {"const": false},
+        "paired_source_cpu_cuda_solver_comparison": {"type": "string"},
+        "torch_native_full_state_device_to_host_copy": {"const": false}
+      },
+      "additionalProperties": true
+    },
+    "configuration": {
+      "type": "object",
+      "required": ["device", "particle_counts", "chunk_size", "warmups", "repeats", "seed", "severity", "dtype", "integrator", "steps"],
+      "properties": {
+        "device": {"type": "string"},
+        "particle_counts": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+        "chunk_size": {"type": "integer", "minimum": 1},
+        "warmups": {"type": "integer", "minimum": 0},
+        "repeats": {"type": "integer", "minimum": 1},
+        "seed": {"type": "integer"},
+        "severity": {"enum": ["mild", "severe"]},
+        "dtype": {"enum": ["float32", "float64"]},
+        "integrator": {"enum": ["rk4", "rk45", "dop853"]},
+        "steps": {"type": "integer", "minimum": 1},
+        "tilt_mrad": {"type": "number"}
+      },
+      "additionalProperties": true
+    },
+    "run_signature": {"type": "object"},
+    "hardware": {"type": "object"},
+    "code_sha256": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["particles", "source", "methods", "transfer_only"],
+        "properties": {
+          "particles": {"type": "integer", "minimum": 1},
+          "source": {"type": "object"},
+          "methods": {
+            "type": "object",
+            "required": ["numpy_cpu", "torch_cpu", "torch_native"],
+            "properties": {
+              "numpy_cpu": {"$ref": "#/$defs/method"},
+              "torch_cpu": {"$ref": "#/$defs/method"},
+              "torch_native": {"$ref": "#/$defs/method"}
+            },
+            "additionalProperties": false
+          },
+          "transfer_only": {"type": "object"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "timing": {
+      "type": "object",
+      "required": ["timing_samples_seconds", "median_seconds", "peak_cuda_memory_samples"],
+      "properties": {
+        "timing_samples_seconds": {"type": "array", "items": {"type": "number", "minimum": 0}},
+        "median_seconds": {"type": "number", "minimum": 0},
+        "peak_cuda_memory_samples": {"type": "array", "items": {"type": ["object", "null"]}},
+        "timing_scope": {"type": "string"},
+        "scalar_results": {"type": "array"}
+      },
+      "additionalProperties": true
+    },
+    "method": {
+      "type": "object",
+      "required": ["generation_only"],
+      "properties": {
+        "generation_only": {"$ref": "#/$defs/timing"},
+        "full_generation_plus_hard_forward": {"$ref": "#/$defs/timing"}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

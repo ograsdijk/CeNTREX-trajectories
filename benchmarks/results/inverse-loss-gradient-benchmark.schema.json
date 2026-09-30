@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://centrex-trajectories.invalid/schemas/inverse-loss-gradient-benchmark.schema.json",
+  "title": "Million-particle matched inverse loss and gradient benchmark",
+  "type": "object",
+  "required": ["schema_version", "benchmark", "status", "created_utc", "run_signature", "comparison_semantics", "source", "target", "physics_and_observable", "hardware", "code_sha256", "results", "failures", "loss_gradient_parity"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "benchmark": {"const": "million_particle_matched_inverse_loss_gradient"},
+    "status": {"enum": ["running", "complete"]},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "run_signature": {"type": "object"},
+    "comparison_semantics": {"type": "object"},
+    "source": {"type": "object"},
+    "target": {"type": "object"},
+    "physics_and_observable": {"type": "object"},
+    "hardware": {"type": "object"},
+    "code_sha256": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+    "target_record_code_hashes": {"type": "object"},
+    "device_setup": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["source_transfer_scope", "source_h2d_seconds", "source_h2d_bytes"],
+        "properties": {
+          "source_transfer_scope": {"type": "string"},
+          "source_h2d_seconds": {"type": "number", "minimum": 0},
+          "source_h2d_bytes": {"type": "integer", "minimum": 0},
+          "cuda_allocated_after_source_target_setup_bytes": {"type": ["integer", "null"]}
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["device", "parameter_label", "integrator", "steps", "chunk_size", "chunk_count", "timing_samples_seconds", "median_seconds", "loss_samples", "gradient_samples"],
+        "properties": {
+          "device": {"enum": ["cpu", "cuda"]},
+          "parameter_label": {"type": "string"},
+          "integrator": {"type": "string"},
+          "steps": {"type": "integer", "minimum": 1},
+          "chunk_size": {"type": "integer", "minimum": 1},
+          "chunk_count": {"type": "integer", "minimum": 1},
+          "warmups": {"type": "integer", "minimum": 0},
+          "repeats": {"type": "integer", "minimum": 1},
+          "timing_scope": {"type": "string"},
+          "timing_samples_seconds": {"type": "array", "items": {"type": "number", "minimum": 0}},
+          "median_seconds": {"type": "number", "minimum": 0},
+          "loss_samples": {"type": "array", "items": {"type": "number"}},
+          "gradient_samples": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+          "cuda_peak_allocated_samples_bytes": {"type": "array"},
+          "cuda_peak_reserved_samples_bytes": {"type": "array"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["device", "parameter_label", "integrator", "steps", "chunk_size", "status", "reason", "error"],
+        "properties": {
+          "device": {"const": "cuda"},
+          "parameter_label": {"type": "string"},
+          "integrator": {"type": "string"},
+          "steps": {"type": "integer", "minimum": 1},
+          "chunk_size": {"type": "integer", "minimum": 1},
+          "status": {"const": "failed"},
+          "reason": {"type": "string"},
+          "error": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "loss_gradient_parity": {"type": "array", "items": {"type": "object"}}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,34 @@
+{
+  "created_utc": "2026-09-30T07:03:40.016886+00:00",
+  "parameter_labels": [
+    "dop853/16",
+    "dop853/32"
+  ],
+  "cpu_name_override": "AMD Ryzen 7 9800X3D (16 logical threads)",
+  "inputs": {
+    "source_cpu_result": {
+      "path": "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\results\\source-generation-500k-1m-cpu-20260930.json",
+      "sha256": "7fd1d1e5bde166d43cf0cea6e69c6da9c7aa2ccea27063df740bfa92c479d4aa"
+    },
+    "source_cuda_result": {
+      "path": "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\results\\source-generation-500k-1m-cuda-20260930.json",
+      "sha256": "c8e1bdda46cc2afbd26bb4ef284484c523d4a5578ea1d9fba2385479ff6d0bbb"
+    },
+    "gradient_result": {
+      "path": "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\results\\inverse-loss-gradient-1m-20260929.json",
+      "sha256": "dc8dc899343650f987b11907414abb143ede6dc583908b56d7010c3787695b80"
+    }
+  },
+  "outputs": [
+    "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\figures\\source-and-gradient\\source-generation-transfer.png",
+    "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\figures\\source-and-gradient\\source-generation-transfer.svg",
+    "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\figures\\source-and-gradient\\inverse-loss-gradient-dop853-16.png",
+    "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\figures\\source-and-gradient\\inverse-loss-gradient-dop853-16.svg",
+    "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\figures\\source-and-gradient\\inverse-loss-gradient-dop853-32.png",
+    "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\figures\\source-and-gradient\\inverse-loss-gradient-dop853-32.svg"
+  ],
+  "plot_script": {
+    "path": "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\plot_source_and_gradient_benchmarks.py",
+    "sha256": "ef00d8884bef60695c868a8a92963bc93629d30a6e9c47b8b3aca88e1dbc64d4"
+  }
+}

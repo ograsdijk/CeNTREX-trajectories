@@ -1,5 +1,64 @@
 # Propagation benchmarks
 
+## Executive summary
+
+These measurements answer two different performance questions. **Hard-forward
+propagation** transports particles through the full-potential COMSOL polynomial
+lens with gravity and collision rejection under `torch.no_grad()`; it does not
+retain a gradient graph. **Differentiable inverse fitting** retains a graph for
+each replay chunk and evaluates gradients. A 500,000-particle hard-forward
+chunk fitting on the GPU does **not** imply a 500,000-particle inverse-fit chunk
+will fit. The measured million-particle GPU inverse fit used 24,576-particle
+chunks; the newer 100,000-particle L-BFGS screen used 4,096-particle chunks.
+
+| Question | Measured result on this machine | Scope |
+| --- | --- | --- |
+| Which device is faster for production hard-forward lens transport? | CUDA was 5.68× faster for 1m near-wall RK4/128 contact propagation (CPU 113.570 s, CUDA 20.013 s) and 6.50× faster for 1m typical-beam DOP853/16 signal propagation (CPU 60.253 s, CUDA 9.266 s). | Best tested chunks: CPU 500k in both cases; CUDA 1m for contact and 500k for signal. One warmup and three timed repeats. |
+| Which tested solver is fastest for detector signal? | DOP853/16 was fastest on both devices; DOP853/32 reduced the inverse-fit trace error but cost more. | DOP853/16 differed by two summed hard trace counts in the separate 10k accuracy sample. |
+| Which tested settings are dependable for grazing contacts? | RK4/256 found a fine-confirmed contact missed by RK4/128 in a 100k near-wall sample; DOP853/64 missed two fine-confirmed contacts in a 1m near-wall sample. | Contact-coordinate accuracy comes from a separate 10k high-resolution sample plus targeted refinement of disputed rays, not a full 1m high-resolution reference. |
+| Which device is faster for inverse modeling? | CPU was 1.17–1.33× faster for the matched 100k L-BFGS candidate fits at 4,096-row chunks. CUDA was 1.77× faster for a 1m DOP853/16 loss and gradient, and 1.23× faster for DOP853/32, using the fastest tested chunk on each device. | The 1m run times one fixed-parameter two-pass objective, not optimizer convergence. CPU chunks were 49,152; fastest CUDA chunks were 24,576 and 16,384 respectively. |
+| Does generating initial states on CUDA help? | At 1m, direct Torch CUDA generation took 1.26 ms versus 57.1 ms for NumPy CPU generation. Full CUDA generation plus hard propagation took 9.37 s versus 9.51 s with NumPy generation and transfer. | The full-run repeat ranges overlap and the two generators use different random streams. The large generation-only gain yields a small end-to-end difference for this lens workload. |
+
+**Initial-state location matters.** Earlier hard-forward sweeps generated
+source states with NumPy in system RAM and copied each chunk to CUDA inside the
+timed pass. The earlier inverse fits moved the whole source to CUDA once before
+optimizer timing. The new `--source-generator torch` option draws source states
+directly on CUDA and keeps them there; the separate source benchmark below
+measures generation, transfer, and complete hard-forward runs.
+
+![Production solver accuracy and throughput](figures/production_tradeoff_1000000.png)
+
+*Accuracy uses separate 10,000-ray samples against a 4,096-step RK4 reference;
+throughput uses one-million-ray full hard-forward runs. Red crosses flag
+collision-ID disagreements, including two fine-confirmed DOP853/64 grazing
+misses. CPU: Ryzen 7 9800X3D; GPU: RTX 5070 Ti.*
+
+![Million-particle throughput versus chunk size](figures/throughput_1000000.png)
+
+*One million launched particles, float64, full-potential lens and hard
+collisions; points are medians of three timed repeats. Each axis distinguishes
+the 500k and 1m chunk settings tested on both CPU and CUDA.*
+
+![Inverse fit accuracy versus optimizer time](figures/inverse_100000.png)
+
+*100,000-particle differentiable L-BFGS screen on CUDA. The matched CPU
+candidate timings are in the table below. All three candidate fits stopped
+before the 16-iteration cap without meeting the strict gradient tolerance.*
+
+![Million-particle inverse loss and gradient by chunk size](figures/source-and-gradient/inverse-loss-gradient-dop853-32.png)
+
+*One million identical source rows on CPU and CUDA, DOP853/32, full two-pass
+loss and gradient. Labels over CUDA bars give speedup relative to the fastest
+tested CPU chunk; [DOP853/16](figures/source-and-gradient/inverse-loss-gradient-dop853-16.png)
+is plotted separately. Ryzen 7 9800X3D, 61.6 GiB RAM, RTX 5070 Ti,
+15.9 GiB VRAM.*
+
+![Source generation, transfer, and full propagation](figures/source-and-gradient/source-generation-transfer.png)
+
+*500k and 1m source-generation, transfer, and full hard-forward timings. The
+same source distributions are used with different NumPy and Torch random
+streams. The figure labels the CPU, GPU, RAM, VRAM, and PyTorch version.*
+
 `run_benchmarks.py` benchmarks the analytic NumPy drift reference and, when
 available, `centrex_trajectories.differentiable.propagate_z` on CPU and optional
 CUDA. It records forward and forward-plus-backward timings, a multiple-plane
@@ -240,14 +299,20 @@ used float64, 128 RK4 steps, and eight event probes per step. The 10k run used
 two warmups and three repeats; 100k and 1m used one warmup and two repeats.
 All mild/severe CPU/CUDA pairs had identical node/event survivor IDs.
 
-| Particles | Attrition | Survivors | CPU nodes / events | CUDA nodes / events |
-| ---: | --- | ---: | ---: | ---: |
-| 10,000 | Severe | 1,271 | 0.301 / 0.515 s (1.71×) | 0.624 / 1.430 s (2.29×) |
-| 10,000 | Mild | 9,971 | 0.987 / 1.555 s (1.58×) | 0.616 / 1.270 s (2.06×) |
-| 100,000 | Severe | 12,127 | 1.091 / 1.688 s (1.55×) | 0.679 / 1.453 s (2.14×) |
-| 100,000 | Mild | 99,615 | 3.977 / 5.631 s (1.42×) | 1.279 / 2.178 s (1.70×) |
-| 1,000,000 | Severe | 120,422 | 4.936 / 7.141 s (1.45×) | 1.341 / 2.406 s (1.79×) |
-| 1,000,000 | Mild | 996,222 | 45.839 / 70.690 s (1.54×) | 8.661 / 12.427 s (1.43×) |
+| Particles | Attrition | Survivors | CPU nodes (s) | CPU events (s) | CUDA nodes (s) | CUDA events (s) | CPU/CUDA, nodes / events |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Severe | 1,271 | 0.301 | 0.515 | 0.624 | 1.430 | 0.48× / 0.36× |
+| 10,000 | Mild | 9,971 | 0.987 | 1.555 | 0.616 | 1.270 | 1.60× / 1.22× |
+| 100,000 | Severe | 12,127 | 1.091 | 1.688 | 0.679 | 1.453 | 1.61× / 1.16× |
+| 100,000 | Mild | 99,615 | 3.977 | 5.631 | 1.279 | 2.178 | 3.11× / 2.59× |
+| 1,000,000 | Severe | 120,422 | 4.936 | 7.141 | 1.341 | 2.406 | 3.68× / 2.97× |
+| 1,000,000 | Mild | 996,222 | 45.839 | 70.690 | 8.661 | 12.427 | 5.29× / 5.69× |
+
+Each timing is one full hard-forward propagation at the stated particle count.
+Nodes and events are separate collision-detection modes. The final column
+divides CPU time by CUDA time for the *same* mode; values below 1 mean CUDA
+was slower. The former parenthetical ratios compared events with nodes on one
+device and did not compare CPU with CUDA.
 
 The raw samples and run metadata are in the [10k](results/collision-events-windows-20260926.json),
 [100k](results/collision-events-100000-windows-20260926.json), and
@@ -469,7 +534,7 @@ the CUDA screen first, then add
 `--target-from benchmarks/results/inverse-fit-screen-10k-cuda.json` to the
 otherwise matched CPU command.
 
-#### Matched 10,000-particle CPU/CUDA screen (2026-09-29)
+#### Matched 10,000-particle numerical preflight (2026-09-29)
 
 The [CUDA record](results/laser-fit-convergence-10k-cuda-20260929.json) and
 [CPU record](results/laser-fit-convergence-10k-cpu-20260929.json) use 10,000
@@ -508,7 +573,9 @@ candidates and fine baseline. Peak host fit RSS was 2.03, 2.00, 2.10, and
 2.41 GB on the CUDA run, and 5.75, 5.47, 7.22, and 13.31 GB on CPU. CPU fit
 times were about 6% lower for the three candidates and 11% lower for the fine
 baseline in this 10,000-row run; this small-N result does not predict the
-relative performance at larger batch sizes.
+relative performance at larger batch sizes. The 10k run checks matched targets,
+CPU/CUDA numerical agreement, and solver-resolution sensitivity; it is not a
+production CPU/GPU speed benchmark.
 
 Reproduce from the repository root, creating the CUDA target first and using
 that saved target for the matched CPU run:
@@ -570,6 +637,33 @@ python benchmarks/run_laser_fit_convergence.py --device cuda --particles 100000 
 
 Append `--resume` to continue the matching checkpoint after interruption.
 
+#### Matched 100,000-particle CPU candidate fits (2026-09-29)
+
+The [CPU candidate record](results/laser-fit-convergence-100k-cpu-20260929.json)
+uses the saved CUDA DOP853/64 target and the same NumPy source rows, start,
+4,096-row chunks, float64 physics, and 15-iteration/18-evaluation outcomes.
+The table compares **optimizer elapsed time** for the identical three
+candidate fits; source creation and shared target generation are outside it.
+
+| Candidate | CPU optimizer (s) | CUDA optimizer (s) | CPU advantage | CPU final loss vs shared target |
+| --- | ---: | ---: | ---: | ---: |
+| RK4/64 | 1,841.4 | 2,232.3 | 1.21× | 8.92×10⁻⁹ |
+| DOP853/16 | 1,242.8 | 1,449.2 | 1.17× | 3.31×10⁻⁶ |
+| DOP853/32 | 1,939.0 | 2,581.8 | 1.33× | 2.59×10⁻⁹ |
+
+Each CPU final loss agrees with the matching CUDA loss to the displayed
+precision. These 100k timings favor CPU on this host for this 4,096-row
+L-BFGS workload. The CPU runner checkpointed all three requested candidates,
+then its optional DOP853/64 fine optimizer baseline was interrupted; its
+status is `candidate_fits_complete`. The CPU record therefore has no separate
+post-fit held-out or hard checks. The completed CUDA campaign above contains
+those checks. The separate one-million-row loss-and-gradient measurements
+below test the larger inverse workload directly.
+
+```powershell
+.venv\Scripts\python.exe -u benchmarks\run_laser_fit_convergence.py --device cpu --particles 100000 --chunk-size 4096 --dtype float64 --severity mild --seed 20260926 --cases rk4:64 dop853:16 dop853:32 --reference-integrator dop853 --reference-steps 64 --reference-sensitivity-steps 128 --starts 0.78 1.03475 --max-iterations 16 --hard-validation-particles 10000 --held-out-particles 10000 --target-from benchmarks\results\laser-fit-convergence-100k-cuda-20260929.json --output benchmarks\results\laser-fit-convergence-100k-cpu-20260929.json
+```
+
 #### One-million-particle out-of-sample transfer validation (2026-09-29)
 
 The [transfer record](results/inverse-transfer-1000000-cuda-20260929.json)
@@ -614,6 +708,76 @@ Reproduce the transfer validation from the repository root with:
 ```powershell
 .venv\Scripts\python.exe -u benchmarks\run_inverse_transfer_validation.py --source-run benchmarks\results\laser-fit-convergence-100k-cuda-20260929.json --device cuda --seed 20261001 --particles 1000000 --chunk-size 24576 --refinement-particles 10000 --hard-validation-particles 10000 --output benchmarks\results\inverse-transfer-1000000-cuda-20260929.json
 ```
+
+#### Matched one-million-particle loss and gradient (2026-09-30)
+
+The [completed CPU/CUDA record](results/inverse-loss-gradient-1m-20260929.json)
+times a single two-pass loss-and-gradient evaluation at fixed parameters from
+the 100k fits. It reuses the saved one-million-row DOP853/64 truth target and
+one identical NumPy-seeded source tensor on CPU and CUDA. Each case had zero
+warmups and two timed repeats; the table gives their median. This is the
+full-potential lens, gravity, smooth survival, and laser-height/time-bin
+observable used by the fits above. Source generation and the one-time CUDA
+transfer are outside the objective timings.
+
+| Solver | CPU 24,576 (s) | CPU 49,152 (s) | CUDA 8,192 (s) | CUDA 16,384 (s) | CUDA 24,576 (s) | Fastest tested CUDA / CPU speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| DOP853/16 | 289.0 | 235.2 | 370.3 | 191.7 | 132.8 | 1.77× |
+| DOP853/32 | 518.2 | 430.6 | 671.3 | 350.6 | 366.7 | 1.23× |
+
+The best CUDA chunk changes with solver resolution: 24,576 for DOP853/16 and
+16,384 for DOP853/32. The smallest CUDA chunk was slower than either CPU
+chunk for both methods. The maximum CUDA-versus-CPU relative loss difference
+across the chunk sweep was 1.15×10⁻¹⁰; the maximum relative component-gradient
+difference was 5.12×10⁻⁹. The one-time transfer of the 48 MB source tensor to
+CUDA took 0.0054 s in this run. This benchmark measures one fixed-parameter
+objective evaluation, not L-BFGS convergence or source generation. It shows
+that CUDA gains from larger production batches even though the matched 100k
+optimizer screen above favored CPU.
+
+```powershell
+.venv\Scripts\python.exe -u benchmarks\run_inverse_loss_gradient_benchmark.py --devices cpu cuda --chunk-sizes-cpu 24576 49152 --chunk-sizes-cuda 8192 16384 24576 --parameter-labels dop853/16 dop853/32 --warmups 0 --repeats 2 --output benchmarks\results\inverse-loss-gradient-1m-20260929.json
+```
+
+#### CPU versus device-native CUDA source generation (2026-09-30)
+
+The paired [CPU](results/source-generation-500k-1m-cpu-20260930.json) and
+[CUDA](results/source-generation-500k-1m-cuda-20260930.json) records compare
+NumPy source generation in system RAM with Torch draws directly on CUDA. Both
+use seed 20260926, mild source distributions, float64, the full-potential
+COMSOL-fit lens, gravity, DOP853/16, hard event collisions, and 500,000-row
+propagation chunks. Each complete path includes source generation and a full
+hard-forward pass; the NumPy-to-CUDA path includes chunk transfers. Times are
+medians of three repeats after one warmup, synchronized around CUDA timings.
+
+| Launched | NumPy CPU generation | Torch CUDA generation | NumPy source H2D only | CPU NumPy + forward | CUDA NumPy + forward | CUDA native + forward |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500k | 32.9 ms | 0.76 ms | 0.95 ms | 24.16 s | 4.66 s | 4.71 s |
+| 1m | 57.1 ms | 1.26 ms | 1.98 ms | 47.43 s | 9.51 s | 9.37 s |
+
+The 1m device-native source avoids copying the 48 MB initial-state tensor
+from system RAM to CUDA. Only 24 aggregate source-statistic scalars return to
+the host for the benchmark audit; the full GPU source remains on the device.
+NumPy CPU and CUDA runs had identical hard survivor counts (996,235 at 1m),
+while the different Torch stream yielded 996,176 survivors. The NumPy/CUDA
+and Torch/CUDA full-run repeat ranges overlap at both sizes, so the measured
+generation-only gain does not establish a reliable improvement in total lens
+runtime. For simulations dominated by the lens propagation, the CUDA device
+itself matters much more than where these source rows are generated.
+An [initial CPU run](results/source-generation-500k-1m-cpu-initial-20260930.json)
+before a documentation-only fit-script edit measured 53.13 s for the 1m
+NumPy/CPU full path, versus 47.43 s in the matched-code rerun above. Both raw
+records are retained to show the observed CPU run-to-run variation; the figure
+and table use the CPU record with the same fit-script hash as the CUDA record.
+
+```powershell
+.venv\Scripts\python.exe -u benchmarks\run_source_generation_benchmark.py --particle-counts 500000 1000000 --chunk-size 500000 --warmups 1 --repeats 3 --seed 20260926 --severity mild --device cpu --dtype float64 --integrator dop853 --steps 16 --output benchmarks\results\source-generation-500k-1m-cpu-20260930.json
+.venv\Scripts\python.exe -u benchmarks\run_source_generation_benchmark.py --particle-counts 500000 1000000 --chunk-size 500000 --warmups 1 --repeats 3 --seed 20260926 --severity mild --device cuda --dtype float64 --integrator dop853 --steps 16 --output benchmarks\results\source-generation-500k-1m-cuda-20260930.json
+.venv\Scripts\python.exe benchmarks\plot_source_and_gradient_benchmarks.py --source-cpu-result benchmarks\results\source-generation-500k-1m-cpu-20260930.json --source-cuda-result benchmarks\results\source-generation-500k-1m-cuda-20260930.json --gradient-result benchmarks\results\inverse-loss-gradient-1m-20260929.json --cpu-name "AMD Ryzen 7 9800X3D (16 logical threads)" --output-dir benchmarks\figures\source-and-gradient
+```
+
+The [plot manifest](figures/source-and-gradient/plot-manifest.json) records
+the input hashes, plot script hash, hardware-label override, and output paths.
 
 The 1m production tradeoff figure combines the saved 10k accuracy records with
 the completed 1m CPU/CUDA contact and signal timings:
@@ -1332,23 +1496,18 @@ three timed repeats. The timing covers hard propagation across chunks and
 excludes source generation, force-model construction, and the separate
 collision-ID validation pass. Times below are the full 500,000-particle
 single-chunk medians; ranges show the minimum and maximum of the three raw
-timed samples. Contact speedups are relative to RK4/128 for the same device
-and source; signal speedups are relative to RK4/64 on the same device.
+timed samples. Each row below compares **500,000 total particles in one
+500,000-particle chunk** on both devices. CPU/CUDA divides the matched CPU
+median by the CUDA median.
 
-| Contact source | Device | Method | Median (three-repeat range) | Speedup |
-| --- | --- | --- | ---: | ---: |
-| Typical | CPU | RK4/128 | 70.702 s (70.533–70.872) | 1.00× |
-| Typical | CPU | RK4/256 | 139.621 s (138.492–140.205) | 0.51× |
-| Typical | CPU | DOP853/64 | 98.368 s (98.089–98.514) | 0.72× |
-| Near-wall | CPU | RK4/128 | 55.914 s (55.515–56.227) | 1.00× |
-| Near-wall | CPU | RK4/256 | 109.663 s (109.435–110.316) | 0.51× |
-| Near-wall | CPU | DOP853/64 | 77.127 s (75.750–77.310) | 0.72× |
-| Typical | CUDA | RK4/128 | 11.638 s (11.555–11.687) | 1.00× |
-| Typical | CUDA | RK4/256 | 22.727 s (22.700–22.816) | 0.51× |
-| Typical | CUDA | DOP853/64 | 15.662 s (15.640–15.751) | 0.74× |
-| Near-wall | CUDA | RK4/128 | 10.747 s (10.685–10.956) | 1.00× |
-| Near-wall | CUDA | RK4/256 | 21.132 s (21.067–21.284) | 0.51× |
-| Near-wall | CUDA | DOP853/64 | 13.213 s (13.192–13.483) | 0.81× |
+| Contact source | Method | CPU, 500k chunk (s; range) | CUDA, 500k chunk (s; range) | CPU/CUDA |
+| --- | --- | ---: | ---: | ---: |
+| Typical | RK4/128 | 70.702 (70.533–70.872) | 11.638 (11.555–11.687) | 6.08× |
+| Typical | RK4/256 | 139.621 (138.492–140.205) | 22.727 (22.700–22.816) | 6.14× |
+| Typical | DOP853/64 | 98.368 (98.089–98.514) | 15.662 (15.640–15.751) | 6.28× |
+| Near-wall | RK4/128 | 55.914 (55.515–56.227) | 10.747 (10.685–10.956) | 5.20× |
+| Near-wall | RK4/256 | 109.663 (109.435–110.316) | 21.132 (21.067–21.284) | 5.19× |
+| Near-wall | DOP853/64 | 77.127 (75.750–77.310) | 13.213 (13.192–13.483) | 5.84× |
 
 The 500,000-particle chunk was the fastest of the three tested chunk sizes for
 every contact source, method, and device. Relative to the 100,000-particle
@@ -1358,11 +1517,13 @@ The near-wall DOP853/64 validation rejected one fewer particle than RK4/128
 Use the method-specific collision-accuracy results above when selecting a
 setting for contact-sensitive work.
 
-| Signal method | CPU median (range) | CPU speedup | CUDA median (range) | CUDA speedup |
-| --- | ---: | ---: | ---: | ---: |
-| RK4/64 | 36.539 s (36.400–36.734) | 1.00× | 5.948 s (5.938–6.023) | 1.00× |
-| DOP853/16 | 29.394 s (29.094–29.571) | 1.24× | 4.653 s (4.627–4.660) | 1.28× |
-| DOP853/32 | 52.593 s (52.211–53.130) | 0.69× | 8.203 s (8.186–8.245) | 0.73× |
+The signal times also use one 500k chunk on both devices.
+
+| Signal method | CPU, 500k chunk (s; range) | CUDA, 500k chunk (s; range) | CPU/CUDA |
+| --- | ---: | ---: | ---: |
+| RK4/64 | 36.539 (36.400–36.734) | 5.948 (5.938–6.023) | 6.14× |
+| DOP853/16 | 29.394 (29.094–29.571) | 4.653 (4.627–4.660) | 6.32× |
+| DOP853/32 | 52.593 (52.211–53.130) | 8.203 (8.186–8.245) | 6.41× |
 
 In the separate 10,000-particle accuracy sample, DOP853/16 differed from the
 RK4/4096 reference by two summed trace counts. RK4/64 and DOP853/32 matched
@@ -1426,6 +1587,19 @@ again at 1m total particles. For CUDA contact, 500k was fastest in the earlier
 500k-particle sweep, but at 1m total particles the 1m chunk is faster for all
 three methods. CUDA signal remains faster with the 500k chunk at 1m, so the
 contact result does not carry over to the signal workload.
+
+The practical device comparison below uses the **fastest tested chunk on each
+device** for the same one-million-particle workload. Times are full-run medians
+in seconds, including CPU-to-GPU chunk copies for CUDA.
+
+| Workload | Method | CPU time / chunk | CUDA time / chunk | CPU/CUDA |
+| --- | --- | ---: | ---: | ---: |
+| Near-wall contact | RK4/128 | 113.570 s / 500k | 20.013 s / 1m | 5.68× |
+| Near-wall contact | RK4/256 | 222.798 s / 500k | 39.561 s / 1m | 5.63× |
+| Near-wall contact | DOP853/64 | 155.176 s / 500k | 26.195 s / 1m | 5.92× |
+| Typical signal | RK4/64 | 73.084 s / 500k | 11.998 s / 500k | 6.09× |
+| Typical signal | DOP853/16 | 60.253 s / 500k | 9.266 s / 500k | 6.50× |
+| Typical signal | DOP853/32 | 108.974 s / 500k | 16.412 s / 500k | 6.64× |
 
 CPU-to-CUDA speedups at each of the two tested chunk sizes are the CPU median
 divided by the CUDA median for the same method and source:

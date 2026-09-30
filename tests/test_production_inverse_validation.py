@@ -25,6 +25,7 @@ from Examples.inverse.chunked_laser_fit import two_pass_additive_objective  # no
 from Examples.inverse.laser_scan_adapter import (  # noqa: E402
     laser_height_traces_from_result,
 )
+from Examples.inverse.source_generation import make_torch_source  # noqa: E402
 from Examples.inverse.production_scale_laser_fit import (  # noqa: E402
     SEED as INVERSE_SEED,
     make_physics as make_inverse_physics,
@@ -70,6 +71,27 @@ def test_production_inverse_uses_the_benchmarked_source_and_lens_force():
         forward_force.acceleration(times, states),
         rtol=1e-12, atol=1e-12,
     )
+
+
+@pytest.mark.parametrize("device", ["cpu", pytest.param(
+    "cuda", marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")
+)])
+def test_torch_source_is_device_native_reproducible_and_distribution_equivalent(device):
+    count = 20_000
+    source = make_torch_source(count, 2468, "mild", DTYPE, device=device)
+    repeated = make_torch_source(count, 2468, "mild", DTYPE, device=device)
+    assert source.shape == (count, 6)
+    assert source.device.type == torch.device(device).type
+    torch.testing.assert_close(source, repeated, rtol=0.0, atol=0.0)
+    assert torch.count_nonzero(source[:, 2]) == 0
+    assert source[:, 5].min() >= 120.0
+    assert source[:, 5].max() < 180.0
+
+    # Loose population checks verify the intended independent Gaussian and
+    # uniform distributions without comparing unlike NumPy/Torch sequences.
+    assert source[:, 0].std().item() == pytest.approx(0.001, rel=0.04)
+    assert source[:, 3].std().item() == pytest.approx(0.50, rel=0.04)
+    assert source[:, 5].mean().item() == pytest.approx(150.0, abs=0.5)
 
 
 def _source_batch() -> torch.Tensor:

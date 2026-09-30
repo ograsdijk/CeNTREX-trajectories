@@ -1,0 +1,720 @@
+{
+  "schema_version": 1,
+  "benchmark": "initial_state_generation_and_transfer",
+  "status": "complete",
+  "created_utc": "2026-09-30T06:20:13.320840+00:00",
+  "comparison_semantics": {
+    "numpy_vs_torch": "distribution-equivalent seeded source generation; RNG samples differ",
+    "solver_parity_claimed": false,
+    "paired_source_cpu_cuda_solver_comparison": "separate integration-only benchmark; not measured here",
+    "torch_native_full_state_device_to_host_copy": false
+  },
+  "configuration": {
+    "device": "cpu",
+    "particle_counts": [
+      500000,
+      1000000
+    ],
+    "chunk_size": 500000,
+    "warmups": 1,
+    "repeats": 3,
+    "seed": 20260926,
+    "severity": "mild",
+    "dtype": "float64",
+    "integrator": "dop853",
+    "steps": 16,
+    "tilt_mrad": 0.0
+  },
+  "run_signature": {
+    "configuration": {
+      "device": "cpu",
+      "particle_counts": [
+        500000,
+        1000000
+      ],
+      "chunk_size": 500000,
+      "warmups": 1,
+      "repeats": 3,
+      "seed": 20260926,
+      "severity": "mild",
+      "dtype": "float64",
+      "integrator": "dop853",
+      "steps": 16,
+      "tilt_mrad": 0.0
+    },
+    "code_sha256": {
+      "benchmarks\\run_source_generation_benchmark.py": "36a0a9312a5f6a9fd8fc3b1917b8ffeed853873b71feb527fd493532140a5323",
+      "Examples\\inverse\\production_scale_laser_fit.py": "8c6f689a5dd92b4c544323da268517654ead25ffee782a03ec1ffe8fc1ad6b4b",
+      "Examples\\inverse\\source_generation.py": "3a12685afd19ba3ce7d2c963fe2e4b3b3fcd2f5bc95b1f763d0385d0298dc737",
+      "centrex_trajectories\\differentiable.py": "f64ffc3344d4ca0aa190132b3c2897337d3ca7f610337634b9ae52a4f512475a"
+    }
+  },
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "machine": "AMD64",
+    "logical_cpu_count": 16,
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "cuda_devices": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 5070 Ti",
+        "total_memory_bytes": 17094475776,
+        "compute_capability": [
+          12,
+          0
+        ],
+        "driver_version": "591.86"
+      }
+    ],
+    "torch_cpu_threads": 8,
+    "physical_cpu_count": 8,
+    "system_memory_total_bytes": 66186956800,
+    "git_revision": "6a6f2c0eaa8e1837e4ea9eea0b2890ac360ff2ef",
+    "git_dirty": true
+  },
+  "code_sha256": {
+    "benchmarks\\run_source_generation_benchmark.py": "36a0a9312a5f6a9fd8fc3b1917b8ffeed853873b71feb527fd493532140a5323",
+    "Examples\\inverse\\production_scale_laser_fit.py": "8c6f689a5dd92b4c544323da268517654ead25ffee782a03ec1ffe8fc1ad6b4b",
+    "Examples\\inverse\\source_generation.py": "3a12685afd19ba3ce7d2c963fe2e4b3b3fcd2f5bc95b1f763d0385d0298dc737",
+    "centrex_trajectories\\differentiable.py": "f64ffc3344d4ca0aa190132b3c2897337d3ca7f610337634b9ae52a4f512475a"
+  },
+  "runs": [
+    {
+      "particles": 500000,
+      "source": {
+        "severity": "mild",
+        "seed": 20260926,
+        "dtype": "float64"
+      },
+      "methods": {
+        "numpy_cpu": {
+          "source_summary": {
+            "component_order": [
+              "x_m",
+              "y_m",
+              "z_m",
+              "vx_m_s",
+              "vy_m_s",
+              "vz_m_s"
+            ],
+            "mean": [
+              7.871773674882731e-08,
+              1.3299888335533057e-07,
+              0.0,
+              0.0011863486591537158,
+              0.0002669537986987743,
+              150.00622635475497
+            ],
+            "population_std": [
+              0.0010000474829018233,
+              0.0009991020861325334,
+              0.0,
+              0.5009192314192898,
+              0.4995858977582663,
+              17.320270837221887
+            ],
+            "minimum": [
+              -0.004587175297401848,
+              -0.0043881993046886655,
+              0.0,
+              -2.3866436762416186,
+              -2.3322621289503904,
+              120.00009295659879
+            ],
+            "maximum": [
+              0.004563824625527437,
+              0.00500467363082764,
+              0.0,
+              2.2345534856780094,
+              2.389858166674869,
+              179.99992127076536
+            ],
+            "device_to_host_payload": "24 aggregate scalars only; no particle rows"
+          },
+          "generation_only": {
+            "timing_samples_seconds": [
+              0.029690399998798966,
+              0.029267400037497282,
+              0.02745809988118708
+            ],
+            "median_seconds": 0.029267400037497282,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              null,
+              null,
+              null
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample"
+          },
+          "full_generation_plus_hard_forward": {
+            "timing_samples_seconds": [
+              24.321954099927098,
+              24.325925800018013,
+              26.845153500093147
+            ],
+            "median_seconds": 24.325925800018013,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 498103
+              },
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 498103
+              },
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 498103
+              }
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample",
+            "particles_per_second": 20554.20229883418,
+            "chunk_size": 500000,
+            "chunk_count": 1,
+            "host_to_device_bytes_per_run": 0,
+            "hard_survivor_count_samples": [
+              498103,
+              498103,
+              498103
+            ],
+            "observed_host_to_device_bytes_samples": [
+              0,
+              0,
+              0
+            ],
+            "physics": {
+              "force_model": "full_potential COMSOL-fit TlF lens",
+              "gravity_m_s2": [
+                0.0,
+                -9.81,
+                0.0
+              ],
+              "hard_aperture_and_volume_collisions": true,
+              "collision_detection": "events",
+              "integrator": "dop853",
+              "steps": 16,
+              "lens_tilt_mrad": 0.0
+            }
+          }
+        },
+        "torch_cpu": {
+          "source_summary": {
+            "component_order": [
+              "x_m",
+              "y_m",
+              "z_m",
+              "vx_m_s",
+              "vy_m_s",
+              "vz_m_s"
+            ],
+            "mean": [
+              -2.1874140882279e-06,
+              -2.3708324325072195e-07,
+              0.0,
+              -0.00011229588117597433,
+              -0.000138770561055278,
+              150.01578015653698
+            ],
+            "population_std": [
+              0.0010002291744657668,
+              0.0010021048836820871,
+              0.0,
+              0.49966096111036506,
+              0.5003043358632119,
+              17.301726926699672
+            ],
+            "minimum": [
+              -0.0048834700028669124,
+              -0.004772980537196998,
+              0.0,
+              -2.248009947123819,
+              -2.4542076245347553,
+              120.00002863057404
+            ],
+            "maximum": [
+              0.004778151970712164,
+              0.004521183855256616,
+              0.0,
+              2.3292327029459696,
+              2.2252615709900807,
+              179.99998824127806
+            ],
+            "device_to_host_payload": "24 aggregate scalars only; no particle rows"
+          },
+          "generation_only": {
+            "timing_samples_seconds": [
+              0.03762509999796748,
+              0.03254700009711087,
+              0.029302800074219704
+            ],
+            "median_seconds": 0.03254700009711087,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              null,
+              null,
+              null
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample"
+          }
+        },
+        "torch_native": {
+          "source_summary": {
+            "component_order": [
+              "x_m",
+              "y_m",
+              "z_m",
+              "vx_m_s",
+              "vy_m_s",
+              "vz_m_s"
+            ],
+            "mean": [
+              -2.1874140882279e-06,
+              -2.3708324325072195e-07,
+              0.0,
+              -0.00011229588117597433,
+              -0.000138770561055278,
+              150.01578015653698
+            ],
+            "population_std": [
+              0.0010002291744657668,
+              0.0010021048836820871,
+              0.0,
+              0.49966096111036506,
+              0.5003043358632119,
+              17.301726926699672
+            ],
+            "minimum": [
+              -0.0048834700028669124,
+              -0.004772980537196998,
+              0.0,
+              -2.248009947123819,
+              -2.4542076245347553,
+              120.00002863057404
+            ],
+            "maximum": [
+              0.004778151970712164,
+              0.004521183855256616,
+              0.0,
+              2.3292327029459696,
+              2.2252615709900807,
+              179.99998824127806
+            ],
+            "device_to_host_payload": "24 aggregate scalars only; no particle rows"
+          },
+          "generation_only": {
+            "timing_samples_seconds": [
+              0.03351230011321604,
+              0.031998899998143315,
+              0.03217029990628362
+            ],
+            "median_seconds": 0.03217029990628362,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              null,
+              null,
+              null
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample"
+          },
+          "full_generation_plus_hard_forward": {
+            "timing_samples_seconds": [
+              25.510624000104144,
+              26.752404700033367,
+              26.72534010000527
+            ],
+            "median_seconds": 26.72534010000527,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 498108
+              },
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 498108
+              },
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 498108
+              }
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample",
+            "particles_per_second": 18708.83581383877,
+            "chunk_size": 500000,
+            "chunk_count": 1,
+            "host_to_device_bytes_per_run": 0,
+            "hard_survivor_count_samples": [
+              498108,
+              498108,
+              498108
+            ],
+            "observed_host_to_device_bytes_samples": [
+              0,
+              0,
+              0
+            ],
+            "physics": {
+              "force_model": "full_potential COMSOL-fit TlF lens",
+              "gravity_m_s2": [
+                0.0,
+                -9.81,
+                0.0
+              ],
+              "hard_aperture_and_volume_collisions": true,
+              "collision_detection": "events",
+              "integrator": "dop853",
+              "steps": 16,
+              "lens_tilt_mrad": 0.0
+            }
+          }
+        }
+      },
+      "transfer_only": {
+        "status": "not_applicable_target_device_cpu",
+        "target_device": "cpu"
+      }
+    },
+    {
+      "particles": 1000000,
+      "source": {
+        "severity": "mild",
+        "seed": 20260926,
+        "dtype": "float64"
+      },
+      "methods": {
+        "numpy_cpu": {
+          "source_summary": {
+            "component_order": [
+              "x_m",
+              "y_m",
+              "z_m",
+              "vx_m_s",
+              "vy_m_s",
+              "vz_m_s"
+            ],
+            "mean": [
+              1.2257075275281296e-06,
+              3.334532403764395e-07,
+              0.0,
+              0.0006834533292818517,
+              -0.00021889184250500936,
+              149.99234906351663
+            ],
+            "population_std": [
+              0.0010009440306161493,
+              0.000999136961540828,
+              0.0,
+              0.4999973914142896,
+              0.5005376728185148,
+              17.31821322741697
+            ],
+            "minimum": [
+              -0.004773287352483237,
+              -0.004664524257900781,
+              0.0,
+              -2.5047526109070035,
+              -2.4650899926497547,
+              120.00004138478309
+            ],
+            "maximum": [
+              0.004563824625527437,
+              0.00500467363082764,
+              0.0,
+              2.458127429248961,
+              2.2464693766583768,
+              179.99992327642755
+            ],
+            "device_to_host_payload": "24 aggregate scalars only; no particle rows"
+          },
+          "generation_only": {
+            "timing_samples_seconds": [
+              0.06431600009091198,
+              0.06154589983634651,
+              0.05495889997109771
+            ],
+            "median_seconds": 0.06154589983634651,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              null,
+              null,
+              null
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample"
+          },
+          "full_generation_plus_hard_forward": {
+            "timing_samples_seconds": [
+              53.61913169990294,
+              53.12938729999587,
+              51.35044590011239
+            ],
+            "median_seconds": 53.12938729999587,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 996235
+              },
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 996235
+              },
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 996235
+              }
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample",
+            "particles_per_second": 18821.975008924634,
+            "chunk_size": 500000,
+            "chunk_count": 2,
+            "host_to_device_bytes_per_run": 0,
+            "hard_survivor_count_samples": [
+              996235,
+              996235,
+              996235
+            ],
+            "observed_host_to_device_bytes_samples": [
+              0,
+              0,
+              0
+            ],
+            "physics": {
+              "force_model": "full_potential COMSOL-fit TlF lens",
+              "gravity_m_s2": [
+                0.0,
+                -9.81,
+                0.0
+              ],
+              "hard_aperture_and_volume_collisions": true,
+              "collision_detection": "events",
+              "integrator": "dop853",
+              "steps": 16,
+              "lens_tilt_mrad": 0.0
+            }
+          }
+        },
+        "torch_cpu": {
+          "source_summary": {
+            "component_order": [
+              "x_m",
+              "y_m",
+              "z_m",
+              "vx_m_s",
+              "vy_m_s",
+              "vz_m_s"
+            ],
+            "mean": [
+              -1.2060029252899247e-06,
+              -2.5731218268063925e-07,
+              0.0,
+              -0.0006641533952686425,
+              -0.00024296239192017448,
+              150.01752035122013
+            ],
+            "population_std": [
+              0.0009997761329465728,
+              0.0010013570573606616,
+              0.0,
+              0.499671665996481,
+              0.4995975104834917,
+              17.3136924589977
+            ],
+            "minimum": [
+              -0.0048834700028669124,
+              -0.004908415249069511,
+              0.0,
+              -2.2836514639957137,
+              -2.494165027006461,
+              120.00003556902057
+            ],
+            "maximum": [
+              0.004778151970712164,
+              0.004521183855256616,
+              0.0,
+              2.4238473177913873,
+              2.4233370424923235,
+              179.9999847839664
+            ],
+            "device_to_host_payload": "24 aggregate scalars only; no particle rows"
+          },
+          "generation_only": {
+            "timing_samples_seconds": [
+              0.07294129999354482,
+              0.07489480008371174,
+              0.07985379989258945
+            ],
+            "median_seconds": 0.07489480008371174,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              null,
+              null,
+              null
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample"
+          }
+        },
+        "torch_native": {
+          "source_summary": {
+            "component_order": [
+              "x_m",
+              "y_m",
+              "z_m",
+              "vx_m_s",
+              "vy_m_s",
+              "vz_m_s"
+            ],
+            "mean": [
+              -1.2060029252899247e-06,
+              -2.5731218268063925e-07,
+              0.0,
+              -0.0006641533952686425,
+              -0.00024296239192017448,
+              150.01752035122013
+            ],
+            "population_std": [
+              0.0009997761329465728,
+              0.0010013570573606616,
+              0.0,
+              0.499671665996481,
+              0.4995975104834917,
+              17.3136924589977
+            ],
+            "minimum": [
+              -0.0048834700028669124,
+              -0.004908415249069511,
+              0.0,
+              -2.2836514639957137,
+              -2.494165027006461,
+              120.00003556902057
+            ],
+            "maximum": [
+              0.004778151970712164,
+              0.004521183855256616,
+              0.0,
+              2.4238473177913873,
+              2.4233370424923235,
+              179.9999847839664
+            ],
+            "device_to_host_payload": "24 aggregate scalars only; no particle rows"
+          },
+          "generation_only": {
+            "timing_samples_seconds": [
+              0.07956300000660121,
+              0.07881089998409152,
+              0.07954500010237098
+            ],
+            "median_seconds": 0.07954500010237098,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              null,
+              null,
+              null
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample"
+          },
+          "full_generation_plus_hard_forward": {
+            "timing_samples_seconds": [
+              52.10054360004142,
+              50.90409510000609,
+              50.35313260019757
+            ],
+            "median_seconds": 50.90409510000609,
+            "peak_cuda_memory_samples": [
+              null,
+              null,
+              null
+            ],
+            "scalar_results": [
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 996226
+              },
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 996226
+              },
+              {
+                "host_to_device_bytes": 0,
+                "hard_survivor_count": 996226
+              }
+            ],
+            "timing_scope": "action call; CUDA synchronized immediately before and after each timed sample",
+            "particles_per_second": 19644.784924187374,
+            "chunk_size": 500000,
+            "chunk_count": 2,
+            "host_to_device_bytes_per_run": 0,
+            "hard_survivor_count_samples": [
+              996226,
+              996226,
+              996226
+            ],
+            "observed_host_to_device_bytes_samples": [
+              0,
+              0,
+              0
+            ],
+            "physics": {
+              "force_model": "full_potential COMSOL-fit TlF lens",
+              "gravity_m_s2": [
+                0.0,
+                -9.81,
+                0.0
+              ],
+              "hard_aperture_and_volume_collisions": true,
+              "collision_detection": "events",
+              "integrator": "dop853",
+              "steps": 16,
+              "lens_tilt_mrad": 0.0
+            }
+          }
+        }
+      },
+      "transfer_only": {
+        "status": "not_applicable_target_device_cpu",
+        "target_device": "cpu"
+      }
+    }
+  ]
+}

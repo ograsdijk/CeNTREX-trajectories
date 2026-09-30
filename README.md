@@ -171,6 +171,23 @@ operations to retain gradients. `Examples/inverse/fit_source_and_beamline.py`
 shows a complete synthetic fit. Experiment-specific detector models belong in
 the caller or an example.
 
+Initial states can be sampled directly on the compute device with
+`centrex_trajectories.source_generation.sample_normal` and `sample_uniform`.
+These functions accept an optional device-local `torch.Generator` and tensor
+distribution parameters, so gradients can pass through a reparameterized
+source distribution. The source model in
+[`Examples/inverse/source_generation.py`](Examples/inverse/source_generation.py)
+shows how to combine these primitives into six-component particle states.
+Use the NumPy source path when reproducing older runs: a Torch generator uses
+a different random stream even with the same seed.
+`Examples/inverse/production_scale_laser_fit.py` selects the NumPy path by
+default; pass `--source-generator torch --device cuda` to create and retain its
+source tensor on the GPU. The run JSON records the selected generator, source
+device, and source creation/staging time. The
+[`benchmark report`](benchmarks/README.md) compares CPU and CUDA transport,
+inverse-fit timing, accuracy, and chunk-size effects, with raw run records and
+figures.
+
 `StarkQuadrupole` implements the existing ideal TlF Stark lens with its packaged
 potential curve; `MagneticHexapole.from_legacy(...)` maps the current ideal
 hexapole model. `ElectricQuadrupole` is a simpler effective linear force.

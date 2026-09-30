@@ -1,0 +1,828 @@
+{
+  "schema_version": 1,
+  "benchmark": "million_particle_matched_inverse_loss_gradient",
+  "status": "complete",
+  "created_utc": "2026-09-29T22:15:06.658693+00:00",
+  "run_signature": {
+    "target_record_sha256": "c5f2aafca71be18ec18c7d4f75c1ade391ec0b8bee6d204124575566372a6469",
+    "fit_record_sha256": "e91c7d905bcc68af7753d111b62b25e9f5ce2b8f01f89eb2edd953d1c486fbcc",
+    "source_sha256": "f0857326f6fc6cb676aca6dc75f339f3309c54634815bf13039a923336324b2f",
+    "code_sha256": {
+      "benchmarks\\run_inverse_loss_gradient_benchmark.py": "b2c0b6974be81763a74861aa85bce25ea321d12d008772b78117a911ca6de79e",
+      "Examples\\inverse\\production_scale_laser_fit.py": "c4ed7a49f4919892fa2efbe734addedfbf51747b2b5be411314a591e72c62547",
+      "Examples\\inverse\\chunked_laser_fit.py": "64d526f584241423e29887d9d1443eb90ee5c3b7337ab747302550ce6b3753b5",
+      "benchmarks\\run_laser_fit_convergence.py": "bf629cc97ccbab44b78f2f8bd2798f1a0edc3b1fa77ba482eee93321970fabd5",
+      "Examples\\inverse\\laser_scan_adapter.py": "e517a59e7d37e356a9e46e6ed949a106e1a28d03aaa06365198679aef285b08f",
+      "centrex_trajectories\\differentiable.py": "f64ffc3344d4ca0aa190132b3c2897337d3ca7f610337634b9ae52a4f512475a"
+    },
+    "settings": {
+      "particles": 1000000,
+      "seed": 20261001,
+      "severity": "mild",
+      "dtype": "float64",
+      "devices": [
+        "cpu",
+        "cuda"
+      ],
+      "chunk_sizes_cpu": [
+        24576,
+        49152
+      ],
+      "chunk_sizes_cuda": [
+        8192,
+        16384,
+        24576
+      ],
+      "parameter_labels": [
+        "dop853/16",
+        "dop853/32"
+      ],
+      "warmups": 0,
+      "repeats": 2
+    }
+  },
+  "comparison_semantics": {
+    "same_numpy_seeded_source_on_cpu_and_cuda": true,
+    "source_random_stream": "legacy fit.make_source NumPy generator; default source path unchanged",
+    "target": "saved one-million-particle truth trace at DOP853/64",
+    "objective": "two-pass additive smooth laser trace loss and gradients at fixed parameters",
+    "optimizer_run": false,
+    "full_fit_convergence_claimed": false
+  },
+  "source": {
+    "generation_seconds": 0.05209290003404021,
+    "generation_scope": "one NumPy source generation on CPU; included neither in forward timings nor CUDA transfer timings",
+    "sha256": "f0857326f6fc6cb676aca6dc75f339f3309c54634815bf13039a923336324b2f",
+    "rows": 1000000,
+    "seed": 20261001,
+    "generator": "Examples.inverse.production_scale_laser_fit.make_source"
+  },
+  "target": {
+    "record": "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\results\\inverse-transfer-1000000-cuda-20260929.json",
+    "record_sha256": "c5f2aafca71be18ec18c7d4f75c1ade391ec0b8bee6d204124575566372a6469",
+    "source_fit_record": "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\results\\laser-fit-convergence-100k-cuda-20260929.json",
+    "shared_target_name": "shared_truth_target_dop853_64",
+    "target_sha256": "a95edd2150c8dc1d41246b0d19a1744da824770b538536ba3ecec28250c0b5a2",
+    "shape": [
+      5,
+      16
+    ],
+    "integrator": "dop853",
+    "steps": 64,
+    "parameters": {
+      "source_y_offset_mm": 0.7,
+      "voltage_ratio": 1.0
+    }
+  },
+  "physics_and_observable": {
+    "force_model": "full_potential COMSOL-fit TlF lens",
+    "gravity_m_s2": [
+      0.0,
+      -9.81,
+      0.0
+    ],
+    "field_start_m": 0.05,
+    "field_stop_m": 0.95,
+    "field_evaluation_buffer_m": 0.001,
+    "collision_detection": "events",
+    "collision_substeps": 8,
+    "smooth_width_m": 0.00025,
+    "laser_edge_width_m": 0.00025,
+    "time_edge_width_s": 2e-05,
+    "scan_heights_mm": [
+      -3.0,
+      -1.5,
+      0.0,
+      1.5,
+      3.0
+    ],
+    "time_range_ms": [
+      5.0,
+      9.0
+    ],
+    "time_bins": 16,
+    "footprint_width_mm": [
+      4.0,
+      1.0
+    ],
+    "loss_multiplier": 0.01
+  },
+  "hardware": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "logical_cpu_count": 16,
+    "numpy": "2.2.6",
+    "torch": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "cuda_available": true,
+    "cuda_devices": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 5070 Ti",
+        "total_memory_bytes": 17094475776,
+        "compute_capability": [
+          12,
+          0
+        ]
+      }
+    ],
+    "physical_cpu_count": 8,
+    "host_total_ram_bytes": 66186956800,
+    "git_revision": "6a6f2c0eaa8e1837e4ea9eea0b2890ac360ff2ef",
+    "git_dirty": true
+  },
+  "code_sha256": {
+    "benchmarks\\run_inverse_loss_gradient_benchmark.py": "b2c0b6974be81763a74861aa85bce25ea321d12d008772b78117a911ca6de79e",
+    "Examples\\inverse\\production_scale_laser_fit.py": "c4ed7a49f4919892fa2efbe734addedfbf51747b2b5be411314a591e72c62547",
+    "Examples\\inverse\\chunked_laser_fit.py": "64d526f584241423e29887d9d1443eb90ee5c3b7337ab747302550ce6b3753b5",
+    "benchmarks\\run_laser_fit_convergence.py": "bf629cc97ccbab44b78f2f8bd2798f1a0edc3b1fa77ba482eee93321970fabd5",
+    "Examples\\inverse\\laser_scan_adapter.py": "e517a59e7d37e356a9e46e6ed949a106e1a28d03aaa06365198679aef285b08f",
+    "centrex_trajectories\\differentiable.py": "f64ffc3344d4ca0aa190132b3c2897337d3ca7f610337634b9ae52a4f512475a"
+  },
+  "target_record_code_hashes": {
+    "benchmarks\\run_inverse_transfer_validation.py": "4863b609a1de0b4de1f50b0208f4e8edca9c0d32269444e2766333a6cf87280c",
+    "Examples\\inverse\\production_scale_laser_fit.py": "c4ed7a49f4919892fa2efbe734addedfbf51747b2b5be411314a591e72c62547",
+    "Examples\\inverse\\laser_scan_adapter.py": "e517a59e7d37e356a9e46e6ed949a106e1a28d03aaa06365198679aef285b08f",
+    "centrex_trajectories\\differentiable.py": "f64ffc3344d4ca0aa190132b3c2897337d3ca7f610337634b9ae52a4f512475a"
+  },
+  "results": [
+    {
+      "device": "cpu",
+      "integrator": "dop853",
+      "steps": 16,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.699962595669802,
+        "voltage_ratio": 1.0000161382333947
+      },
+      "chunk_size": 24576,
+      "chunk_count": 41,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        288.19228380010463,
+        289.78154119988903
+      ],
+      "median_seconds": 288.98691249999683,
+      "loss_samples": [
+        3.4879495570267173e-06,
+        3.4879495570267173e-06
+      ],
+      "gradient_samples": [
+        [
+          0.0005202330654797991,
+          0.02144730235134572
+        ],
+        [
+          0.0005202330654797991,
+          0.02144730235134572
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        null,
+        null
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        null,
+        null
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": null,
+      "parameter_label": "dop853/16"
+    },
+    {
+      "device": "cpu",
+      "integrator": "dop853",
+      "steps": 16,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.699962595669802,
+        "voltage_ratio": 1.0000161382333947
+      },
+      "chunk_size": 49152,
+      "chunk_count": 21,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        236.69102040003054,
+        233.74534910009243
+      ],
+      "median_seconds": 235.21818475006148,
+      "loss_samples": [
+        3.487949557033908e-06,
+        3.487949557033908e-06
+      ],
+      "gradient_samples": [
+        [
+          0.0005202330654696464,
+          0.021447302351744857
+        ],
+        [
+          0.0005202330654696464,
+          0.021447302351744857
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        null,
+        null
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        null,
+        null
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": null,
+      "parameter_label": "dop853/16"
+    },
+    {
+      "device": "cpu",
+      "integrator": "dop853",
+      "steps": 32,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.6999977348630261,
+        "voltage_ratio": 1.0000028088684412
+      },
+      "chunk_size": 24576,
+      "chunk_count": 41,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        516.6721518998966,
+        519.8022476001643
+      ],
+      "median_seconds": 518.2371997500304,
+      "loss_samples": [
+        2.724185375164886e-09,
+        2.724185375164886e-09
+      ],
+      "gradient_samples": [
+        [
+          1.4176802958472463e-05,
+          0.0005427191652444689
+        ],
+        [
+          1.4176802958472463e-05,
+          0.0005427191652444689
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        null,
+        null
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        null,
+        null
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": null,
+      "parameter_label": "dop853/32"
+    },
+    {
+      "device": "cpu",
+      "integrator": "dop853",
+      "steps": 32,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.6999977348630261,
+        "voltage_ratio": 1.0000028088684412
+      },
+      "chunk_size": 49152,
+      "chunk_count": 21,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        448.39275650004856,
+        412.86790430010296
+      ],
+      "median_seconds": 430.63033040007576,
+      "loss_samples": [
+        2.7241853748043553e-09,
+        2.7241853748043553e-09
+      ],
+      "gradient_samples": [
+        [
+          1.4176802963520862e-05,
+          0.0005427191652759755
+        ],
+        [
+          1.4176802963520862e-05,
+          0.0005427191652759755
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        null,
+        null
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        null,
+        null
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": null,
+      "parameter_label": "dop853/32"
+    },
+    {
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 16,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.699962595669802,
+        "voltage_ratio": 1.0000161382333947
+      },
+      "chunk_size": 8192,
+      "chunk_count": 123,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        373.36691719992086,
+        367.32498209993355
+      ],
+      "median_seconds": 370.3459496499272,
+      "loss_samples": [
+        3.487949557020715e-06,
+        3.487949557020715e-06
+      ],
+      "gradient_samples": [
+        [
+          0.0005202330654809847,
+          0.02144730234958043
+        ],
+        [
+          0.0005202330654809847,
+          0.02144730234958043
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        3325457408,
+        3325457408
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        3500146688,
+        3500146688
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": 48235520,
+      "parameter_label": "dop853/16"
+    },
+    {
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 16,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.699962595669802,
+        "voltage_ratio": 1.0000161382333947
+      },
+      "chunk_size": 16384,
+      "chunk_count": 62,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        191.80145460017957,
+        191.6794575001113
+      ],
+      "median_seconds": 191.74045605014544,
+      "loss_samples": [
+        3.487949557036685e-06,
+        3.487949557036685e-06
+      ],
+      "gradient_samples": [
+        [
+          0.0005202330654490302,
+          0.02144730235087319
+        ],
+        [
+          0.0005202330654490302,
+          0.02144730235087319
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        6579450880,
+        6579450880
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        7631536128,
+        7631536128
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": 48235520,
+      "parameter_label": "dop853/16"
+    },
+    {
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 16,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.699962595669802,
+        "voltage_ratio": 1.0000161382333947
+      },
+      "chunk_size": 24576,
+      "chunk_count": 41,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        133.04936249996535,
+        132.53810969996266
+      ],
+      "median_seconds": 132.793736099964,
+      "loss_samples": [
+        3.4879495570115207e-06,
+        3.4879495570115207e-06
+      ],
+      "gradient_samples": [
+        [
+          0.000520233065448117,
+          0.021447302351663356
+        ],
+        [
+          0.000520233065448117,
+          0.021447302351663356
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        10036081664,
+        10036081664
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        10538188800,
+        10538188800
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": 48235520,
+      "parameter_label": "dop853/16"
+    },
+    {
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 32,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.6999977348630261,
+        "voltage_ratio": 1.0000028088684412
+      },
+      "chunk_size": 8192,
+      "chunk_count": 123,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        670.7039491999894,
+        671.9380169000942
+      ],
+      "median_seconds": 671.3209830500418,
+      "loss_samples": [
+        2.724185374956615e-09,
+        2.724185374956615e-09
+      ],
+      "gradient_samples": [
+        [
+          1.4176802927807002e-05,
+          0.0005427191624687654
+        ],
+        [
+          1.4176802927807002e-05,
+          0.0005427191624687654
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        5960804352,
+        5960804352
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        10538188800,
+        10538188800
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": 48235520,
+      "parameter_label": "dop853/32"
+    },
+    {
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 32,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.6999977348630261,
+        "voltage_ratio": 1.0000028088684412
+      },
+      "chunk_size": 16384,
+      "chunk_count": 62,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        352.3559093000367,
+        348.8315734998323
+      ],
+      "median_seconds": 350.5937413999345,
+      "loss_samples": [
+        2.7241853751828607e-09,
+        2.7241853751828607e-09
+      ],
+      "gradient_samples": [
+        [
+          1.4176802950125378e-05,
+          0.000542719163417127
+        ],
+        [
+          1.4176802950125378e-05,
+          0.000542719163417127
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        11844249600,
+        11844249600
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        13669236736,
+        13669236736
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": 48235520,
+      "parameter_label": "dop853/32"
+    },
+    {
+      "device": "cuda",
+      "integrator": "dop853",
+      "steps": 32,
+      "fixed_fit_parameters": {
+        "source_y_offset_mm": 0.6999977348630261,
+        "voltage_ratio": 1.0000028088684412
+      },
+      "chunk_size": 24576,
+      "chunk_count": 41,
+      "warmups": 0,
+      "repeats": 2,
+      "timing_scope": "two_pass_additive_objective including trace prediction and parameter gradients; excludes one-time source/target generation and transfer",
+      "timing_samples_seconds": [
+        355.15445590019226,
+        378.30692639993504
+      ],
+      "median_seconds": 366.73069115006365,
+      "loss_samples": [
+        2.7241853754758605e-09,
+        2.7241853754758605e-09
+      ],
+      "gradient_samples": [
+        [
+          1.41768029608146e-05,
+          0.000542719164375504
+        ],
+        [
+          1.41768029608146e-05,
+          0.000542719164375504
+        ]
+      ],
+      "cuda_peak_allocated_samples_bytes": [
+        18094826496,
+        18091878400
+      ],
+      "cuda_peak_reserved_samples_bytes": [
+        18987614208,
+        18987614208
+      ],
+      "cuda_allocated_after_source_target_setup_bytes": 48235520,
+      "parameter_label": "dop853/32"
+    }
+  ],
+  "failures": [],
+  "device_setup": {
+    "cpu": {
+      "source_transfer_scope": "one-time full NumPy source tensor H2D; target trace staging excluded",
+      "source_h2d_seconds": 0.0,
+      "source_h2d_bytes": 0,
+      "cuda_allocated_after_source_target_setup_bytes": null
+    },
+    "cuda": {
+      "source_transfer_scope": "one-time full NumPy source tensor H2D; target trace staging excluded",
+      "source_h2d_seconds": 0.005405900068581104,
+      "source_h2d_bytes": 48000000,
+      "cuda_allocated_after_source_target_setup_bytes": 48235520
+    }
+  },
+  "loss_gradient_parity": [
+    {
+      "integrator": "dop853",
+      "steps": 16,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "loss_absolute_difference": 0.0,
+      "loss_relative_difference": 0.0,
+      "gradient_absolute_difference": [
+        0.0,
+        0.0
+      ],
+      "gradient_relative_difference": [
+        0.0,
+        0.0
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 16,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cpu",
+        "chunk_size": 49152
+      },
+      "loss_absolute_difference": 7.190886205715383e-18,
+      "loss_relative_difference": 2.0616370988590825e-12,
+      "gradient_absolute_difference": [
+        1.0152794403806009e-14,
+        3.9913558569359964e-13
+      ],
+      "gradient_relative_difference": [
+        1.9515857559807964e-11,
+        1.8610060097770558e-11
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 16,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cuda",
+        "chunk_size": 8192
+      },
+      "loss_absolute_difference": 6.002498980717599e-18,
+      "loss_relative_difference": 1.7209248249089918e-12,
+      "gradient_absolute_difference": [
+        1.185575075612899e-15,
+        1.7652927730704704e-12
+      ],
+      "gradient_relative_difference": [
+        2.2789306452858204e-12,
+        8.230838285168793e-11
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 16,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cuda",
+        "chunk_size": 16384
+      },
+      "loss_absolute_difference": 9.967883723288606e-18,
+      "loss_relative_difference": 2.8578061581216423e-12,
+      "gradient_absolute_difference": [
+        3.0768898713617876e-14,
+        4.725317359621783e-13
+      ],
+      "gradient_relative_difference": [
+        5.914445035368988e-11,
+        2.2032222431579097e-11
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 16,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cuda",
+        "chunk_size": 24576
+      },
+      "loss_absolute_difference": 1.5196618106689402e-17,
+      "loss_relative_difference": 4.356891594396702e-12,
+      "gradient_absolute_difference": [
+        3.1682122203502416e-14,
+        3.176348073452573e-13
+      ],
+      "gradient_relative_difference": [
+        6.089986259193793e-11,
+        1.4810012100441487e-11
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 32,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "loss_absolute_difference": 0.0,
+      "loss_relative_difference": 0.0,
+      "gradient_absolute_difference": [
+        0.0,
+        0.0
+      ],
+      "gradient_relative_difference": [
+        0.0,
+        0.0
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 32,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cpu",
+        "chunk_size": 49152
+      },
+      "loss_absolute_difference": 3.605308058842999e-19,
+      "loss_relative_difference": 1.32344446589828e-10,
+      "gradient_absolute_difference": [
+        5.048399374864461e-15,
+        3.1506589871777013e-14
+      ],
+      "gradient_relative_difference": [
+        3.5610281031996664e-10,
+        5.805321037001671e-11
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 32,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cuda",
+        "chunk_size": 8192
+      },
+      "loss_absolute_difference": 2.082712569413578e-19,
+      "loss_relative_difference": 7.645267419760369e-11,
+      "gradient_absolute_difference": [
+        3.0665460744165075e-14,
+        2.775703495175308e-12
+      ],
+      "gradient_relative_difference": [
+        2.163073073244523e-09,
+        5.114437950472942e-09
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 32,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cuda",
+        "chunk_size": 16384
+      },
+      "loss_absolute_difference": 1.797463471077729e-20,
+      "loss_relative_difference": 6.5981687129824434e-12,
+      "gradient_absolute_difference": [
+        8.347084484651608e-15,
+        1.8273418802422503e-12
+      ],
+      "gradient_relative_difference": [
+        5.887846864418153e-10,
+        3.3670118861918584e-09
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    },
+    {
+      "integrator": "dop853",
+      "steps": 32,
+      "reference_case": {
+        "device": "cpu",
+        "chunk_size": 24576
+      },
+      "case": {
+        "device": "cuda",
+        "chunk_size": 24576
+      },
+      "loss_absolute_difference": 3.10974415386248e-19,
+      "loss_relative_difference": 1.1415317702725194e-10,
+      "gradient_absolute_difference": [
+        2.342137578716444e-15,
+        8.689649477408579e-13
+      ],
+      "gradient_relative_difference": [
+        1.6520915086265733e-10,
+        1.6011318622761937e-09
+      ],
+      "claim": "same-source, same-integrator numerical parity audit only; no optimizer convergence claim"
+    }
+  ]
+}

@@ -14,6 +14,10 @@ Example smoke run from the repository root::
 
     python Examples/inverse/production_scale_laser_fit.py --particles 256 --chunk-size 64 --steps 16 --iterations 3 --integrator dop853 --device cpu
 
+For a CUDA-native source, add ``--device cuda --source-generator torch``.
+This draws and retains initial states on CUDA; the seeded Torch rows differ
+from the default NumPy rows used by saved benchmark records.
+
 The default is one million particles. Full-scale runs are intentionally not
 started automatically by this script's development smoke checks.
 """
@@ -60,9 +64,11 @@ from centrex_trajectories.utils import double_richards_symmetric
 try:  # Support both direct-script and package-style execution.
     from .chunked_laser_fit import two_pass_additive_objective
     from .laser_scan_adapter import laser_height_traces
+    from .source_generation import make_torch_source
 except ImportError:  # pragma: no cover - exercised by direct script execution
     from chunked_laser_fit import two_pass_additive_objective
     from laser_scan_adapter import laser_height_traces
+    from source_generation import make_torch_source
 
 
 SEED = 20260926
@@ -171,6 +177,8 @@ def parse_args() -> argparse.Namespace:
         help="Adam updates (default 2 for a practical million-particle benchmark; increase for convergence)",
     )
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--source-generator", choices=("numpy", "torch"), default="numpy",
+                        help="NumPy reproduces saved particle rows; Torch draws directly on --device")
     parser.add_argument("--held-out-seed", type=int, default=None,
                         help="optional independent source seed for post-fit soft validation")
     parser.add_argument("--severity", choices=("severe", "mild"), default="mild")
@@ -541,7 +549,13 @@ def main() -> None:
         "cuda" if args.device == "cuda" or (args.device == "auto" and torch.cuda.is_available()) else "cpu"
     )
     dtype = torch.float32 if args.dtype == "float32" else torch.float64
-    train_source = make_source(args.particles, args.seed, args.severity, dtype).to(device)
+    source_start = time.perf_counter()
+    if args.source_generator == "torch":
+        train_source = make_torch_source(args.particles, args.seed, args.severity, dtype, device)
+    else:
+        train_source = make_source(args.particles, args.seed, args.severity, dtype).to(device)
+    sync(device)
+    source_creation_seconds = time.perf_counter() - source_start
     train_chunks = chunks_of(train_source, args.chunk_size)
     heights, edges, aperture, volumes = build_context(args, device, dtype)
     true_y = torch.tensor(args.true_y_offset_mm, device=device, dtype=dtype)
@@ -620,7 +634,12 @@ def main() -> None:
     held_out_target_seconds = None
     held_out_seconds = None
     if args.held_out_seed is not None:
-        held_source = make_source(args.particles, args.held_out_seed, args.severity, dtype).to(device)
+        if args.source_generator == "torch":
+            held_source = make_torch_source(
+                args.particles, args.held_out_seed, args.severity, dtype, device
+            )
+        else:
+            held_source = make_source(args.particles, args.held_out_seed, args.severity, dtype).to(device)
         held_chunks = chunks_of(held_source, args.chunk_size)
         sync(device)
         held_target_start = time.perf_counter()
@@ -721,6 +740,11 @@ def main() -> None:
             "loss_scale": scale,
             "gradient_check_particles": gradient_check.get("particles"),
             "seed": args.seed,
+            "source_generator": args.source_generator,
+            "source_device": str(train_source.device),
+            "source_random_stream": (
+                "NumPy default_rng" if args.source_generator == "numpy" else "Torch device-local Generator"
+            ),
             "held_out_seed": args.held_out_seed,
             "severity": args.severity,
             "dtype": args.dtype,
@@ -762,6 +786,7 @@ def main() -> None:
             "training_trace_by_height_time_bin_fitted": final_prediction.detach().cpu().tolist(),
         },
         "timing_seconds": {
+            "source_creation_and_staging": source_creation_seconds,
             "synthetic_target": target_seconds,
             "gradient_check": gradient_check_seconds,
             "initial_forward_only_objective": initial_seconds,
