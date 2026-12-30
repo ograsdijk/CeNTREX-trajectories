@@ -22,7 +22,9 @@ Final release of this API, with fixes for ODE sections:
 * Particles that do not move towards the end of an ODE section raise a `ValueError`.
 
 Particle masses:
-* `TlF` and `BaF` use the masses of 205Tl19F and 137Ba19F. The earlier values were 0.30% and 0.63% too high. Trajectories in lenses change slightly; pass `TlF(mass=3.730446e-25)` or `BaF(mass=2.6052e-25)` to reproduce older results.
+* `TlF` and `BaF` take an `isotope`, for example `TlF(isotope=203)` or `BaF(isotope=138)`. The defaults are 205Tl and 137Ba; the stable isotopes of both are available. This sets the mass only: the Stark potential of the lenses is the same for all isotopes.
+* The default `force` is gravity for the given particle. Before, it always used the TlF mass, so BaF fell 43% too fast unless `force` was passed.
+* The masses are now those of the isotopes, including 19F. The earlier values were 0.30% and 0.63% too high. Trajectories in lenses change slightly; pass `TlF(mass=3.730446e-25)` or `BaF(mass=2.6052e-25)` to reproduce older results.
 
 Other fixes:
 * `z_save` positions at a section end could turn trajectories into NaN, and positions inside an ODE section could stop the run. ODE sections still do not save extra states at `z_save`.
@@ -30,7 +32,11 @@ Other fixes:
 * Linear sections find short grazing contacts with a `Bore`, and accept thin apertures.
 * Ballistic `PlateElectrodes` find hits caused by a transverse force.
 * `RectangularApertureFinite` lets particles pass beside the plate on any side. Before, they had to clear it in both x and y.
-* `MagnetostaticHexapoleLens` sections run again.
+* `MagnetostaticHexapoleLens` sections run again, and `n` other than 3 now gives the field and force of that multipole. Before, the field shape and force were always those of a hexapole. The `n=1` field strength was about half of what it should be.
+* Vectorized ODE sections end at the section end when a force acts along z. Before, they used the initial velocity to set the flight time, so particles stopped before or beyond it. Particles turned around by the force are counted as lost.
+* Vectorized sections with objects other than a `Bore` raise a clear error.
+* `from centrex_trajectories import *` works.
+* `plot_beamline` scales correctly for apertures at negative positions and for beamlines without apertures.
 * `ElectrostaticLensPolynomial.force` had the wrong sign in its fringe-field term. This affects vectorized sections and direct calls. Normal ODE sections use `force_fast_scalar`, which neglects the axial fringe field and is unchanged.
 
 ## Sections

@@ -99,13 +99,22 @@ def rk4_batch_fixed_steps(
     t0 = np.asarray(t0, dtype=float)  # (n_traj,)
     d = d0.astype(np.float64, copy=True)  # (n_traj, 6)
 
-    z0 = d[:, 2]  # initial z for each trajectory
-    vz0 = d[:, 5]
-
-    t_end = t0 + (z_stop - z0) / vz0
+    if not np.all((d[:, 5] > 0) & (z_stop > d[:, 2])):
+        raise ValueError("All particles must move towards the end of the section")
     t = t0.copy()
-    dt = (t_end - t0) / n_steps
-    dt_col = dt[:, None]
+
+    def rk4_step(t, d, dt):
+        dt_col = dt[:, None]
+        k1 = f(t, d, mass, force_fn, force_cst)
+        k2 = f(t + 0.5 * dt, d + 0.5 * dt_col * k1, mass, force_fn, force_cst)
+        k3 = f(t + 0.5 * dt, d + 0.5 * dt_col * k2, mass, force_fn, force_cst)
+        k4 = f(t + dt, d + dt_col * k3, mass, force_fn, force_cst)
+        return d + dt_col * (k1 + 2 * k2 + 2 * k3 + k4) / 6.0
+
+    def time_to_end(d):
+        # Particles turned around by the force are lost, and kept where they are
+        forward = d[:, 5] > 0
+        return np.where(forward, z_stop - d[:, 2], 0.0) / np.where(forward, d[:, 5], 1.0)
 
     mask_survive = np.ones(t0.shape, dtype=bool)
 
@@ -138,15 +147,22 @@ def rk4_batch_fixed_steps(
 
     # --- main RK4 loop ---
     for step in range(n_steps):
-        k1 = f(t, d, mass, force_fn, force_cst)
-        k2 = f(t + 0.5 * dt, d + 0.5 * dt_col * k1, mass, force_fn, force_cst)
-        k3 = f(t + 0.5 * dt, d + 0.5 * dt_col * k2, mass, force_fn, force_cst)
-        k4 = f(t + dt, d + dt_col * k3, mass, force_fn, force_cst)
+        # Aim for z_stop at every step, since a force along z changes vz
+        dt = time_to_end(d) / (n_steps - step)
+        d = rk4_step(t, d, dt)
+        t = t + dt
+        if step == n_steps - 1:
+            # Remove what is left of the distance to z_stop
+            for _ in range(5):
+                dt = time_to_end(d)
+                if np.all(np.abs(dt * d[:, 5]) <= 1e-13 * max(1.0, abs(z_stop))):
+                    break
+                d = rk4_step(t, d, dt)
+                t = t + dt
+        mask_survive &= d[:, 5] > 0
 
-        d += dt_col * (k1 + 2 * k2 + 2 * k3 + k4) / 6.0
         for bound_fn in check_bounds_functions:
             mask_survive &= bound_fn(d[:, 0], d[:, 1], d[:, 2])
-        t += dt
 
         if step == next_save_step:
             t_save[save_idx] = t

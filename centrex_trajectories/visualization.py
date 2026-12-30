@@ -25,19 +25,15 @@ def plot_beamline(
     height = 0.0
     for obj in objects:
         if isinstance(obj, CircularAperture):
-            if axis == "x":
-                if height <= (obj.x + obj.r) * 2:
-                    height = (obj.x + obj.r) * 2
-            elif axis == "y":
-                if height <= (obj.y + obj.r) * 2:
-                    height = (obj.y + obj.r) * 2
-        if isinstance(obj, RectangularAperture):
-            if axis == "x":
-                if height <= (obj.x + obj.wx / 2) * 2:
-                    height = (obj.x + obj.wx / 2) * 2
-            elif axis == "y":
-                if height <= (obj.y + obj.wy / 2) * 2:
-                    height = (obj.y + obj.wy / 2) * 2
+            extent = abs(getattr(obj, axis)) + obj.r
+        elif isinstance(obj, RectangularAperture):
+            extent = abs(getattr(obj, axis)) + getattr(obj, f"w{axis}") / 2
+        else:
+            continue
+        height = max(height, 2 * extent)
+    if height == 0:
+        height = 0.01  # no apertures to set the scale
+
     patches = [
         Rectangle((section.start, -height), section.stop - section.start, 2 * height)
         for section in sections

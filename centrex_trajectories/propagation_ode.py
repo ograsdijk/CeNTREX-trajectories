@@ -46,7 +46,6 @@ from scipy.integrate import solve_ivp
 from scipy.optimize import OptimizeResult
 
 from .data_structures import Coordinates, Force, Velocities
-from .particles import TlF
 from .propagation_options import PropagationOptions
 
 __all__: List[str] = []
@@ -313,7 +312,7 @@ def propagate_ODE_trajectories(
     z_stop: float,
     mass: float,
     force_fun: Callable[[float, float, float, float], Tuple[float, float, float]],
-    force_cst: Force = Force(0.0, -9.81 * TlF().mass, 0.0),
+    force_cst: Optional[Force] = None,
     events: Sequence[Callable[[float, float, float], float]] = [],
     z_save: Optional[
         Union[List[Union[float, int]], npt.NDArray[Union[np.float64, np.int_]]]
@@ -343,9 +342,9 @@ def propagate_ODE_trajectories(
         force_fun (Callable[[float, float, float, float], Tuple[float, float, float]]):
             Position-dependent force function: (t, x, y, z) -> (Fx, Fy, Fz) in Newtons.
             This is typically the `force_fast_scalar` method from an ODESection object.
-        force_cst (Force, optional):
+        force_cst (Optional[Force], optional):
             Constant force component (e.g., gravity) in Newtons.
-            Defaults to TlF gravity: Force(0.0, -9.81 * TlF().mass, 0.0).
+            Defaults to gravity: Force(0.0, -9.81 * mass, 0.0).
         events (Sequence[Callable[[float, float, float], float]], optional):
             List of collision event functions from beamline objects. Each takes (x, y, z)
             and returns signed distance to boundary. Defaults to [] (no collisions).
@@ -409,6 +408,9 @@ def propagate_ODE_trajectories(
             f"origin has {len(origin)}, velocities has {len(velocities)}. "
             f"All must have the same length (number of trajectories)."
         )
+
+    if force_cst is None:
+        force_cst = Force(0.0, -9.81 * mass, 0.0)
 
     # Convert collision events to solve_ivp-compatible format
     collision_events = collision_event_generator(events)

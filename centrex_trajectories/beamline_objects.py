@@ -1157,8 +1157,17 @@ class MagnetostaticHexapoleLens(ODESection):
         # μ points in the direction of B for a sufficiently large field (e.g. in the
         # hexapole), so μ points along x/r, y/r, 0
 
-        fx = -2 * x * self.Bar / self.Rin**2 * self.particle.magnetic_moment
-        fy = -2 * y * self.Bar / self.Rin**2 * self.particle.magnetic_moment
+        # |B| = Bar * (r / Rin)**(n - 1), so F = -μ * (n - 1) * Bar * r**(n - 3) / Rin**(n - 1) * (x, y)
+        n = self.n
+        scale = -(n - 1) * self.Bar / self.Rin ** (n - 1) * self.particle.magnetic_moment
+        if n == 1:
+            scale = 0.0
+        elif n != 3:
+            r = np.hypot(x, y)
+            # The direction is undefined on the axis, where the force is set to 0
+            scale = scale * np.where(r > 0, r, np.inf if n < 3 else 0.0) ** (n - 3)
+        fx = scale * x
+        fy = scale * y
         fz = fx * 0.0
         return (fx, fy, fz)
 
@@ -1180,7 +1189,7 @@ class MagnetostaticHexapoleLens(ODESection):
                 * (1 - (Rin / Rout) ** (n - 1))
             )
         elif self.n == 1:
-            self.Bar = Br * np.sin(np.pi / M) / (2 * np.pi / M) * np.log(Rout / Rin)
+            self.Bar = Br * np.sin(2 * np.pi / M) / (2 * np.pi / M) * np.log(Rout / Rin)
 
     def magnetic_field_cylindrical(
         self,
@@ -1188,8 +1197,9 @@ class MagnetostaticHexapoleLens(ODESection):
         ϕ: NDArray_or_Float,
         z: NDArray_or_Float,
     ) -> Tuple[NDArray_or_Float, NDArray_or_Float, NDArray_or_Float]:
-        Br = self.Bar * np.cos(3 * ϕ) * (r / self.Rin) ** 2
-        Bϕ = -self.Bar * np.sin(3 * ϕ) * (r / self.Rin) ** 2
+        n = self.n
+        Br = self.Bar * np.cos(n * ϕ) * (r / self.Rin) ** (n - 1)
+        Bϕ = -self.Bar * np.sin(n * ϕ) * (r / self.Rin) ** (n - 1)
         Bz = Br * 0.0
         return (Br, Bϕ, Bz)
 

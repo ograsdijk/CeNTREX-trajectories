@@ -79,7 +79,7 @@ from .data_structures import (
     Trajectory,
     Velocities,
 )
-from .particles import Particle, TlF
+from .particles import Particle
 from .propagation_ballistic import propagate_ballistic_trajectories
 from .propagation_linear import propagate_linear_trajectories
 from .propagation_ode import (
@@ -377,7 +377,7 @@ def propagate_trajectories(
     velocities_init: Velocities,
     particle: Particle,
     t_start: Optional[npt.NDArray[np.float64]] = None,
-    force: Force = Force(0.0, -9.81 * TlF().mass, 0.0),
+    force: Optional[Force] = None,
     z_save: Optional[List[float]] = None,
     options: PropagationOptions = PropagationOptions(),
 ) -> Tuple[List[SectionData], Trajectories]:
@@ -396,9 +396,9 @@ def propagate_trajectories(
             The particle to propagate.
         t_start (Optional[npt.NDArray[np.float64]], optional):
             Initial timestamps. Defaults to None.
-        force (Force, optional):
-            External force applied during propagation. Defaults to gravity
-            (Force(0.0, -9.81 * TlF().mass, 0.0)).
+        force (Optional[Force], optional):
+            External force applied during propagation. Defaults to gravity for the
+            given particle (Force(0.0, -9.81 * particle.mass, 0.0)).
         z_save (Optional[List[float]], optional):
             Z positions at which to save timestamps, coordinates, and velocities.
             Defaults to None.
@@ -411,6 +411,9 @@ def propagate_trajectories(
             - A list of SectionData objects with data for each section.
             - The surviving trajectories as a Trajectories object.
     """
+    if force is None:
+        force = Force(0.0, -9.81 * particle.mass, 0.0)
+
     # Initialize tracking arrays
     # Indices track which trajectories survive (used for filtering after collisions)
     indices = np.arange(len(coordinates_init))
@@ -727,6 +730,11 @@ def propagate_trajectories(
             n_entered = len(indices)
             if options.section_options.get(section.name) is None:
                 raise ValueError("Options for vectorized ODE solver required")
+            for obj in section.objects:
+                if not hasattr(obj, "check_in_bounds_vectorized"):
+                    raise NotImplementedError(
+                        f"{type(obj).__name__} is not supported in vectorized sections"
+                    )
             t, d, survived = rk4_batch_fixed_steps(
                 f=ode_fun_batch,
                 t0=tstart,

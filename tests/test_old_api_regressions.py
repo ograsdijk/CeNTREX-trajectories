@@ -1,7 +1,13 @@
 """Known-answer checks for problems fixed in 0.4.2."""
 
+import dataclasses
+import pickle
 import unittest
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 
 from centrex_trajectories.beamline_objects import (
@@ -12,6 +18,7 @@ from centrex_trajectories.beamline_objects import (
     MagnetostaticHexapoleLens,
     ODESection,
     PlateElectrodes,
+    RectangularAperture,
     RectangularApertureFinite,
     Section,
 )
@@ -19,7 +26,12 @@ from centrex_trajectories.data_structures import Coordinates, Force, Velocities
 from centrex_trajectories.particles import BaF, Particle, TlF
 from centrex_trajectories.propagation import propagate_trajectories
 from centrex_trajectories.propagation_ballistic import calculate_time_ballistic
-from centrex_trajectories.propagation_options import PropagationOptions
+from centrex_trajectories.propagation_options import (
+    ODEVectorizedOptions,
+    PropagationOptions,
+    PropagationType,
+)
+from centrex_trajectories.visualization import plot_beamline
 
 
 class FreeFlight(ODESection):
@@ -55,9 +67,47 @@ def survivors(*args, **kwargs):
 
 class RegressionTests(unittest.TestCase):
     def test_particle_masses(self):
-        # 223.97283 u and 155.90423 u, with 1 u = 1.66053907e-27 kg
-        np.testing.assert_allclose(TlF().mass, 3.7191564e-25, rtol=1e-6)
-        np.testing.assert_allclose(BaF().mass, 2.5888506e-25, rtol=1e-6)
+        # 1 u = 1.66053907e-27 kg
+        for particle, mass_u in (
+            (TlF(), 223.972830),
+            (TlF(isotope=203), 221.970747),
+            (BaF(), 155.904230),
+            (BaF(isotope=138), 156.903650),
+        ):
+            np.testing.assert_allclose(
+                particle.mass, mass_u * 1.66053907e-27, rtol=1e-8
+            )
+        self.assertEqual((TlF().isotope, BaF().isotope), (205, 137))
+        self.assertEqual(BaF(isotope=138).magnetic_moment, 9.274e-24)
+
+    def test_particle_mass_can_be_set_directly(self):
+        for particle in (TlF(3.7e-25), TlF(mass=3.7e-25)):
+            self.assertEqual((particle.mass, particle.isotope), (3.7e-25, None))
+
+    def test_inconsistent_isotope_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "203, 205"):
+            TlF(isotope=204)
+        with self.assertRaisesRegex(ValueError, "either mass or isotope"):
+            TlF(mass=3.7e-25, isotope=203)
+        with self.assertRaisesRegex(ValueError, "either mass or isotope"):
+            dataclasses.replace(TlF(), isotope=203)
+        for particle in (TlF(isotope=203), BaF(), TlF(mass=3.7e-25)):
+            self.assertEqual(repr(dataclasses.replace(particle)), repr(particle))
+            restored = pickle.loads(pickle.dumps(particle))
+            self.assertEqual(repr(restored), repr(particle))
+
+    def test_default_force_is_gravity_for_the_particle(self):
+        for particle in (TlF(), TlF(isotope=203), BaF(isotope=138)):
+            for s in (section([], 0, 1), FreeFlight("o", [], 0.0, 1.0, False)):
+                zero = np.zeros(1)
+                _, trajectories = propagate_trajectories(
+                    [s],
+                    Coordinates(zero, zero, zero),
+                    Velocities(zero, zero, zero + 2.0),
+                    particle,
+                    options=PropagationOptions(n_cores=1, verbose=False),
+                )
+                np.testing.assert_allclose(trajectories[0].y[-1], -9.81 / 8, rtol=1e-6)
 
     def test_hexapole_runs_and_counts_collisions(self):
         for save in (False, True):
@@ -183,6 +233,84 @@ class RegressionTests(unittest.TestCase):
             np.testing.assert_allclose(
                 lens.force(0.0, x, y, z)[:2], expected, rtol=1e-4
             )
+
+
+    def test_multipole_force_is_gradient_of_field(self):
+        h = 1e-7
+        for n in (2, 3, 4):
+            lens = MagnetostaticHexapoleLens(
+                "m", [], 0.0, 0.5, BaF(), 0.02, 0.04, 12, n=n
+            )
+
+            def energy(x, y):
+                field = lens.magnetic_field_cartesian(x, y, 0.0)
+                return BaF().magnetic_moment * np.hypot(*field[:2])
+
+            x, y = 0.004, 0.007
+            expected = [
+                -(energy(x + h, y) - energy(x - h, y)) / (2 * h),
+                -(energy(x, y + h) - energy(x, y - h)) / (2 * h),
+                0,
+            ]
+            np.testing.assert_allclose(lens.force(0, x, y, 0), expected, rtol=1e-5)
+            np.testing.assert_allclose(lens.force(0, 0.0, 0.0, 0), 0)
+            # scales as r**(n - 1)
+            ratio = energy(2 * x, 2 * y) / energy(x, y)
+            self.assertAlmostEqual(ratio, 2 ** (n - 1))
+
+    def test_vectorized_section_with_axial_force(self):
+        class AxialForce(ODESection):
+            def __init__(self, fz, objects=()):
+                super().__init__("o", list(objects), 0.0, 1.0, False)
+                self.propagation_type = PropagationType.ode_vectorized
+                self.fz = fz
+
+            def force(self, t, x, y, z):
+                return 0 * x, 0 * y, 0 * z + self.fz
+
+        def fly(s):
+            z = np.zeros(2)
+            return propagate_trajectories(
+                [s],
+                Coordinates(z, z, z),
+                Velocities(z, z, np.array([1.0, 3.0])),
+                Particle(mass=1.0),
+                force=Force(0.0, 0.0, 0.0),
+                options=PropagationOptions(
+                    1, False, {"o": ODEVectorizedOptions(200, 20)}
+                ),
+            )
+
+        for fz in (0.2, -0.2):
+            _, trajectories = fly(AxialForce(fz))
+            for trajectory, v0 in zip(trajectories.values(), (1.0, 3.0)):
+                v = np.sqrt(v0**2 + 2 * fz)
+                self.assertAlmostEqual(trajectory.z[-1], 1.0, places=12)
+                self.assertAlmostEqual(trajectory.vz[-1], v, places=9)
+                self.assertAlmostEqual(trajectory.t[-1], (v - v0) / fz, places=9)
+                self.assertTrue((np.diff(trajectory.t) > 0).all())
+        # 1 m/s is turned around before the end, 3 m/s is not
+        data, trajectories = fly(AxialForce(-0.6))
+        self.assertEqual((list(trajectories), data[0].nr_collisions), ([1], 1))
+        with self.assertRaisesRegex(NotImplementedError, "CircularAperture"):
+            fly(AxialForce(0.0, [CircularAperture(0, 0, 0.5, 0.1)]))
+
+    def test_star_import(self):
+        namespace = {}
+        exec("from centrex_trajectories import *", namespace)
+        for name in ("Section", "Bore", "TlF", "Trajectories", "plot_beamline"):
+            self.assertIn(name, namespace)
+
+    def test_plot_limits_cover_apertures(self):
+        for objects, extent in (
+            ([CircularAperture(-0.03, 0, 0.5, 0.01)], 0.04),
+            ([RectangularAperture(-0.03, 0, 0.5, 0.1, 0.1)], 0.08),
+            ([], 0),
+        ):
+            ax = plot_beamline([section(objects, 0, 1)])
+            low, high = ax.get_ylim()
+            self.assertTrue(low < -extent and high > extent)
+            plt.close(ax.figure)
 
 
 if __name__ == "__main__":
