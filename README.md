@@ -6,7 +6,7 @@
 Code for simulating CeNTREX trajectories
 
 ## Installation
-Install from PyPI (Python 3.11 to 3.13):
+Install from PyPI (Python 3.11 to 3.14):
 ```
 pip install centrex-trajectories
 ```
@@ -38,6 +38,7 @@ Other fixes:
 * Linear sections with a force that slows particles along z use the right exit time when looking for `Bore` hits.
 * ODE sections find particles that briefly leave a `Bore` and come back within one solver step. This limits the step size, so `Bore` sections take somewhat longer.
 * ODE sections of zero length, such as a lens in a scan over its length, are treated as free flight instead of raising an error.
+* Newer versions of numba are allowed, which adds support for Python 3.14.
 * `from centrex_trajectories import *` works.
 * Several example notebooks passed `Gravity(0, -9.81, 0)`. `Gravity` is a force in newtons, so it has to be `Gravity(0, -9.81 * particle.mass, 0)`; without the mass, every particle is thrown off course. These and other errors in the examples are fixed.
 * `plot_beamline` scales correctly for apertures at negative positions and for beamlines without apertures.

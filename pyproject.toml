@@ -11,13 +11,14 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     "numpy>=2.2.5,<3",
     "scipy>=1.15.2,<2",
     "joblib>=1.2.0,<2",
     "matplotlib>=3.10.1,<4",
-    "numba>=0.61.2,<0.62",
+    "numba>=0.61.2,<1",
 ]
 
 [tool.hatch.build.targets.sdist]
