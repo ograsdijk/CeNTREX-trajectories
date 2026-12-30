@@ -333,9 +333,9 @@ def generate_random_velocities_normal(
     ... )
     >>>
     >>> # Calculate temperature from velocity spread
-    >>> # For TlF (m ≈ 204 amu): T = m·σᵥ²/kᵦ
+    >>> # For TlF (m ≈ 224 amu): T = m·σᵥ²/kᵦ
     >>> import scipy.constants as const
-    >>> m_TlF = 204 * const.atomic_mass  # kg
+    >>> m_TlF = 224 * const.atomic_mass  # kg
     >>> T = m_TlF * 50**2 / const.k  # Kelvin
     >>>
     >>> # Supersonic beam (cold longitudinal, warm transverse)

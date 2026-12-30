@@ -16,7 +16,7 @@ from centrex_trajectories.beamline_objects import (
     Section,
 )
 from centrex_trajectories.data_structures import Coordinates, Force, Velocities
-from centrex_trajectories.particles import BaF, Particle
+from centrex_trajectories.particles import BaF, Particle, TlF
 from centrex_trajectories.propagation import propagate_trajectories
 from centrex_trajectories.propagation_ballistic import calculate_time_ballistic
 from centrex_trajectories.propagation_options import PropagationOptions
@@ -54,6 +54,11 @@ def survivors(*args, **kwargs):
 
 
 class RegressionTests(unittest.TestCase):
+    def test_particle_masses(self):
+        # 223.97283 u and 155.90423 u, with 1 u = 1.66053907e-27 kg
+        np.testing.assert_allclose(TlF().mass, 3.7191564e-25, rtol=1e-6)
+        np.testing.assert_allclose(BaF().mass, 2.5888506e-25, rtol=1e-6)
+
     def test_hexapole_runs_and_counts_collisions(self):
         for save in (False, True):
             lens = MagnetostaticHexapoleLens(

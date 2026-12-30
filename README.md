@@ -21,6 +21,9 @@ Final release of this API, with fixes for ODE sections:
 * An ODE section can be the first section of a beamline.
 * Particles that do not move towards the end of an ODE section raise a `ValueError`.
 
+Particle masses:
+* `TlF` and `BaF` use the masses of 205Tl19F and 137Ba19F. The earlier values were 0.30% and 0.63% too high. Trajectories in lenses change slightly; pass `TlF(mass=3.730446e-25)` or `BaF(mass=2.6052e-25)` to reproduce older results.
+
 Other fixes:
 * `z_save` positions at a section end could turn trajectories into NaN, and positions inside an ODE section could stop the run. ODE sections still do not save extra states at `z_save`.
 * A `Bore` only acts between its own ends in ODE, vectorized and linear sections. Before, its start and end were ignored there. In an ODE section, particles that enter outside the bore are now always rejected; 0.4.1 missed those whose z was rounded to just below the entrance, so collision counts per section can change.
