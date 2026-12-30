@@ -64,6 +64,7 @@ from .beamline_objects import (
     CircularAperture,
     LinearSection,
     ODESection,
+    PlateElectrodes,
     RectangularAperture,
     RectangularApertureFinite,
     Section,
@@ -431,13 +432,24 @@ def propagate_trajectories(
 
     # Main propagation loop: process each section sequentially
     for section in sections:
+        # Nothing left to propagate: record an empty section and move on
+        if len(indices) == 0:
+            section_data.append(SectionData(section.name, [], 0, 0))
+            continue
+
         # Determine which z_save positions fall within this section
         if z_save is not None:
             z_save_section: Optional[List[float]] = [
                 zs for zs in z_save if zs >= section.start and zs <= section.stop
             ]
+            # Positions between the previous section and this one, reached ballistically
+            z_reached = coordinates_tracked.get_last().z.max()
+            z_save_gap: Optional[List[float]] = [
+                zs for zs in z_save if z_reached <= zs <= section.start
+            ]
         else:
             z_save_section = None
+            z_save_gap = None
 
         # PERFORMANCE NOTE: Storage strategy optimization
         # ================================================
@@ -506,7 +518,7 @@ def propagate_trajectories(
                     ),
                     particle=particle,
                     force=force,
-                    z_save_section=z_save_section,
+                    z_save_section=z_save_gap,
                     options=options,
                 )
 
@@ -563,44 +575,6 @@ def propagate_trajectories(
             nr_collisions = 0
             collisions = []
 
-            # Bores are the exception: their collision event only fires when the
-            # wall is crossed, so a particle entering outside the bore radius would
-            # never be rejected during integration. Check the entrance state here.
-            bores = [obj for obj in section.objects if isinstance(obj, Bore)]
-            if bores:
-                entrance = coordinates_tracked.get_last()
-                acceleration = Acceleration(
-                    force_cst.fx / particle.mass,
-                    force_cst.fy / particle.mass,
-                    force_cst.fz / particle.mass,
-                )
-                mask = np.logical_and.reduce(
-                    [
-                        bore.get_acceptance(
-                            entrance,
-                            entrance,
-                            velocities_tracked.get_last(),
-                            acceleration,
-                        )
-                        for bore in bores
-                    ]
-                )
-                nr_collisions += int((~mask).sum())
-                if section.save_collisions and not mask.all():
-                    collisions.append(
-                        (
-                            coordinates_tracked.get_last()[~mask],
-                            velocities_tracked.get_last()[~mask],
-                        )
-                    )
-                timestamps_tracked = timestamps_tracked[mask]
-                coordinates_tracked = coordinates_tracked.get_masked(mask)
-                velocities_tracked = velocities_tracked.get_masked(mask)
-                indices = indices[mask]
-                trajectories.delete_trajectories(
-                    [k for k in trajectories.keys() if k not in indices]
-                )
-
             # Integrate equations of motion using ODE solver
             # This handles position-dependent forces (e.g., electrostatic lenses)
             thin_apertures = [
@@ -611,7 +585,12 @@ def propagate_trajectories(
             other_objects = [
                 obj
                 for obj in section.objects
-                if not isinstance(obj, _THIN_APERTURES)
+                if not isinstance(obj, (*_THIN_APERTURES, PlateElectrodes, Bore))
+            ]
+            walls = [
+                (obj.z, obj.z_stop, obj.wall_depths)
+                for obj in section.objects
+                if isinstance(obj, (PlateElectrodes, Bore))
             ]
             ode_arguments = dict(
                 t_start=(
@@ -628,7 +607,7 @@ def propagate_trajectories(
                 events=[obj.collision_event_function for obj in other_objects],
                 options=options,
             )
-            if thin_apertures:
+            if thin_apertures or walls:
                 # Other section objects keep their existing collision callbacks.
                 # Those callbacks must be continuous signed-distance functions for
                 # solve_ivp event detection to be reliable; thin point apertures
@@ -641,7 +620,7 @@ def propagate_trajectories(
                     for obj in sorted(thin_apertures, key=lambda item: item.z)
                 ]
                 solutions = propagate_ODE_trajectories_through_planes(
-                    **ode_arguments, acceptance_planes=acceptance_planes
+                    **ode_arguments, acceptance_planes=acceptance_planes, walls=walls
                 )
             else:
                 solutions = propagate_ODE_trajectories(**ode_arguments)
@@ -735,7 +714,7 @@ def propagate_trajectories(
                     ),
                     particle=particle,
                     force=force,
-                    z_save_section=z_save_section,
+                    z_save_section=z_save_gap,
                     options=options,
                 )
             coord_last = coordinates_tracked.get_last()

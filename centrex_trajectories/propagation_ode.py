@@ -35,6 +35,7 @@ The module supports two types of events:
 All events stop integration when triggered (terminal=True). 
 """
 
+import math
 from functools import partial
 from typing import Callable, List, Optional, Sequence, Tuple, Union
 
@@ -144,6 +145,7 @@ def solve_ode(
     force: Callable[[float, float, float, float], Tuple[float, float, float]],
     force_cst: Force,
     events: List[Callable[[float, npt.NDArray[np.float64]], float]],
+    max_step: float = np.inf,
 ) -> OptimizeResult:
     """
     Solve the trajectory propagation ODE for a single particle trajectory.
@@ -171,6 +173,9 @@ def solve_ode(
         events (List[Callable[[float, npt.NDArray[np.float64]], float]]):
             List of event functions for collision detection. Each function takes
             (t, state_vector) and returns signed distance to boundary.
+
+        max_step (float):
+            Largest time step the solver may take [s]. Defaults to no limit.
 
     Returns:
         OptimizeResult:
@@ -227,6 +232,7 @@ def solve_ode(
         rtol=1e-7,  # Relative tolerance
         atol=1e-7,  # Absolute tolerance
         method="RK45",  # Explicit Runge-Kutta method of order 5(4)
+        max_step=max_step,
     )
 
     return sol
@@ -429,6 +435,54 @@ def propagate_ODE_trajectories(
     return list(solutions)  # type: ignore[return-value]
 
 
+# (z_start, z_stop, depths): depths(x, y) returns the depth past each face of the
+# wall, and a particle is inside the wall if all are positive.
+Wall = Tuple[float, float, Callable[[float, float], Tuple[float, ...]]]
+
+# Minimum number of solver steps along a wall with several faces, so that a face
+# crossed twice within one long step is not missed.
+_WALL_STEPS = 20
+
+
+def _wall_face_event(
+    depths: Callable[[float, float], Tuple[float, ...]], face: int
+) -> Callable[[float, npt.NDArray[np.float64]], float]:
+    """Non-terminal event for crossing one face of a wall inwards."""
+
+    def event(t: float, y: npt.NDArray[np.float64]) -> float:
+        return depths(y[0], y[1])[face]
+
+    event.terminal = False  # type: ignore[attr-defined]
+    event.direction = 1.0  # type: ignore[attr-defined]
+    return event
+
+
+def _first_wall_hit(
+    segment: OptimizeResult,
+    first_event: int,
+    depths: Sequence[Callable[[float, float], Tuple[float, ...]]],
+) -> Optional[Tuple[float, npt.NDArray[np.float64]]]:
+    """Return the time and state of the first wall hit in a solved segment.
+
+    Entering a wall means crossing one face inwards while already past the others.
+    """
+    hits = []
+    event = first_event
+    for wall_depths in depths:
+        for face in range(len(wall_depths(0.0, 0.0))):
+            for t, state in zip(segment.t_events[event], segment.y_events[event]):
+                others = list(wall_depths(state[0], state[1]))
+                del others[face]
+                if all(depth >= 0 for depth in others):
+                    hits.append((float(t), state))
+            event += 1
+    return min(hits, key=lambda hit: hit[0]) if hits else None
+
+
+def _at_plane(z: float, plane: float) -> bool:
+    return math.isclose(z, plane, rel_tol=1e-9, abs_tol=1e-12)
+
+
 def _solve_ode_through_planes(
     t_start: float,
     origin: Coordinates,
@@ -439,13 +493,17 @@ def _solve_ode_through_planes(
     force_cst: Force,
     events: List[Callable[[float, npt.NDArray[np.float64]], float]],
     acceptance_planes: Sequence[Tuple[float, Callable[[npt.NDArray[np.float64]], bool]]],
+    walls: Sequence[Wall] = (),
 ) -> OptimizeResult:
-    """Propagate one particle through discrete aperture planes.
+    """Propagate one particle through discrete aperture planes and finite walls.
 
     Each aperture plane is an integration endpoint.  Its geometric acceptance
     is checked at that endpoint, and accepted particles restart from the exact
     crossing state.  This avoids treating thin apertures as continuous signed
     distance events, which is not valid for the existing aperture callbacks.
+
+    The integration is also split at both ends of each wall, so its faces are only
+    monitored where the wall exists.
     """
     state = np.array(
         [origin.x, origin.y, origin.z, velocities.vx, velocities.vy, velocities.vz],
@@ -455,70 +513,76 @@ def _solve_ode_through_planes(
     times = [t]
     states = [state]
     event_times: List[List[float]] = [[] for _ in events]
+
+    def result(message: str, success: bool = True, rejected: bool = False):
+        return OptimizeResult(
+            t=np.asarray(times), y=np.asarray(states).T, success=success,
+            message=message, rejected=rejected,
+            t_events=[np.asarray(x) for x in event_times],
+        )
+
+    # Stops along z. The sort is stable and keeps apertures ahead of wall ends.
+    stops: List[Tuple[float, Optional[Callable]]] = [
+        (float(z), accepts) for z, accepts in acceptance_planes
+    ]
+    stops += [(float(z), None) for wall in walls for z in wall[:2]]
+    stops = sorted((s for s in stops if s[0] <= z_stop), key=lambda s: s[0])
+    stops.append((float(z_stop), None))
+
     message = "The solver successfully reached the endpoint."
-    current_z = float(state[2])
-
-    for plane_z, accepts in acceptance_planes:
-        plane_z = float(plane_z)
-        if plane_z < current_z and not np.isclose(plane_z, current_z):
-            continue
-        if plane_z > z_stop or np.isclose(plane_z, current_z):
-            if np.isclose(plane_z, current_z) and not accepts(state):
-                message = "Particle rejected by an aperture at its initial plane."
-                return OptimizeResult(
-                    t=np.asarray(times), y=np.asarray(states).T, success=True,
-                    message=message, rejected=True,
-                    t_events=[np.asarray(x) for x in event_times]
-                )
-            continue
-
-        segment = solve_ode(
-            t, Coordinates(state[0], state[1], state[2]),
-            Velocities(state[3], state[4], state[5]), plane_z, mass,
-            force_fun, force_cst, events
-        )
-        times.extend(segment.t[1:].tolist())
-        states.extend(segment.y[:, 1:].T.tolist())
-        for idx, event_t in enumerate(segment.t_events[: len(events)]):
-            event_times[idx].extend(np.asarray(event_t).tolist())
-        t = float(segment.t[-1])
-        state = segment.y[:, -1].copy()
+    success = True
+    for plane_z, accepts in stops:
         current_z = float(state[2])
-        if not np.isclose(current_z, plane_z):
-            message = segment.message
-            return OptimizeResult(
-                t=np.asarray(times), y=np.asarray(states).T, success=segment.success,
-                message=message, rejected=False,
-                t_events=[np.asarray(x) for x in event_times]
-            )
-        if not accepts(state):
-            message = "Particle rejected by an aperture."
-            return OptimizeResult(
-                t=np.asarray(times), y=np.asarray(states).T, success=True,
-                message=message, rejected=True,
-                t_events=[np.asarray(x) for x in event_times]
-            )
+        at_plane = _at_plane(current_z, plane_z)
+        if plane_z < current_z and not at_plane:
+            continue
 
-    if current_z < z_stop and not np.isclose(current_z, z_stop):
-        segment = solve_ode(
-            t, Coordinates(state[0], state[1], state[2]),
-            Velocities(state[3], state[4], state[5]), z_stop, mass,
-            force_fun, force_cst, events
-        )
-        times.extend(segment.t[1:].tolist())
-        states.extend(segment.y[:, 1:].T.tolist())
-        for idx, event_t in enumerate(segment.t_events[: len(events)]):
-            event_times[idx].extend(np.asarray(event_t).tolist())
-        message = segment.message
-        success = segment.success
-    else:
-        success = True
+        if not at_plane:
+            depths = [
+                wall_depths
+                for start, stop, wall_depths in walls
+                if (start <= current_z or _at_plane(current_z, start))
+                and (plane_z <= stop or _at_plane(plane_z, stop))
+            ]
+            if any(min(f(state[0], state[1])) > 0 for f in depths):
+                return result("Particle entered inside a wall.", rejected=True)
+            wall_events = [
+                _wall_face_event(f, face)
+                for f in depths
+                for face in range(len(f(0.0, 0.0)))
+            ]
+            limit_steps = len(wall_events) > len(depths)
+            max_step = (
+                (plane_z - current_z) / state[5] / _WALL_STEPS
+                if limit_steps
+                else np.inf
+            )
+            segment = solve_ode(
+                t, Coordinates(state[0], state[1], state[2]),
+                Velocities(state[3], state[4], state[5]), plane_z, mass,
+                force_fun, force_cst, list(events) + wall_events, max_step
+            )
+            hit = _first_wall_hit(segment, len(events), depths)
+            if hit is not None:
+                before = segment.t < hit[0]
+                before[0] = False
+                times.extend(segment.t[before].tolist() + [hit[0]])
+                states.extend(segment.y[:, before].T.tolist() + [hit[1].tolist()])
+                return result("Particle hit a wall.", rejected=True)
+            times.extend(segment.t[1:].tolist())
+            states.extend(segment.y[:, 1:].T.tolist())
+            for idx, event_t in enumerate(segment.t_events[: len(events)]):
+                event_times[idx].extend(np.asarray(event_t).tolist())
+            t = float(segment.t[-1])
+            state = segment.y[:, -1].copy()
+            message, success = segment.message, segment.success
+            if not _at_plane(float(state[2]), plane_z):
+                return result(message, success, rejected=True)
 
-    return OptimizeResult(
-        t=np.asarray(times), y=np.asarray(states).T, success=success,
-        message=message, rejected=False,
-        t_events=[np.asarray(x) for x in event_times]
-    )
+        if accepts is not None and not accepts(state):
+            return result("Particle rejected by an aperture.", rejected=True)
+
+    return result(message, success)
 
 
 def propagate_ODE_trajectories_through_planes(
@@ -534,8 +598,9 @@ def propagate_ODE_trajectories_through_planes(
         Tuple[float, Callable[[npt.NDArray[np.float64]], bool]]
     ],
     options: PropagationOptions = PropagationOptions(),
+    walls: Sequence[Wall] = (),
 ) -> List[OptimizeResult]:
-    """Propagate trajectories while checking discrete apertures at their z planes."""
+    """Propagate trajectories, checking apertures at their planes and finite walls."""
     if len(t_start) != len(origin) or len(origin) != len(velocities):
         raise ValueError("Start times, positions, and velocities must have equal lengths")
 
@@ -543,7 +608,7 @@ def propagate_ODE_trajectories_through_planes(
     solutions = Parallel(n_jobs=options.n_cores, verbose=int(options.verbose))(
         delayed(_solve_ode_through_planes)(
             t, x, v, z_stop, mass, force_fun, force_cst,
-            list(collision_events), acceptance_planes
+            list(collision_events), acceptance_planes, walls
         )
         for t, x, v in zip(t_start, origin, velocities)
     )

@@ -7,7 +7,7 @@ import numpy.typing as npt
 
 from .common_types import NDArray_or_Float
 from .data_structures import Acceleration, Coordinates, Velocities
-from .propagation_ballistic import calculate_time_ballistic
+from .propagation_ballistic import calculate_time_to_plane
 from .propagation_options import PropagationOptions
 
 __all__: List[str] = []
@@ -215,8 +215,7 @@ def save_intermediate_states(
     for idz, z in enumerate(z_save):
         coords = accepted_coords.get_last()
         vels = accepted_velocities.get_last()
-        dz = z - coords.z
-        dt = calculate_time_ballistic(dz, vels.vz, acceleration.az)
+        dt = calculate_time_to_plane(z, coords.z, vels.vz, acceleration.az)
         x, v = propagate_linear(dt, coords, vels, acceleration, w, trap_center)
         if idz != 0:
             t_accepted = np.column_stack([t_accepted, t_accepted[:, -1] + dt])
@@ -288,38 +287,40 @@ def propagate_linear_trajectories(
     # iterate through apertures, saving coordinates and velocities at each object and
     # saving collisions if save_collisions == True
     for obj in objects:
-        # distance
-        dz = obj.z_stop - accepted_coords.z
 
-        if not np.allclose(dz, 0):
-            # velocity
-            vz = accepted_velocities.vz
-            # forward acceleration
-            az = acceleration.az
-            t = calculate_time_ballistic(dz, vz, az)
-
+        def propagate_to(z):
+            t = calculate_time_to_plane(
+                z, accepted_coords.z, accepted_velocities.vz, acceleration.az
+            )
             x, v = propagate_linear(
                 t, accepted_coords, accepted_velocities, acceleration, w, trap_center
             )
-            hit, t_hit, x_hit, v_hit = obj.get_collisions_linear(
-                accepted_coords, x, accepted_velocities, acceleration, w, trap_center
+            return t, x, v
+
+        t, x, v = propagate_to(obj.z_stop)
+        if hasattr(obj, "get_collisions_linear"):
+            # Start from the entrance if the object begins further downstream
+            _, x_in, v_in = propagate_to(np.maximum(obj.z, accepted_coords.z).max())
+            hit, _, x_hit, v_hit = obj.get_collisions_linear(
+                x_in, x, v_in, acceleration, w, trap_center
             )
             acceptance = ~hit
             if save_collisions:
-                collisions.append((x_hit, v_hit))
+                collisions.append((x_hit.get_masked(hit), v_hit.get_masked(hit)))
+        elif hasattr(obj, "get_collisions"):
+            raise NotImplementedError(
+                f"{type(obj).__name__} is not supported in linear sections"
+            )
         else:
-            t = deepcopy(t_accepted)
-            x, v = deepcopy(accepted_coords), deepcopy(accepted_velocities)
             try:
-                acceptance = obj.get_acceptance(accepted_coords, x, v, acceleration)
+                acceptance = obj.get_acceptance(x, x, v, acceleration)
             except AssertionError as error:
                 raise AssertionError(f"{obj} -> {error.args[0]}")
-            # why is this line here?
-            acceptance &= ~np.isnan(t)
             if save_collisions:
-                collisions.append(
-                    (x.get_masked(~acceptance), v.get_masked(~acceptance))
-                )
+                collisions.append((x.get_masked(~acceptance), v.get_masked(~acceptance)))
+        acceptance &= ~np.isnan(t)
+
+        # remove coordinates and velocities not making it through the object
         accepted_coords = accepted_coords.get_masked(acceptance)
         accepted_velocities = accepted_velocities.get_masked(acceptance)
         t_accepted = t_accepted[acceptance]
@@ -344,7 +345,7 @@ def propagate_linear_trajectories(
     # timestamps, coordinates and velocities at the end of the section
     coords = accepted_coords.get_last()
     vels = accepted_velocities.get_last()
-    dt = calculate_time_ballistic(z_stop - coords.z, vels.vz, acceleration.az)
+    dt = calculate_time_to_plane(z_stop, coords.z, vels.vz, acceleration.az)
     x, v = propagate_linear(dt, coords, vels, acceleration, w, trap_center)
 
     if z_save is not None and len(z_save) > 0:

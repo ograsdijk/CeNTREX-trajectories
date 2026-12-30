@@ -8,7 +8,7 @@ from typing import Any, Callable, List, Optional, Tuple, cast, overload
 
 import numpy as np
 import numpy.typing as npt
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 
 from .common_types import NDArray_or_Float
 from .data_structures import Acceleration, Coordinates, Force, Velocities
@@ -23,9 +23,8 @@ from .numba_functions import (
 )
 from .particles import Particle
 from .polynomials import FastPolynomial, Polynomial2D
-from .propagation_ballistic import calculate_time_ballistic, propagate_ballistic
+from .propagation_ballistic import propagate_ballistic
 from .propagation_options import PropagationType
-from .utils import bounds_check_tolerance
 
 __all__ = [
     "Section",
@@ -890,12 +889,12 @@ class ElectrostaticLensPolynomial(ElectrostaticQuadrupoleLens):
         # ∂Ez/∂y' = -∂Φ_xy/∂y' * ∂Φ_z/∂z' = (Ey_rot/pot_z) * pot_z_deriv
         if isinstance(pot_z, np.ndarray):
             safe_pot_z = np.where(np.abs(pot_z) > 1e-15, pot_z, 1.0)
-            Ez_x_rot = pot_z_deriv * Ex_rot / safe_pot_z
-            Ez_y_rot = pot_z_deriv * Ey_rot / safe_pot_z
+            Ez_x_rot = -pot_z_deriv * Ex_rot / safe_pot_z
+            Ez_y_rot = -pot_z_deriv * Ey_rot / safe_pot_z
         else:
             if np.abs(pot_z) > 1e-15:
-                Ez_x_rot = pot_z_deriv * Ex_rot / pot_z
-                Ez_y_rot = pot_z_deriv * Ey_rot / pot_z
+                Ez_x_rot = -pot_z_deriv * Ex_rot / pot_z
+                Ez_y_rot = -pot_z_deriv * Ey_rot / pot_z
             else:
                 Ez_x_rot = 0.0
                 Ez_y_rot = 0.0
@@ -1115,6 +1114,7 @@ class MagnetostaticHexapoleLens(ODESection):
         self.Rout = Rout
         self.n = n
         self.M = M
+        self.save_collisions = bool(save_collisions)
         self._magnetic_field_aperture_radius()
 
     @overload
@@ -1393,7 +1393,7 @@ class RectangularApertureFinite(BeamlineObject):
         inside_aperture = (np.abs((stop.x - self.x)) <= self.wx / 2) & (
             np.abs((stop.y - self.y)) <= self.wy / 2
         )
-        outside_plate = (np.abs((stop.x - self.x)) >= self.wxp / 2) & (
+        outside_plate = (np.abs((stop.x - self.x)) >= self.wxp / 2) | (
             np.abs((stop.y - self.y)) >= self.wyp / 2
         )
         return inside_aperture | outside_plate
@@ -1468,23 +1468,45 @@ class PlateElectrodes(BeamlineObject):
                 - Coordinates of collisions.
                 - Velocities at collisions.
         """
-        # Calculate time to reach the plates
-        dx_upper = (self.x + self.separation / 2) - start.x
-        dx_lower = (self.x - self.separation / 2) - start.x
+        # A particle can cross either plate face, and with a transverse force it can
+        # turn around and cross the same face twice. Take the earliest crossing
+        # within the plate footprint.
+        t_hit = np.full(start.x.shape, np.nan)
+        for face in (self.x + self.separation / 2, self.x - self.separation / 2):
+            for t in self._crossing_times(face - start.x, vels.vx, acceleration.ax):
+                x, _ = propagate_ballistic(t, start, vels, acceleration)
+                within = (self.z <= x.z) & (x.z <= self.z + self.length)
+                within &= abs(x.y - self.y) <= self.width / 2
+                t_hit = np.fmin(t_hit, np.where(within, t, np.nan))
 
-        # Determine collision times
-        t_upper = calculate_time_ballistic(dx_upper, vels.vx, acceleration.ax)
-        t_lower = calculate_time_ballistic(dx_lower, vels.vx, acceleration.ax)
-
-        # Propagate positions and velocities
-        t = np.where(vels.vx > 0, t_upper, t_lower)
-        x, v = propagate_ballistic(t, start, vels, acceleration)
-
-        # Check if collisions occur within the plate bounds
-        mask = (self.z <= x.z) & (x.z <= self.z + self.length)
-        mask &= abs(x.y - self.y) <= self.width / 2
-
+        mask = ~np.isnan(t_hit)
+        x, v = propagate_ballistic(t_hit, start, vels, acceleration)
         return mask, x.get_masked(mask), v.get_masked(mask)
+
+    @staticmethod
+    def _crossing_times(
+        dx: npt.NDArray[np.float64], v: npt.NDArray[np.float64], a: float
+    ) -> List[npt.NDArray[np.float64]]:
+        """All times at which `dx` is covered, NaN where not reached."""
+        with np.errstate(divide="ignore", invalid="ignore"):
+            if a == 0:
+                times = [dx / v]
+            else:
+                root = np.sqrt(v**2 + 2 * a * dx)
+                times = [(-v + root) / a, (-v - root) / a]
+        return [np.where(np.isfinite(t) & (t >= 0), t, np.nan) for t in times]
+
+    def wall_depths(self, x: float, y: float) -> Tuple[float, float]:
+        """
+        Depth past the inner faces and past the side edges [m], ignoring z.
+
+        A particle is inside a plate if both are positive. The plates have no
+        outer x boundary, since their thickness is not specified.
+        """
+        return (
+            abs(x - self.x) - self.separation / 2,
+            self.width / 2 - abs(y - self.y),
+        )
 
     def collision_event_function(self, x: float, y: float, z: float) -> float:
         """
@@ -1496,22 +1518,9 @@ class PlateElectrodes(BeamlineObject):
             z (float): z-coordinate of the particle [m].
 
         Returns:
-            float: Value of the collision event function.
+            float: Positive inside a plate, negative outside both plates [m].
         """
-        # Check if the particle is within the z bounds of the electrodes
-        z_factor = 0 if self.z <= z <= self.z + self.length else 1
-
-        # Check if the particle is within the x bounds of the electrodes
-        x_factor = (
-            0
-            if self.x - self.separation / 2 <= x <= self.x + self.separation / 2
-            else 1
-        )
-
-        # Check if the particle is within the y bounds of the electrodes
-        y_factor = 0 if abs(y - self.y) <= self.width / 2 else 1
-
-        return z_factor + x_factor + y_factor
+        return min(*self.wall_depths(x, y), z - self.z, self.z_stop - z)
 
 
 @dataclass
@@ -1572,8 +1581,8 @@ class Bore(BeamlineObject):
         y: npt.NDArray[np.float64],
         z: npt.NDArray[np.float64],
     ) -> npt.NDArray[np.bool_]:
-        mask = ((x - self.x) ** 2 + (y - self.y) ** 2) <= self.radius**2
-        return mask
+        inside = ((x - self.x) ** 2 + (y - self.y) ** 2) <= self.radius**2
+        return inside | (z < self.z) | (z > self.z_stop)
 
     def get_acceptance(
         self,
@@ -1599,6 +1608,10 @@ class Bore(BeamlineObject):
         accept_array = np.ones(stop.x.shape, dtype=np.bool_)
         accept_array[mask_z & mask_r] = False
         return accept_array
+
+    def wall_depths(self, x: float, y: float) -> Tuple[float]:
+        """Positive if outside the bore radius, ignoring z."""
+        return (self.collision_event_function(x, y, self.z),)
 
     def collision_event_function(self, x: float, y: float, z: float) -> float:
         """
@@ -1630,7 +1643,7 @@ class Bore(BeamlineObject):
         w: Tuple[float, float, float],  # (ω,ω,0)
         trap_center: Tuple[float, float],  # (sx,sy)
         *,
-        scan_fraction: int = 8,  # bracket step = T/scan_fraction
+        scan_fraction: int = 64,  # bracket step = T/scan_fraction
     ) -> Tuple[npt.NDArray[np.bool_], npt.NDArray[np.float64], Coordinates, Velocities]:
         """
         Calculate collisions for particles moving linearly through the bore.
@@ -1682,7 +1695,7 @@ class Bore(BeamlineObject):
         R2 = R * R
         az = acc.az
         T = 2 * math.pi / ω  # full period
-        dt = T / scan_fraction  # safe bracket step  (π/4ω default)
+        dt = T / scan_fraction  # safe bracket step  (π/32ω default)
 
         # ---------- flight time to stop.z  ---------------------------------
         dz = z_goal - z0
@@ -1750,15 +1763,34 @@ class Bore(BeamlineObject):
                 continue
 
             # ----- bracket first root with step dt -------------------------
-            a, fa = 0.0, 0.0
-            b = min(float(t_end[i]), dt)
-            fb = f(b)
-            while fb < 0 and b < t_end[i]:
-                a, fa = b, fb
-                b = min(b + dt, t_end[i])
-                fb = f(b)
-            if fb < 0:  # never crosses
+            grid = np.linspace(0.0, t_end[i], math.ceil(t_end[i] / dt) + 1)
+            x_rel = Cx[i] + Ax[i] * np.cos(ω * grid) + Bx[i] * np.sin(ω * grid)
+            y_rel = Cy[i] + Ay[i] * np.cos(ω * grid) + By[i] * np.sin(ω * grid)
+            values = x_rel * x_rel + y_rel * y_rel - R2
+
+            # A peak between samples exceeds the nearest sample by at most this much
+            offset = math.hypot(Cx[i], Cy[i])
+            margin = 0.5 * (ω * dt) ** 2 * (2 * amp * amp + offset * amp)
+            bracket = None
+            for k in np.flatnonzero(values > -margin):
+                lo, hi = grid[max(k - 1, 0)], grid[min(k + 1, grid.size - 1)]
+                if values[k] > 0:
+                    bracket = (lo, grid[k])
+                    break
+                if values[k] < values[max(k - 1, 0) : k + 2].max():
+                    continue  # the peak is closer to a neighbouring sample
+                peak = minimize_scalar(
+                    lambda t: -f(t),
+                    bounds=(lo, hi),
+                    method="bounded",
+                    options={"xatol": 1e-9 * dt},
+                )
+                if peak.fun < 0:
+                    bracket = (lo, float(peak.x))
+                    break
+            if bracket is None:  # never crosses
                 continue
+            a, b = bracket
 
             # ----- Brent root ----------------------------------------------
             MAX_ITER = 60

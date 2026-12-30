@@ -41,7 +41,7 @@ class SectionData:
         nr_collisions (int): number of collisions in section
         nr_trajectories (int): number of trajectories entering the section
         survived (int): number of trajectories surviving the section
-        throughput (float): survival rate of section
+        throughput (float): survival rate of section, 0 if no trajectories entered
     """
 
     name: str
@@ -53,7 +53,10 @@ class SectionData:
 
     def __post_init__(self):
         super().__setattr__("survived", self.nr_trajectories - self.nr_collisions)
-        super().__setattr__("throughput", self.survived / self.nr_trajectories)
+        throughput = (
+            self.survived / self.nr_trajectories if self.nr_trajectories else 0.0
+        )
+        super().__setattr__("throughput", throughput)
 
 
 @dataclass

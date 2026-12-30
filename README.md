@@ -16,10 +16,19 @@ pip install git+https://github.com/ograsdijk/CeNTREX-trajectories
 Final release of this API, with fixes for ODE sections:
 * `CircularAperture`, `RectangularAperture` and `RectangularApertureFinite` are checked where the particle crosses the aperture plane. In 0.4.1 an aperture inside an ODE section raised an `AssertionError`, and one exactly at the section entrance rejected every particle.
 * Vectorized ODE sections append their statistics instead of replacing those of earlier sections, count collisions correctly, and accept one start time per particle.
+* `PlateElectrodes` work inside ODE sections; before, every particle was rejected. The plates are treated as solid between their ends, so particles can also hit the front and side edges. Ballistic sections still only check the inner faces.
+* When no particles are left, the remaining sections report zero trajectories and a throughput of 0 instead of raising an error.
 * An ODE section can be the first section of a beamline.
 * Particles that do not move towards the end of an ODE section raise a `ValueError`.
 
-Known issue: `PlateElectrodes` inside an ODE section rejects every particle, as in 0.4.1. Use it in ballistic sections only.
+Other fixes:
+* `z_save` positions at a section end could turn trajectories into NaN, and positions inside an ODE section could stop the run. ODE sections still do not save extra states at `z_save`.
+* A `Bore` only acts between its own ends in ODE, vectorized and linear sections. Before, its start and end were ignored there. In an ODE section, particles that enter outside the bore are now always rejected; 0.4.1 missed those whose z was rounded to just below the entrance, so collision counts per section can change.
+* Linear sections find short grazing contacts with a `Bore`, and accept thin apertures.
+* Ballistic `PlateElectrodes` find hits caused by a transverse force.
+* `RectangularApertureFinite` lets particles pass beside the plate on any side. Before, they had to clear it in both x and y.
+* `MagnetostaticHexapoleLens` sections run again.
+* `ElectrostaticLensPolynomial.force` had the wrong sign in its fringe-field term. This affects vectorized sections and direct calls. Normal ODE sections use `force_fast_scalar`, which neglects the axial fringe field and is unchanged.
 
 ## Sections
 The beamline is split into sections specified with `Section`, which can be used as follows:

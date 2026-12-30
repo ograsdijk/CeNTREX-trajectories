@@ -112,12 +112,29 @@ def calculate_time_ballistic(
         t1 = (sqrt_discriminant - v[valid_discriminant]) / a[valid_discriminant]
         t2 = (-sqrt_discriminant - v[valid_discriminant]) / a[valid_discriminant]
 
-    # Select positive roots
-    positive_t1 = t1 > 0
-    positive_t2 = t2 > 0
-
-    t[valid_discriminant] = np.where(positive_t1, t1, np.where(positive_t2, t2, np.nan))
+    # Select the earliest positive root
+    t1 = np.where(t1 > 0, t1, np.nan)
+    t2 = np.where(t2 > 0, t2, np.nan)
+    t[valid_discriminant] = np.fmin(t1, t2)
     return t
+
+
+def calculate_time_to_plane(
+    z: float,
+    z_start: npt.NDArray[np.float64],
+    vz: npt.NDArray[np.float64],
+    az: float = 0.0,
+) -> npt.NDArray[np.float64]:
+    """
+    Calculate the flight time to a plane at `z`, NaN if it is not reached.
+
+    Particles already at the plane get a time of exactly 0. Rounding can leave them
+    marginally past it, which would otherwise count as not reaching the plane.
+    """
+    dz = z - z_start
+    at_plane = np.abs(dz) <= 1e-12 * max(1.0, abs(z))
+    t = calculate_time_ballistic(np.where(at_plane, 0.0, dz), vz, az)
+    return np.where(at_plane, 0.0, t)
 
 
 def propagate_ballistic_trajectories(
@@ -173,9 +190,7 @@ def propagate_ballistic_trajectories(
         if not np.allclose(dz, 0):  # If there is a non-zero distance to propagate
             vz = accepted_velocities.vz  # Extract z-velocity
             az = acceleration.az  # Extract z-acceleration
-            t = calculate_time_ballistic(
-                dz, vz, az
-            )  # Calculate time to reach the object
+            t = calculate_time_to_plane(obj.z_stop, accepted_coords.z, vz, az)
 
             # Propagate coordinates and velocities to the object's z-position
             x, v = propagate_ballistic(
@@ -225,8 +240,7 @@ def propagate_ballistic_trajectories(
         for idz, z in enumerate(z_save):
             coords = accepted_coords.get_last()
             vels = accepted_velocities.get_last()
-            dz = z - coords.z
-            dt = calculate_time_ballistic(dz, vels.vz, acceleration.az)
+            dt = calculate_time_to_plane(z, coords.z, vels.vz, acceleration.az)
             x, v = propagate_ballistic(dt, coords, vels, acceleration)
             if idz != 0:
                 t_accepted = np.column_stack([t_accepted, t_accepted[:, -1] + dt])
@@ -238,7 +252,7 @@ def propagate_ballistic_trajectories(
     # Propagate to the final z-stop position
     coords = accepted_coords.get_last()
     vels = accepted_velocities.get_last()
-    dt = calculate_time_ballistic(z_stop - coords.z, vels.vz, acceleration.az)
+    dt = calculate_time_to_plane(z_stop, coords.z, vels.vz, acceleration.az)
     x, v = propagate_ballistic(dt, coords, vels, acceleration)
 
     # Save final timestamps, coordinates, and velocities
