@@ -98,8 +98,8 @@ def double_richards_symmetric(
     Compute a symmetric double-inflection Richards curve.
 
     This function generates two generalized logistic (Richards) transitions of
-    equal shape and amplitude `dy`, one upward at `centers[0]` and one downward
-    at `centers[1]`, producing a flat plateau of height `y0 + dy` between them
+    equal shape and amplitude `dy`, one upward at `c1` and one downward
+    at `c2`, producing a flat plateau of height `y0 + dy` between them
     and returning to `y0` outside the transition regions.
 
     Args:
@@ -118,7 +118,7 @@ def double_richards_symmetric(
     Examples:
         >>> import numpy as np
         >>> z = np.linspace(-1, 3, 100)
-        >>> y = double_richards_symmetric(z, [0, 2], 0.0, 1.0, 1.0, 5.0, 1.0)
+        >>> y = double_richards_symmetric(z, 0, 2, 0.0, 1.0, 1.0, 5.0, 1.0)
         >>> # This creates a smooth transition from 0 to 1 at z=0 and back to 0 at z=2
     """
     # Use the richards() function for consistency and to avoid duplication

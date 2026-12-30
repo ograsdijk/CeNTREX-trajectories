@@ -118,7 +118,9 @@ class RegressionTests(unittest.TestCase):
             data, trajectories = run([lens], [0, 0], [0, 60], vz=180, particle=BaF())
             self.assertEqual([int(k) for k in trajectories], [0])
             self.assertEqual(data[0].nr_collisions, 1)
-            self.assertEqual(len(data[0].saved_collisions), int(save))
+            # an empty entry for the entrance, then the hit inside
+            sizes = [len(c[0]) for c in data[0].saved_collisions]
+            self.assertEqual(sizes, [0, 1] if save else [])
 
     def test_z_save_at_section_ends_gives_finite_trajectories(self):
         vz = np.random.default_rng(0).normal(184, 16, 500)
@@ -258,6 +260,23 @@ class RegressionTests(unittest.TestCase):
             ratio = energy(2 * x, 2 * y) / energy(x, y)
             self.assertAlmostEqual(ratio, 2 ** (n - 1))
 
+    def test_magnet_remanence_scales_field_and_force(self):
+        def lens(**kwargs):
+            return MagnetostaticHexapoleLens(
+                "m", [], 0.0, 0.5, BaF(), 0.02, 0.04, 12, **kwargs
+            )
+
+        point = (0.004, 0.007, 0.1)
+        default, strong = lens(), lens(remanence=1.4)
+        self.assertEqual(default.Bar, lens(remanence=1.0).Bar)
+        np.testing.assert_allclose(
+            strong.magnetic_field_cartesian(*point),
+            1.4 * np.array(default.magnetic_field_cartesian(*point)),
+        )
+        np.testing.assert_allclose(
+            strong.force(0, *point), 1.4 * np.array(default.force(0, *point))
+        )
+
     def test_vectorized_section_with_axial_force(self):
         class AxialForce(ODESection):
             def __init__(self, fz, objects=()):
@@ -294,6 +313,26 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual((list(trajectories), data[0].nr_collisions), ([1], 1))
         with self.assertRaisesRegex(NotImplementedError, "CircularAperture"):
             fly(AxialForce(0.0, [CircularAperture(0, 0, 0.5, 0.1)]))
+
+    def test_entrance_and_later_collisions_are_saved_separately(self):
+        bore = Bore(0, 0, 0.0, 1.0, 0.1)
+        data, _ = run([FreeFlight("o", [bore], 0.0, 1.0, True)], [0, 0.2, 0], [0, 0, 0.4])
+        entrance, inside = data[0].saved_collisions
+        np.testing.assert_allclose(entrance[0].x, [0.2])
+        np.testing.assert_allclose(entrance[0].z, [0.0])
+        np.testing.assert_allclose(inside[0].x, [0.1])
+        np.testing.assert_allclose(inside[0].z, [0.25])
+        self.assertEqual(data[0].nr_collisions, 2)
+
+    def test_zero_length_ode_section(self):
+        for first in ([], [section([], 0, 0.3)], [FreeFlight("a", [], 0, 0.3, False)]):
+            data, trajectories = run(
+                [*first, FreeFlight("o", [], 0.5, 0.5, False), section([], 0.5, 1)],
+                [0.0, 0.1], [0.1, 0.0], z_save=[0.4],
+            )
+            self.assertEqual((len(trajectories), data[-2].nr_collisions), (2, 0))
+            self.assertAlmostEqual(trajectories[0].x[-1], 0.1)
+            self.assertTrue(np.isclose(trajectories[0].z, 0.4).any())
 
     def test_star_import(self):
         namespace = {}

@@ -454,6 +454,18 @@ def propagate_trajectories(
             z_save_section = None
             z_save_gap = None
 
+        # An ODE section without length, e.g. a lens in a scan over its length, has no
+        # effect of its own: only fly to its position
+        if isinstance(section, ODESection) and section.stop == section.start:
+            section = Section(
+                name=section.name,
+                objects=section.objects,
+                start=section.start,
+                stop=section.stop,
+                save_collisions=section.save_collisions,
+            )
+            z_save_section = z_save_gap
+
         # PERFORMANCE NOTE: Storage strategy optimization
         # ================================================
         # Ballistic/linear propagation uses 2D arrays (columnar storage) because all
@@ -658,16 +670,26 @@ def propagate_trajectories(
                 ):
                     mask[idx] = False
 
+            # Particles stopped at the entrance are saved first and separately (also if
+            # there are none), followed by those that hit something further inside
+            if section.save_collisions and section.objects:
+                at_entrance = np.array(
+                    [sol.y[2, -1] == sol.y[2, 0] for sol in solutions], dtype=bool
+                )
+                last_coords = coordinates_tracked.get_last()
+                last_vels = velocities_tracked.get_last()
+                entrance, inside = ~mask & at_entrance, ~mask & ~at_entrance
+                collisions.append(
+                    (last_coords.get_masked(entrance), last_vels.get_masked(entrance))
+                )
+                if inside.any():
+                    collisions.append(
+                        (last_coords.get_masked(inside), last_vels.get_masked(inside))
+                    )
+
             # Handle trajectories that collided during ODE integration
             if (~mask).sum() > 0:
                 nr_collisions += (~mask).sum()
-                if section.save_collisions:
-                    collisions.append(
-                        (
-                            coordinates_tracked.get_last()[~mask],  # type: ignore[index]
-                            velocities_tracked.get_last()[~mask],  # type: ignore[index]
-                        )
-                    )
 
                 # Remove collided trajectories from tracking
                 coordinates_tracked = coordinates_tracked.get_masked(mask)

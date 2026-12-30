@@ -328,7 +328,7 @@ class ReferencePropagationTests(unittest.TestCase):
             options=PropagationOptions(n_cores=1, verbose=False),
         )
         self.assertEqual([int(k) for k in trajectories], [1])
-        hit = section_data[0].saved_collisions[0][0]
+        hit = section_data[0].saved_collisions[-1][0]
         np.testing.assert_allclose([float(hit.x[0]), float(hit.z[0])], [0.1, 0.5])
 
     def test_ode_plates_match_ballistic_plates(self):

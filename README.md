@@ -32,10 +32,13 @@ Other fixes:
 * Linear sections find short grazing contacts with a `Bore`, and accept thin apertures.
 * Ballistic `PlateElectrodes` find hits caused by a transverse force.
 * `RectangularApertureFinite` lets particles pass beside the plate on any side. Before, they had to clear it in both x and y.
+* `MagnetostaticHexapoleLens` has a `remanence` argument for the strength of the magnet material in tesla. The default of 1 T is the value that was fixed before.
 * `MagnetostaticHexapoleLens` sections run again, and `n` other than 3 now gives the field and force of that multipole. Before, the field shape and force were always those of a hexapole. The `n=1` field strength was about half of what it should be.
 * Vectorized ODE sections end at the section end when a force acts along z. Before, they used the initial velocity to set the flight time, so particles stopped before or beyond it. Particles turned around by the force are counted as lost.
 * Vectorized sections with objects other than a `Bore` raise a clear error.
+* ODE sections of zero length, such as a lens in a scan over its length, are treated as free flight instead of raising an error.
 * `from centrex_trajectories import *` works.
+* Several example notebooks passed `Gravity(0, -9.81, 0)`. `Gravity` is a force in newtons, so it has to be `Gravity(0, -9.81 * particle.mass, 0)`; without the mass, every particle is thrown off course. These and other errors in the examples are fixed.
 * `plot_beamline` scales correctly for apertures at negative positions and for beamlines without apertures.
 * `ElectrostaticLensPolynomial.force` had the wrong sign in its fringe-field term. This affects vectorized sections and direct calls. Normal ODE sections use `force_fast_scalar`, which neglects the axial fringe field and is unchanged.
 

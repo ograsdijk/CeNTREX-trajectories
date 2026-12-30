@@ -1029,6 +1029,7 @@ class MagnetostaticHexapoleLens(ODESection):
         M (int): Number of magnet sections.
         n (int): Number of poles (e.g., n=3 for hexapole).
         save_collisions (Optional[bool]): Whether to save the coordinates and velocities of collisions in this section.
+        remanence (float): Remanent field of the magnet material [T], B0 below. Default 1 T.
 
     The magnetic field can be expressed as:
         Br = Bar * cos(3ϕ) * (r/Rin)**2
@@ -1043,8 +1044,8 @@ class MagnetostaticHexapoleLens(ODESection):
         B0 * sin(2π/M)/(2π/M) * ln(Rout/Rin)
         if n = 1
     Here n is a measure for how many poles (Hexapole has n=3), M is the number of
-    magnet sections, Rin is the inner radius, Rout the outer radius and B0 is a constant
-    scaling the magnetic field.
+    magnet sections, Rin is the inner radius, Rout the outer radius and B0 is the
+    remanence of the magnet material.
     Expression from Eq 5 a/b from Application of permanent magnets in accelerators
     and electron storage rings (Journal of Applied Physics 57, 3605 (1985)).
     https://doi.org/10.1063/1.335021
@@ -1103,6 +1104,7 @@ class MagnetostaticHexapoleLens(ODESection):
         M: int,  # nr of blocks in the magnet
         n: int = 3,  # n = 2 -> quadrupole; n = 3 -> hexapole
         save_collisions: Optional[bool] = False,
+        remanence: float = 1.0,
     ) -> None:
         self.name = name
         self.objects = objects
@@ -1115,6 +1117,7 @@ class MagnetostaticHexapoleLens(ODESection):
         self.n = n
         self.M = M
         self.save_collisions = bool(save_collisions)
+        self.remanence = remanence
         self._magnetic_field_aperture_radius()
 
     @overload
@@ -1177,7 +1180,7 @@ class MagnetostaticHexapoleLens(ODESection):
         and electron storage rings (Journal of Applied Physics 57, 3605 (1985)).
         https://doi.org/10.1063/1.335021
         """
-        Br = 1
+        Br = self.remanence
         n, M = self.n, self.M
         Rin, Rout = self.Rin, self.Rout
         if self.n > 1:
