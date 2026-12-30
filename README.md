@@ -1,15 +1,14 @@
 [![Python versions on PyPI](https://img.shields.io/pypi/pyversions/centrex-trajectories.svg)](https://pypi.python.org/pypi/centrex-trajectories/)
-[![CeNTREX-TlF version on PyPI](https://img.shields.io/pypi/v/centrex-trajectories.svg "CeNTREX-TlF on PyPI")](https://pypi.python.org/pypi/centrex-trajectories/)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![CeNTREX-trajectories version on PyPI](https://img.shields.io/pypi/v/centrex-trajectories.svg "CeNTREX-trajectories on PyPI")](https://pypi.python.org/pypi/centrex-trajectories/)
 
 
 # CeNTREX-trajectories
 Code for simulating CeNTREX trajectories
 
 ## Installation
-Clone repo and install with `pip` or directly install from GitHub with:  
+Install from PyPI (Python 3.11 to 3.13):
 ```
-pip install git+https://github.com/ograsdijk/CeNTREX-trajectories
+pip install centrex-trajectories
 ```
 
 ## Changes in 0.4.2
@@ -35,7 +34,9 @@ Other fixes:
 * `MagnetostaticHexapoleLens` has a `remanence` argument for the strength of the magnet material in tesla. The default of 1 T is the value that was fixed before.
 * `MagnetostaticHexapoleLens` sections run again, and `n` other than 3 now gives the field and force of that multipole. Before, the field shape and force were always those of a hexapole. The `n=1` field strength was about half of what it should be.
 * Vectorized ODE sections end at the section end when a force acts along z. Before, they used the initial velocity to set the flight time, so particles stopped before or beyond it. Particles turned around by the force are counted as lost.
-* Vectorized sections with objects other than a `Bore` raise a clear error.
+* Vectorized sections with objects other than a `Bore` raise a clear error. The bore is only checked at the `n_steps` fixed steps, so use enough steps to resolve short bores and grazing hits.
+* Linear sections with a force that slows particles along z use the right exit time when looking for `Bore` hits.
+* ODE sections find particles that briefly leave a `Bore` and come back within one solver step. This limits the step size, so `Bore` sections take somewhat longer.
 * ODE sections of zero length, such as a lens in a scan over its length, are treated as free flight instead of raising an error.
 * `from centrex_trajectories import *` works.
 * Several example notebooks passed `Gravity(0, -9.81, 0)`. `Gravity` is a force in newtons, so it has to be `Gravity(0, -9.81 * particle.mass, 0)`; without the mass, every particle is thrown off course. These and other errors in the examples are fixed.
@@ -45,35 +46,39 @@ Other fixes:
 ## Sections
 The beamline is split into sections specified with `Section`, which can be used as follows:
 ```Python
-sections = [
-    fourK = Section(
-        name = "4K shield",
-        objects = [CircularAperture(x=0, y=0, z=5e-3)],
-        start = 0,
-        stop = 10e-2,
-        save_collisions = False,
-        propagation_type=PropagationType.ballistic,
-    )
-]
+fourK = Section(
+    name="4K shield",
+    objects=[CircularAperture(x=0, y=0, z=5e-2, r=5e-3)],
+    start=0,
+    stop=10e-2,
+    save_collisions=False,
+    propagation_type=PropagationType.ballistic,
+)
+sections = [fourK]
 ```
 This defines a section called `4K shield`, which runs from `z = 0 m -> 10e-2 m`. Collisions aren't
-saved, the `propagation_type` is ballistic and it contains a single circular aperture centered around
-the z axis with a radius of 5 mm.
+saved, the `propagation_type` is ballistic and it contains a single circular aperture at `z = 5e-2 m`,
+centered around the z axis with a radius of 5 mm.
 
 ## Collision objects
-Currently two type of apertures are defined for collisions:
-* `CircularAperture(x: float,y: float,r: float)`
-* `RectangularAperture(x: float,y: float,wx: float,wy: float)`
+The following objects are defined for collisions:
+* `CircularAperture(x: float, y: float, z: float, r: float)`
+* `RectangularAperture(x: float, y: float, z: float, wx: float, wy: float)`
+* `RectangularApertureFinite(x: float, y: float, z: float, wx: float, wy: float, wxp: float, wyp: float)`
+* `PlateElectrodes(x: float, y: float, z: float, length: float, width: float, separation: float)`
+* `Bore(x: float, y: float, z: float, length: float, radius: float)`
 
-Custom collision objects can be defined; apertures should inherit from `Aperture`, and each custom
-collision object should have two functions:
+Custom collision objects can be defined; they should inherit from `BeamlineObject`, and need these functions:
 * `check_in_bounds(start: float, stop: float)` which returns a boolean specifying whether the object fully resides inside the section
-* `get_acceptance(coordinates: Coordinates)` which returns a boolean arrays specifiying which trajectories make it through the aperture
+* `get_acceptance(start: Coordinates, stop: Coordinates, vels: Velocities, acceleration: Acceleration)` which returns a boolean array specifying which trajectories make it through the object; `stop` and `vels` are the values at the object
+* `collision_event_function(x: float, y: float, z: float)`, only needed in ODE sections, which goes from negative to positive when a particle hits the object
 
 ## Propagation types
 There is support for ballistic and ODE solver trajectories, which is specified on a per section basis through `Section.propagation_type`
-* `PropagationType.ballistic` assumes a constant velocity and constant gravitational acceleration
+* `PropagationType.ballistic` assumes a constant acceleration, such as gravity
 * `PropagationType.ode` needs a defined force function in the section and uses `scipy.integrate.solve_ivp` to calculate the trajectory
+* `PropagationType.ode_vectorized` needs a defined force function as well, and propagates all particles together with a fixed number of steps
+* `PropagationType.linear` is used by `LinearSection`, for a linear restoring force
 
 ## Working example
 ```Python

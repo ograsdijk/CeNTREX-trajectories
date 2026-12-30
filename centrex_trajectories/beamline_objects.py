@@ -23,7 +23,7 @@ from .numba_functions import (
 )
 from .particles import Particle
 from .polynomials import FastPolynomial, Polynomial2D
-from .propagation_ballistic import propagate_ballistic
+from .propagation_ballistic import calculate_time_ballistic, propagate_ballistic
 from .propagation_options import PropagationType
 
 __all__ = [
@@ -1668,7 +1668,7 @@ class Bore(BeamlineObject):
             acc (Acceleration): Acceleration acting on the particles.
             w (Tuple[float, float, float]): Angular frequencies (ω, ω, 0).
             trap_center (Tuple[float, float]): Center of the trap (sx, sy).
-            scan_fraction (int, optional): Fraction of the period for bracketing steps. Defaults to 8.
+            scan_fraction (int, optional): Fraction of the period for bracketing steps. Defaults to 64.
 
         Returns:
             Tuple[npt.NDArray[np.bool_], npt.NDArray[np.float64], Coordinates, Velocities]:
@@ -1712,16 +1712,7 @@ class Bore(BeamlineObject):
 
         # ---------- flight time to stop.z  ---------------------------------
         dz = z_goal - z0
-        if abs(az) < 1e-14:
-            with np.errstate(divide="ignore", invalid="ignore"):
-                t_end = dz / vz0
-        else:
-            a, b, c = 0.5 * az, vz0, -dz
-            disc = b * b - 4 * a * c
-            disc[disc < 0] = 0
-            rt = np.sqrt(disc)
-            t1, t2 = (-b - rt) / (2 * a), (-b + rt) / (2 * a)
-            t_end = np.where(dz >= 0, np.maximum(t1, t2), np.minimum(t1, t2))
+        t_end = calculate_time_ballistic(np.asarray(dz, dtype=float), vz0, az)
         valid = (t_end > 0) & np.isfinite(t_end)
 
         # ---------- outputs -------------------------------------------------

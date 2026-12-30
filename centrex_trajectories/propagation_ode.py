@@ -441,9 +441,10 @@ def propagate_ODE_trajectories(
 # wall, and a particle is inside the wall if all are positive.
 Wall = Tuple[float, float, Callable[[float, float], Tuple[float, ...]]]
 
-# Minimum number of solver steps along a wall with several faces, so that a face
-# crossed twice within one long step is not missed.
-_WALL_STEPS = 20
+# Minimum number of solver steps along a wall, so that a face crossed twice within
+# one long step is not missed. Not a whole number, because equal steps would then end
+# exactly at the end of the wall, where rounding can make the solver raise an error.
+_WALL_STEPS = 20.5
 
 
 def _wall_face_event(
@@ -553,10 +554,9 @@ def _solve_ode_through_planes(
                 for f in depths
                 for face in range(len(f(0.0, 0.0)))
             ]
-            limit_steps = len(wall_events) > len(depths)
             max_step = (
                 (plane_z - current_z) / state[5] / _WALL_STEPS
-                if limit_steps
+                if depths
                 else np.inf
             )
             segment = solve_ode(

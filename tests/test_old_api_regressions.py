@@ -161,6 +161,52 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(len(hits), int((~clear).sum()))
         np.testing.assert_allclose(np.abs(hits.x), 0.1)
 
+    def test_linear_bore_with_axial_deceleration(self):
+        # Leaves the bore at t = 0.51, before the spring takes it to the wall. The
+        # trap centre is far off axis; z = 1 would be crossed again much later.
+        trap = LinearSection(
+            "l", [Bore(0, 0, 0.0, 1.0, 0.1)], 0.0, 1.0, False,
+            x=0.5, spring_constant=(1.0, 1.0, 0.0),
+        )
+        particles = Coordinates(np.zeros(1), np.zeros(1), np.zeros(1))
+        _, trajectories = propagate_trajectories(
+            [trap], particles, Velocities(np.zeros(1), np.zeros(1), np.array([2.0])),
+            Particle(mass=1.0), t_start=np.zeros(1), force=Force(0.0, 0.0, -0.2),
+            options=PropagationOptions(n_cores=1, verbose=False),
+        )
+        self.assertEqual(len(trajectories), 1)
+        self.assertAlmostEqual(trajectories[0].z[-1], 1.0)
+
+    def test_ode_wall_end_never_falls_on_a_solver_step(self):
+        # These flights raised an error when the last step ended exactly at the wall end
+        flights = [
+            (1.289, 1.796, 163.9),
+            (0.104, 0.259, 217.7),
+            (0.327, 1.71, 16.3),
+            (0.567, 1.349, 133.4),
+            (0.157, 0.889, 115.3),
+            (2.573, 1.727, 130.4),
+        ]
+        for start, length, vz in flights:
+            section = FreeFlight(
+                "o", [Bore(0, 0, start, length, 0.1)], start, start + length, False
+            )
+            _, trajectories = propagate_trajectories(
+                [section],
+                Coordinates(np.zeros(1), np.zeros(1), np.array([start])),
+                Velocities(np.zeros(1), np.zeros(1), np.array([vz])),
+                Particle(mass=1.0), t_start=np.zeros(1), force=Force(0.0, 0.0, 0.0),
+                options=PropagationOptions(n_cores=1, verbose=False),
+            )
+            self.assertEqual(len(trajectories), 1)
+
+    def test_ode_bore_catches_brief_excursion(self):
+        # x = 0.3 t - 0.4 t**2 peaks at 0.05625 for t = 0.375 and returns to the axis
+        for radius, expected in ((0.056, []), (0.0565, [0])):
+            bore = Bore(0, 0, 0.0, 0.7, radius)
+            s = FreeFlight("o", [bore], 0.0, 0.7, False)
+            self.assertEqual(survivors([s], [0.0], [0.3], fx=-0.8), expected)
+
     def test_linear_bore_only_acts_along_its_length(self):
         # x = 0.12 cos(0.84 t) is outside the radius at first, inside from z = 1
         bore = Bore(0, 0, 1.0, 1.0, 0.1)
