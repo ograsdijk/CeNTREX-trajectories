@@ -1,6 +1,6 @@
 [project]
 name = "centrex-trajectories"
-version = "0.4"
+version = "0.4.2"
 description = ""
 authors = [{ name = "ograsdijk", email = "o.grasdijk@gmail.com" }]
 requires-python = ">3.11"
@@ -16,15 +16,14 @@ dependencies = [
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "centrex_trajectories",
-    "centrex_trajectories/saved_data/stark_poly.pkl",
+    "/centrex_trajectories/**",
+    "/LICENSE",
+    "/README.md",
+    "/pyproject.toml",
 ]
 
 [tool.hatch.build.targets.wheel]
-include = [
-    "centrex_trajectories",
-    "centrex_trajectories/saved_data/stark_poly.pkl",
-]
+packages = ["centrex_trajectories"]
 
 [build-system]
 requires = ["hatchling"]

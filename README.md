@@ -12,6 +12,15 @@ Clone repo and install with `pip` or directly install from GitHub with:
 pip install git+https://github.com/ograsdijk/CeNTREX-trajectories
 ```
 
+## Changes in 0.4.2
+Final release of this API, with fixes for ODE sections:
+* `CircularAperture`, `RectangularAperture` and `RectangularApertureFinite` are checked where the particle crosses the aperture plane. In 0.4.1 an aperture inside an ODE section raised an `AssertionError`, and one exactly at the section entrance rejected every particle.
+* Vectorized ODE sections append their statistics instead of replacing those of earlier sections, count collisions correctly, and accept one start time per particle.
+* An ODE section can be the first section of a beamline.
+* Particles that do not move towards the end of an ODE section raise a `ValueError`.
+
+Known issue: `PlateElectrodes` inside an ODE section rejects every particle, as in 0.4.1. Use it in ballistic sections only.
+
 ## Sections
 The beamline is split into sections specified with `Section`, which can be used as follows:
 ```Python
