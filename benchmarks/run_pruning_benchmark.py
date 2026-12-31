@@ -12,6 +12,7 @@ recorded machine and workload, not general speed guarantees.
 from __future__ import annotations
 
 import argparse
+import inspect
 import datetime as dt
 import hashlib
 import importlib.metadata
@@ -39,7 +40,7 @@ BORE_RADIUS = 0.022225
 TRANSPORT_BORE_START = 0.12
 TRANSPORT_BORE_STOP = 0.22
 TRANSPORT_BORE_RADIUS = 0.0042
-N_STEPS = 128
+STEPS_PER_M = 128
 APERTURE_RADII = {"severe": 0.0045, "mild": 0.018}
 SOURCE_SIGMAS = {"severe": 0.008, "mild": 0.001}
 PROFILE_PARAMETERS = {
@@ -103,12 +104,6 @@ def _initial_states(n: int, seed: int, severity: str) -> np.ndarray:
 
 
 def _make_physics():
-    from functools import partial
-
-    from centrex_trajectories.beamline_objects import (
-        ElectrostaticLensPolynomial,
-        lens_coeffs_default,
-    )
     from centrex_trajectories.differentiable import (
         Bore,
         CircularAperture,
@@ -116,9 +111,8 @@ def _make_physics():
         PolynomialElectrostaticLens,
         Segment,
     )
+    from centrex_trajectories.lens_data import lens_coeffs_default
     from centrex_trajectories.particles import TlF
-    from centrex_trajectories.polynomials import Polynomial2D
-    from centrex_trajectories.utils import double_richards_symmetric
 
     class BoreLimitedForce:
         """Keep the fitted field within its physically modelled lens bore."""
@@ -136,22 +130,11 @@ def _make_physics():
 
     mass = TlF().mass
     lens_middle = (LENS_START + LENS_STOP) / 2
-    legacy_profile = partial(double_richards_symmetric, **PROFILE_PARAMETERS)
-    legacy_lens = ElectrostaticLensPolynomial(
-        "benchmark COMSOL-fit polynomial lens",
-        [],
-        LENS_START,
-        LENS_STOP,
-        VOLTAGE,
-        BORE_RADIUS,
-        potential_xy=Polynomial2D(kx=6, ky=6, coeffs=lens_coeffs_default),
-        potential_z=lambda z: legacy_profile(z - lens_middle),
-    )
-    del legacy_profile
     tensor_profile = DoubleRichardsProfile(**PROFILE_PARAMETERS)
-    force = PolynomialElectrostaticLens.from_legacy(
-        legacy_lens,
-        mass=mass,
+    force = PolynomialElectrostaticLens(
+        VOLTAGE,
+        lens_coeffs_default,
+        mass,
         potential_z=lambda z: tensor_profile(z - lens_middle),
         potential_z_derivative=lambda z: tensor_profile.derivative(z - lens_middle),
         legacy_force="fast",
@@ -290,7 +273,7 @@ def _case(
     severity: str,
     warmup: int,
     repeats: int,
-    n_steps: int,
+    steps_per_m: float,
 ) -> dict[str, Any]:
     n = int(state_np.shape[0])
     physics = _make_physics()
@@ -308,7 +291,7 @@ def _case(
                 state,
                 Z_STOP,
                 particle_ids=ids,
-                n_steps=n_steps,
+                steps_per_m=steps_per_m,
                 forces=physics["forces"],
                 apertures=(aperture,),
                 volumes=(transport_bore, bore),
@@ -320,14 +303,17 @@ def _case(
         hard_fn = getattr(backend, "propagate_z_pruned", None)
     if hard_fn is None:
         raise RuntimeError("differentiable backend has no hard-pruned propagation API")
+    # Time PyTorch, not the compiled code. Revisions before 0.6.0 have no choice.
+    selected = {"backend": "torch"} if "backend" in inspect.signature(hard_fn).parameters else {}
 
     def hard_call():
         with torch.no_grad():
             return hard_fn(
                 state,
                 Z_STOP,
+                **selected,
                 particle_ids=ids,
-                n_steps=n_steps,
+                steps_per_m=steps_per_m,
                 forces=physics["forces"],
                 apertures=(aperture,),
                 volumes=(transport_bore, bore),
@@ -385,9 +371,10 @@ def _case(
         "source_transverse_sigma_m": SOURCE_SIGMAS[severity],
         "device": device,
         "dtype": str(dtype).replace("torch.", ""),
-        "n_steps": n_steps,
+        "steps_per_m": steps_per_m,
         "dense": {
             "backend": "differentiable.propagate_z",
+            "integration_report": dense.integration_report.to_dict(),
             "timing": dense_timing,
             "stage_counts": dense_counts,
             "peak_cuda_allocated_bytes": dense_peak,
@@ -397,6 +384,7 @@ def _case(
         },
         "hard_pruned": {
             "backend": "differentiable.propagate_z_hard",
+            "integration_report": hard.integration_report.to_dict(),
             "timing": hard_timing,
             "stage_counts": hard_counts,
             "peak_cuda_allocated_bytes": hard_peak,
@@ -466,14 +454,14 @@ def main() -> None:
     parser.add_argument("--devices", nargs="+", choices=("cpu", "cuda"), default=["cpu", "cuda"])
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--repeats", type=int, default=5)
-    parser.add_argument("--n-steps", type=int, default=N_STEPS)
+    parser.add_argument("--steps-per-m", type=float, default=STEPS_PER_M)
     parser.add_argument("--severities", nargs="+", choices=("severe", "mild"), default=["severe", "mild"])
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--dtype", choices=("float32", "float64"), default="float64")
     parser.add_argument("--output", type=Path, default=Path("benchmarks/results/pruning-run.json"))
     args = parser.parse_args()
-    if args.warmup < 0 or args.repeats < 1 or args.n_steps < 1 or any(n < 1 for n in args.particles):
-        parser.error("particle counts, repeats, and n-steps must be positive; warmup must be nonnegative")
+    if args.warmup < 0 or args.repeats < 1 or args.steps_per_m <= 0 or any(n < 1 for n in args.particles):
+        parser.error("particle counts, repeats, and steps-per-m must be positive; warmup must be nonnegative")
 
     result: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
@@ -481,7 +469,7 @@ def main() -> None:
         "seed": args.seed,
         "warmup": args.warmup,
         "repeats": args.repeats,
-        "n_steps": args.n_steps,
+        "steps_per_m": args.steps_per_m,
         "dtype": args.dtype,
         "input_sizes": args.particles,
         "severities": args.severities,
@@ -510,7 +498,7 @@ def main() -> None:
                         result["runs"].append(
                             _case(
                                 torch, backend, state, device, dtype, severity,
-                                args.warmup, args.repeats, args.n_steps,
+                                args.warmup, args.repeats, args.steps_per_m,
                             )
                         )
                     except Exception as exc:

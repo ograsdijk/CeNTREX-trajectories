@@ -8,23 +8,33 @@ ballistic propagation; callers can evaluate the returned state with
 
 Root selection is discrete, while the selected time is refined with one
 Newton correction so gradients flow through the continuous event state away
-from event switches and tangencies. Geometry other than ``Bore``,
-``TiltedBore``, and ``PlateElectrodes`` should continue to use the caller's
+from event switches and tangencies. Geometry other than ``SUPPORTED_VOLUMES``
+should continue to use the caller's
 custom collision fallback.
 """
 
 from __future__ import annotations
 
+from copy import copy
 from types import SimpleNamespace
 from typing import Any
 
-from .volume_geometry import Bore, PlateElectrodes, TiltedBore
+from .volume_geometry import (
+    Bore,
+    PlateElectrodes,
+    TiltedBore,
+    TiltedPlateElectrodes,
+    rotate_to_local,
+)
 
 __all__ = [
     "first_hit_constant_acceleration",
     "minimum_margin_constant_acceleration",
     "constant_acceleration_state",
+    "SUPPORTED_VOLUMES",
 ]
+
+SUPPORTED_VOLUMES = (Bore, TiltedBore, PlateElectrodes, TiltedPlateElectrodes)
 
 
 def _torch():
@@ -53,7 +63,6 @@ def constant_acceleration_state(state0: Any, acceleration: Any, tau: Any):
 
 
 def _acceleration(acceleration: Any, state: Any):
-    torch = _torch()
     a = _p(acceleration, state)
     if a.ndim == 1:
         if a.shape[0] != 3:
@@ -64,40 +73,48 @@ def _acceleration(acceleration: Any, state: Any):
     return a
 
 
-def _tilted_bore_frame(volume: TiltedBore, state: Any, acceleration: Any):
-    """Transform ballistic state and acceleration to a tilted bore's frame."""
+def _local_problem(volume: Any, state: Any, acceleration: Any):
+    """Express a supported volume as an untilted bore or x-gap plate pair."""
     torch = _torch()
-    lens_state = volume.lens_frame_state(state)
-    angle = _p(volume.tilt, state)
-    c, s = torch.cos(angle), torch.sin(angle)
-    lens_acceleration = torch.stack(
-        (
-            acceleration[:, 0],
-            c * acceleration[:, 1] - s * acceleration[:, 2],
-            s * acceleration[:, 1] + c * acceleration[:, 2],
-        ),
-        dim=1,
-    )
-    local_bore = SimpleNamespace(
-        x=0.0,
-        y=0.0,
-        start=volume.start,
-        stop=volume.stop,
-        radius=volume.radius,
-    )
-    return local_bore, lens_state, lens_acceleration
+    if isinstance(volume, (TiltedBore, TiltedPlateElectrodes)):
+        acceleration = rotate_to_local(acceleration, volume.tilt, volume.tilt_y)
+        state = volume.lens_frame_state(state)
+        if isinstance(volume, TiltedBore):
+            volume = SimpleNamespace(
+                x=0.0, y=0.0, start=volume.start, stop=volume.stop, radius=volume.radius
+            )
+            return "bore", volume, state, acceleration
+        volume = volume.local_plates
+    if isinstance(volume, Bore):
+        return "bore", volume, state, acceleration
+    if not isinstance(volume, PlateElectrodes):
+        names = ", ".join(kind.__name__ for kind in SUPPORTED_VOLUMES)
+        raise TypeError(f"volume must be one of {names}")
+    if volume.gap_axis == "y":
+        volume = copy(volume)
+        volume.x, volume.y, volume.gap_axis = volume.y, volume.x, "x"
+        state = torch.cat(
+            (state[:, 1:2], state[:, :1], state[:, 2:3],
+             state[:, 4:5], state[:, 3:4], state[:, 5:6]), dim=1
+        )
+        acceleration = acceleration[:, [1, 0, 2]]
+    return "plate", volume, state, acceleration
 
 
 def _quadratic_roots(c0: Any, c1: Any, c2: Any):
     """Return both real roots of c0+c1*t+c2*t², NaN for absent roots."""
     torch = _torch()
-    eps = torch.finfo(c0.dtype).eps
     is_quad = c2.abs() > torch.finfo(c2.dtype).tiny
     disc = c1.square() - 4 * c2 * c0
-    sqrt_disc = torch.sqrt(torch.clamp_min(disc, 0))
-    safe_a = torch.where(is_quad, 2 * c2, torch.ones_like(c2))
-    qroot1 = (-c1 - sqrt_disc) / safe_a
-    qroot2 = (-c1 + sqrt_disc) / safe_a
+    # A placeholder keeps the gradient of the square root finite without roots
+    positive = disc > 0
+    sqrt_disc = torch.where(positive, torch.where(positive, disc, 1.0).sqrt(), 0.0)
+    # Adding terms of equal sign avoids the cancellation of the textbook formula
+    # at small c2, which can shift a crossing off its own plane.
+    half_sum = -0.5 * (c1 + torch.where(c1 < 0, -sqrt_disc, sqrt_disc))
+    qroot1 = half_sum / torch.where(is_quad, c2, torch.ones_like(c2))
+    nonzero = half_sum != 0
+    qroot2 = torch.where(nonzero, c0 / torch.where(nonzero, half_sum, 1.0), 0.0)
     is_linear = (~is_quad) & (c1.abs() > torch.finfo(c1.dtype).tiny)
     safe_b = torch.where(is_linear, c1, torch.ones_like(c1))
     lroot = -c0 / safe_b
@@ -419,7 +436,6 @@ def _bore_minimum_margin_exact(
                 _filter_stationary=False,
             )
             return result.index_copy(0, moving, moving_result)
-    c0 = r0.square().sum(1) - radius.square()
     c1 = 2 * (r0 * v0).sum(1)
     c2 = v0.square().sum(1) + (r0 * at).sum(1)
     c3 = (v0 * at).sum(1)
@@ -437,7 +453,11 @@ def _bore_minimum_margin_exact(
     t = safe_times[:, :, None]
     xy = r + transverse_v * t + 0.5 * transverse_a * t.square()
     z = state[:, None, 2] + state[:, None, 5] * safe_times + 0.5 * a[:, None, 2] * safe_times.square()
-    active = torch.isfinite(times) & (z >= z0) & (z <= z1)
+    # The boundary crossings lie on the span by construction. Rounding of z can
+    # put them just outside, which would drop a hit at the end of the bore.
+    on_boundary = torch.zeros_like(times, dtype=torch.bool)
+    on_boundary[:, -z_roots.shape[1]:] = True
+    active = torch.isfinite(times) & (on_boundary | ((z >= z0) & (z <= z1)))
     radial2 = xy.square().sum(2)
     max_radial2 = torch.where(active, radial2, torch.full_like(radial2, float("-inf"))).amax(dim=1)
     has_active = active.any(dim=1)
@@ -539,9 +559,7 @@ def first_hit_constant_acceleration(
     """Find each particle's earliest contact with a supported volume.
 
     Args:
-        volume: A :class:`~centrex_trajectories.volume_geometry.Bore`,
-            :class:`~centrex_trajectories.volume_geometry.TiltedBore`, or
-            :class:`~centrex_trajectories.volume_geometry.PlateElectrodes`.
+        volume: One of ``SUPPORTED_VOLUMES``: a bore or plate pair, tilted or not.
         state0: Tensor ``[N, 6]`` in ``[x,y,z,vx,vy,vz]`` order.
         time0: Per-particle absolute start time ``[N]``; accepted to align with
             propagation APIs. Geometry is static, so only relative time enters
@@ -571,19 +589,9 @@ def first_hit_constant_acceleration(
         initial_time = initial_time.expand(state0.shape[0])
     if initial_time.shape != (state0.shape[0],):
         raise ValueError("time0 must be a scalar or have shape [N]")
-    if isinstance(volume, TiltedBore):
-        frame_volume, frame_state, frame_acceleration = _tilted_bore_frame(
-            volume, state0, a
-        )
-        candidates = _bore_candidates(
-            frame_volume, frame_state, duration, frame_acceleration
-        )
-    elif isinstance(volume, Bore):
-        candidates = _bore_candidates(volume, state0, duration, a)
-    elif isinstance(volume, PlateElectrodes):
-        candidates = _plate_candidates(volume, state0, duration, a)
-    else:
-        raise TypeError("volume must be Bore, TiltedBore, or PlateElectrodes")
+    kind, local, local_state, local_a = _local_problem(volume, state0, a)
+    find = _bore_candidates if kind == "bore" else _plate_candidates
+    candidates = find(local, local_state, duration, local_a)
     hit = torch.isfinite(candidates).any(dim=1)
     tau = torch.where(hit, torch.nan_to_num(candidates, nan=float("inf")).amin(dim=1), torch.full_like(duration, float("nan")))
     return hit, tau
@@ -609,7 +617,6 @@ def minimum_margin_constant_acceleration(
     midpoint, and the requested uniform samples (including both endpoints).
     Exact hard plate contact is provided by :func:`first_hit_constant_acceleration`.
     """
-    torch = _torch()
     if getattr(state0, "ndim", None) != 2 or state0.shape[1] != 6:
         raise ValueError("state0 must have shape [N, 6]")
     a = _acceleration(acceleration, state0)
@@ -619,23 +626,10 @@ def minimum_margin_constant_acceleration(
     if duration.shape != (state0.shape[0],):
         raise ValueError("dt must be a scalar or have shape [N]")
     _validate_nonnegative_duration(duration)
-    if isinstance(volume, TiltedBore):
-        frame_volume, frame_state, frame_acceleration = _tilted_bore_frame(
-            volume, state0, a
-        )
-        if fast_bore:
-            return _bore_minimum_margin_fast(
-                frame_volume, frame_state, duration, frame_acceleration
-            )
-        return _bore_minimum_margin(
-            frame_volume, frame_state, duration, frame_acceleration
-        )
-    if isinstance(volume, Bore):
-        if fast_bore:
-            return _bore_minimum_margin_fast(volume, state0, duration, a)
-        return _bore_minimum_margin(volume, state0, duration, a)
-    if not isinstance(volume, PlateElectrodes):
-        raise TypeError("volume must be Bore, TiltedBore, or PlateElectrodes")
+    kind, local, local_state, local_a = _local_problem(volume, state0, a)
+    if kind == "bore":
+        margin = _bore_minimum_margin_fast if fast_bore else _bore_minimum_margin
+        return margin(local, local_state, duration, local_a)
     if isinstance(plate_samples, bool) or not isinstance(plate_samples, int) or plate_samples < 2:
         raise ValueError("plate_samples must be an integer of at least 2")
-    return _plate_minimum_margin(volume, state0, duration, a, plate_samples)
+    return _plate_minimum_margin(local, local_state, duration, local_a, plate_samples)

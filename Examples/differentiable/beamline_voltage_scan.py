@@ -66,12 +66,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--particles", type=int, default=512, help="particles per repeat (default: 512)")
     parser.add_argument("--repeats", type=int, default=1, help="independent source ensembles (default: 1)")
     parser.add_argument("--voltage-points", type=int, default=16, help="points from 0 to 30 kV (default: 16)")
-    parser.add_argument("--steps", type=int, default=256, help="target RK4 steps across the line (default: 256)")
+    parser.add_argument("--steps-per-m", type=int, default=256, help="nominal RK4 steps per metre in field regions (default: 256)")
     parser.add_argument("--seed", type=int, default=2026)
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument("--plot", action="store_true", help="plot mean gain with repeat-to-repeat standard error")
     args = parser.parse_args()
-    for name in ("particles", "repeats", "voltage_points", "steps"):
+    for name in ("particles", "repeats", "voltage_points", "steps_per_m"):
         if getattr(args, name) < 1:
             parser.error(f"--{name.replace('_', '-')} must be positive")
     if args.device == "cuda" and not torch.cuda.is_available():
@@ -161,7 +161,7 @@ def simulate(
         result = propagate_z_hard(
             initial_state,
             detector_z,
-            n_steps=steps,
+            steps_per_m=steps,
             forces=forces,
             apertures=apertures,
             volumes=(
@@ -191,7 +191,7 @@ def main() -> None:
 
     print(
         f"device: {device}; particles/repeat: {args.particles}; repeats: {args.repeats}; "
-        f"RK4 target steps: {args.steps}"
+        f"RK4 steps per metre: {args.steps_per_m}"
     )
     print(
         f"detector planes: no-lens reference z={reference_detector_z:.6f} m, "
@@ -206,7 +206,7 @@ def main() -> None:
             0.0,
             detector_z=reference_detector_z,
             apertures=reference_apertures,
-            steps=args.steps,
+            steps=args.steps_per_m,
             device=device,
         )
         scan_counts = []
@@ -217,7 +217,7 @@ def main() -> None:
                 lens_length,
                 detector_z=scan_detector_z,
                 apertures=scan_apertures,
-                steps=args.steps,
+                steps=args.steps_per_m,
                 device=device,
             )
             scan_counts.append(count)

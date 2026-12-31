@@ -203,14 +203,15 @@ def plot_gradient(result: dict[str, Any], output_dir: Path, parameter_label: str
     cuda_times = [cuda[size]["median_seconds"] if size in cuda else np.nan for size in chunks]
     cpu_bars = ax.bar(positions - width / 2, cpu_times, width, label="CPU", color="#5678a8")
     cuda_bars = ax.bar(positions + width / 2, cuda_times, width, label="CUDA", color="#d7833f")
-    cpu_reference = min((case["median_seconds"] for case in cpu.values()), default=None)
+    cpu_reference_case = min(cpu.values(), key=lambda case: case["median_seconds"], default=None)
+    cpu_reference = cpu_reference_case["median_seconds"] if cpu_reference_case else None
     for bars, data, device_name in ((cpu_bars, cpu, "cpu"), (cuda_bars, cuda, "cuda")):
         for bar, size in zip(bars, chunks):
             if size in data:
                 value = data[size]["median_seconds"]
                 annotation = f"{value:.0f} s"
                 if device_name == "cuda" and cpu_reference is not None:
-                    annotation += f"\n{cpu_reference / value:.2f}×"
+                    annotation += f"\n{cpu_reference / value:.2f}× vs CPU\nchunk {int(cpu_reference_case['chunk_size']):,}"
                 ax.annotate(annotation, (bar.get_x() + bar.get_width() / 2, value),
                             xytext=(0, 5), textcoords="offset points", ha="center",
                             va="bottom", fontsize=8)
@@ -228,6 +229,11 @@ def plot_gradient(result: dict[str, Any], output_dir: Path, parameter_label: str
     ax.set_title(f"Matched 1m loss + gradient timing ({parameter_label})")
     ax.set_ylabel("Median two-pass objective time (s)")
     ax.set_xlabel("Chunk size")
+    if cpu_reference_case is not None:
+        ax.axhline(cpu_reference, color="#5678a8", linestyle="--", linewidth=1.2,
+                   alpha=0.85,
+                   label=(f"Fastest CPU: chunk {int(cpu_reference_case['chunk_size']):,} "
+                          f"({cpu_reference:.1f} s)"))
     ax.set_xticks(positions, [f"{size:,}" for size in chunks])
     ax.set_ylim(0, max(value for value in cpu_times + cuda_times if np.isfinite(value)) * 1.23)
     ax.grid(axis="y", alpha=0.25)
@@ -245,7 +251,7 @@ def plot_gradient(result: dict[str, Any], output_dir: Path, parameter_label: str
     fig.text(0.5, 0.92, f"CPU: {cpu_name}    |    CUDA: {gpu_name}",
              ha="center", fontsize=10)
     fig.text(0.5, 0.025,
-             f"CUDA labels show speedup over fastest CPU chunk.  {transfer_text}.  "
+             f"Each CUDA speedup uses the fastest CPU chunk for this integrator.  {transfer_text}.  "
              + _hardware_details(result), ha="center", fontsize=8)
     fig.subplots_adjust(left=0.09, right=0.98, top=0.80, bottom=0.16)
     basename = f"inverse-loss-gradient-{parameter_label.replace('/', '-')}"

@@ -94,7 +94,7 @@ def _trace_for_chunk(source: torch.Tensor, acceleration_x: torch.Tensor) -> torc
     propagated = propagate_z(
         source,
         1.0,
-        n_steps=16,
+        steps_per_m=16,
         forces=(Gravity((0.0, -9.81, 0.0)), TransverseAcceleration(acceleration_x)),
     )
     scan = laser_height_traces(

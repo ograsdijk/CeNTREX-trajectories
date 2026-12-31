@@ -133,49 +133,30 @@ def _timed(
     }
 
 
-def _legacy_run(
-    state: np.ndarray, bore: Any, workers: int, acceleration_x: float = ACCELERATION_X
-) -> list[Any]:
-    from centrex_trajectories.data_structures import Coordinates, Force, Velocities
-    from centrex_trajectories.propagation_ode import propagate_ODE_trajectories
-    from centrex_trajectories.propagation_options import PropagationOptions
+def _scipy_run(state: np.ndarray, radius: float, acceleration_x: float = ACCELERATION_X) -> dict[str, Any]:
+    """Return the independent SciPy result for one bore on the axis."""
+    try:
+        from .scipy_reference import ConstantAcceleration, propagate
+    except ImportError:  # direct script execution
+        from scipy_reference import ConstantAcceleration, propagate
 
-    def force_fn(t: float, x: float, y: float, z: float) -> tuple[float, float, float]:
-        del t, x, y, z
-        return acceleration_x, 0.0, 0.0
-
-    return propagate_ODE_trajectories(
-        np.zeros(state.shape[0]),
-        Coordinates(state[:, 0], state[:, 1], state[:, 2]),
-        Velocities(state[:, 3], state[:, 4], state[:, 5]),
-        Z_STOP,
-        1.0,
-        force_fn,
-        Force(0.0, 0.0, 0.0),
-        events=[bore.collision_event_function],
-        options=PropagationOptions(n_cores=workers, verbose=False),
+    final, times, hit = propagate(
+        np.zeros(state.shape[0]), state, Z_STOP, ConstantAcceleration(acceleration_x), bore_radius=radius
     )
-
-
-def _legacy_observation(solutions: list[Any]) -> dict[str, Any]:
-    first = solutions[0]
-    collided = first.y[2, -1] < Z_STOP - 1e-10
-    collision_z = float(first.y[2, -1]) if collided else None
-    collision_time = float(first.t[-1]) if collided else None
-    collision_state = first.y[:, -1].tolist() if collided else None
+    collided = bool(hit[0])
     return {
-        "survivors": int(sum(sol.y[2, -1] >= Z_STOP - 1e-10 for sol in solutions)),
-        "collisions": int(sum(sol.y[2, -1] < Z_STOP - 1e-10 for sol in solutions)),
-        "first_collision_z_m": collision_z,
-        "first_collision_time_s": collision_time,
-        "first_collision_state": collision_state,
+        "survivors": int(np.count_nonzero(~hit)),
+        "collisions": int(np.count_nonzero(hit)),
+        "first_collision_z_m": float(final[0, 2]) if collided else None,
+        "first_collision_time_s": float(times[0]) if collided else None,
+        "first_collision_state": final[0].tolist() if collided else None,
     }
 
 
 def _tensor_run(
     state: Any,
     device: str,
-    n_steps: int,
+    steps_per_m: float,
     substeps: int,
     mode: str,
     hard: bool,
@@ -195,7 +176,7 @@ def _tensor_run(
             return acceleration
 
     kwargs = {
-        "n_steps": n_steps,
+        "steps_per_m": steps_per_m,
         "forces": (ConstantAcceleration(),),
         "volumes": (Bore(0.0, 0.0, Z_START, Z_STOP, bore_radius),),
         "collision_detection": mode,
@@ -233,19 +214,15 @@ def _result_tensor_storage_bytes(result: Any) -> int:
     return sum(storages.values())
 
 
-def _run_exact(torch: Any, n_steps: int, substeps: int) -> dict[str, Any]:
-    from centrex_trajectories.beamline_objects import Bore as LegacyBore
-
+def _run_exact(torch: Any, steps_per_m: float, substeps: int) -> dict[str, Any]:
     state_np = np.array([[INITIAL_X, 0.0, Z_START, INITIAL_VX, 0.0, INITIAL_VZ]], dtype=np.float64)
-    legacy_bore = LegacyBore(0.0, 0.0, Z_START, Z_STOP - Z_START, BORE_RADIUS)
-    legacy_solutions = _legacy_run(state_np, legacy_bore, workers=1)
-    legacy = _legacy_observation(legacy_solutions)
+    scipy = _scipy_run(state_np, BORE_RADIUS)
     records: list[dict[str, Any]] = []
     for device in (["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"]):
         state = torch.as_tensor(state_np, dtype=torch.float64, device=device)
         for mode in ("nodes", "events"):
-            result = _tensor_run(state, device, n_steps, substeps, mode, hard=True)
-            dense_result = _tensor_run(state, device, n_steps, substeps, mode, hard=False)
+            result = _tensor_run(state, device, steps_per_m, substeps, mode, hard=True)
+            dense_result = _tensor_run(state, device, steps_per_m, substeps, mode, hard=False)
             rejected = bool((~result.hard_survival).detach().cpu()[0])
             dense_rejected = bool((~dense_result.hard_survival).detach().cpu()[0])
             rejection_z = float(result.rejection_z.detach().cpu()[0]) if rejected else None
@@ -254,6 +231,8 @@ def _run_exact(torch: Any, n_steps: int, substeps: int) -> dict[str, Any]:
             records.append({
                 "device": device,
                 "mode": mode,
+                "hard_integration_report": result.integration_report.to_dict(),
+                "dense_integration_report": dense_result.integration_report.to_dict(),
                 "survived": not rejected,
                 "dense_survival_matches_hard": dense_rejected == rejected,
                 "collision_z_m": rejection_z,
@@ -269,7 +248,7 @@ def _run_exact(torch: Any, n_steps: int, substeps: int) -> dict[str, Any]:
             "equation": "x(z)=4z(1-z), y=0, z=t, ax=-8 m/s^2, vz=1 m/s",
             "initial_state": state_np[0].tolist(),
             "bore": {"center_m": [0.0, 0.0], "z_bounds_m": [0.0, 1.0], "radius_m": BORE_RADIUS},
-            "n_steps": n_steps,
+            "steps_per_m": steps_per_m,
             "collision_substeps": substeps,
         },
         "analytic": {
@@ -279,35 +258,33 @@ def _run_exact(torch: Any, n_steps: int, substeps: int) -> dict[str, Any]:
             "reentry_z_m": float((1.0 + np.sqrt(0.5)) / 2.0),
             "endpoint_inside_bore": True,
         },
-        "legacy_scipy": legacy,
+        "scipy": scipy,
         "tensor_hard": records,
     }
 
 
 def _run_narrow_resolution(torch: Any) -> dict[str, Any]:
     """Show how event-probe resolution affects a brief excursion between nodes."""
-    from centrex_trajectories.beamline_objects import Bore as LegacyBore
-
     peak_z = 0.47
     curvature = 1.0 / peak_z**2
     acceleration_x = -2.0 * curvature
     initial_vx = 2.0 * curvature * peak_z
     radius = 0.999
     state_np = np.array([[0.0, 0.0, Z_START, initial_vx, 0.0, 1.0]], dtype=np.float64)
-    legacy_bore = LegacyBore(0.0, 0.0, Z_START, Z_STOP - Z_START, radius)
-    scipy = _legacy_observation(_legacy_run(state_np, legacy_bore, workers=1, acceleration_x=acceleration_x))
+    scipy = _scipy_run(state_np, radius, acceleration_x)
     devices = ["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"]
     records = []
     for device in devices:
         state = torch.as_tensor(state_np, dtype=torch.float64, device=device)
         for mode, substeps in (("nodes", 8), ("events", 8), ("events", 32)):
-            result = _tensor_run(state, device, 1, substeps, mode, hard=True,
+            result = _tensor_run(state, device, 1.0, substeps, mode, hard=True,
                                  acceleration_x=acceleration_x, bore_radius=radius)
             rejected = bool((~result.hard_survival).detach().cpu()[0])
             z = float(result.rejection_z.detach().cpu()[0]) if rejected else None
             records.append({
                 "device": device,
                 "mode": mode,
+                "integration_report": result.integration_report.to_dict(),
                 "collision_substeps": substeps,
                 "survived": not rejected,
                 "collision_z_m": z,
@@ -321,11 +298,11 @@ def _run_narrow_resolution(torch: Any) -> dict[str, Any]:
             "equation": "x(z)=1-(z-0.47)^2/(0.47^2), z=t; ax=-2/0.47^2 m/s^2",
             "initial_state": state_np[0].tolist(),
             "bore": {"center_m": [0.0, 0.0], "z_bounds_m": [0.0, 1.0], "radius_m": radius},
-            "integration_steps": 1,
+            "steps_per_m": 1.0,
             "analytic_first_collision_z_m": float(peak_z * (1.0 - np.sqrt(1.0 - radius))),
             "analytic_peak_z_m": peak_z,
         },
-        "legacy_scipy": scipy,
+        "scipy": scipy,
         "tensor_hard": records,
     }
 
@@ -333,7 +310,7 @@ def _run_narrow_resolution(torch: Any) -> dict[str, Any]:
 def _run_realistic_cases(
     torch: Any,
     n_particles: int,
-    n_steps: int,
+    steps_per_m: float,
     substeps: int,
     warmups: int,
     repeats: int,
@@ -346,7 +323,7 @@ def _run_realistic_cases(
         BORE_RADIUS as LENS_BORE_RADIUS,
         LENS_START,
         LENS_STOP,
-        N_STEPS,
+        STEPS_PER_M,
         SEED as SOURCE_SEED,
         TRANSPORT_BORE_RADIUS,
         TRANSPORT_BORE_START,
@@ -376,7 +353,8 @@ def _run_realistic_cases(
                         return propagate_z_hard(
                             state,
                             SOURCE_Z_STOP,
-                            n_steps=n_steps,
+                            backend="torch",
+                            steps_per_m=steps_per_m,
                             forces=physics["forces"],
                             apertures=(aperture,),
                             volumes=(transport, lens_bore),
@@ -392,6 +370,7 @@ def _run_realistic_cases(
                 rejection_kind = result.rejection_kind.detach().cpu().numpy()
                 rejection_z = result.rejection_z.detach().cpu().numpy()
                 mode_records[mode] = {
+                    "integration_report": result.integration_report.to_dict(),
                     "timing": timing,
                     "survivors": int(survival.sum()),
                     "rejected": int((~survival).sum()),
@@ -433,9 +412,9 @@ def _run_realistic_cases(
             },
             "lens_bore": {"z_bounds_m": [LENS_START, LENS_STOP], "radius_m": LENS_BORE_RADIUS},
             "endpoint_z_m": SOURCE_Z_STOP,
-            "n_steps": n_steps,
+            "steps_per_m": steps_per_m,
             "collision_substeps": substeps,
-            "reference_n_steps_in_pruning_benchmark": N_STEPS,
+            "reference_steps_per_m_in_pruning_benchmark": STEPS_PER_M,
             "dtype": "float64",
         },
         "tensor_hard": device_records,
@@ -445,7 +424,7 @@ def _run_realistic_cases(
 def _run_inverse_benchmark(
     torch: Any,
     n_particles: int,
-    n_steps: int,
+    steps_per_m: float,
     substeps: int,
     warmups: int,
     repeats: int,
@@ -486,7 +465,7 @@ def _run_inverse_benchmark(
             result = propagate_z(
                 state,
                 SOURCE_Z_STOP,
-                n_steps=n_steps,
+                steps_per_m=steps_per_m,
                 forces=physics["forces"],
                 apertures=(aperture,),
                 volumes=(transport, lens_bore),
@@ -506,6 +485,7 @@ def _run_inverse_benchmark(
             result, gradient = run(mode)
             gradient_value = float(gradient.detach().cpu())
             mode_records[mode] = {
+                "integration_report": result.integration_report.to_dict(),
                 "forward_backward_timing": timing,
                 "smooth_survival_mean": float(result.smooth_survival.detach().mean().cpu()),
                 "objective_gradient_wrt_transport_bore_radius_per_m": gradient_value,
@@ -531,7 +511,7 @@ def _run_inverse_benchmark(
             "source_seed": SOURCE_SEED,
             "source_severity": "severe",
             "source_sigma_xy_m": SOURCE_SIGMAS["severe"],
-            "n_steps": n_steps,
+            "steps_per_m": steps_per_m,
             "collision_substeps": substeps,
             "differentiable_parameter": "upstream transport bore radius",
             "initial_parameter_value_m": TRANSPORT_BORE_RADIUS,
@@ -547,11 +527,11 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("benchmarks/results/collision-events.json"))
     parser.add_argument("--particles", type=int, default=10000)
     parser.add_argument("--inverse-particles", type=int, default=1000)
-    parser.add_argument("--steps", type=int, default=128)
+    parser.add_argument("--steps-per-m", type=float, default=128)
     parser.add_argument("--collision-substeps", type=int, default=8)
     parser.add_argument("--warmups", type=int, default=2)
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--exact-steps", type=int, default=1)
+    parser.add_argument("--exact-steps-per-m", type=float, default=1)
     args = parser.parse_args()
 
     import torch
@@ -562,19 +542,19 @@ def main() -> None:
         "environment": _environment(),
         "configuration": {
             "particles": args.particles,
-            "steps": args.steps,
+            "steps_per_m": args.steps_per_m,
             "collision_substeps": args.collision_substeps,
-            "exact_steps": args.exact_steps,
+            "exact_steps_per_m": args.exact_steps_per_m,
             "warmups": args.warmups,
             "repeats": args.repeats,
         },
-        "exact_exit_reentry_validation": _run_exact(torch, args.exact_steps, args.collision_substeps),
+        "exact_exit_reentry_validation": _run_exact(torch, args.exact_steps_per_m, args.collision_substeps),
         "narrow_excursion_resolution": _run_narrow_resolution(torch),
         "realistic_timing_and_attrition": _run_realistic_cases(
-            torch, args.particles, args.steps, args.collision_substeps, args.warmups, args.repeats
+            torch, args.particles, args.steps_per_m, args.collision_substeps, args.warmups, args.repeats
         ),
         "inverse_forward_backward": _run_inverse_benchmark(
-            torch, args.inverse_particles, args.steps, args.collision_substeps, args.warmups, args.repeats
+            torch, args.inverse_particles, args.steps_per_m, args.collision_substeps, args.warmups, args.repeats
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from numbers import Real
 from typing import Sequence
 
+import numpy as np
 import torch
+
+# Values drawn from one random stream. Changing it changes the samples for a given seed.
+_BLOCK = 65_536
 
 
 def _resolved_device(device: torch.device) -> torch.device:
@@ -67,6 +72,43 @@ def _validate_scalar_bound(name: str, value: float | torch.Tensor, *, minimum: f
         raise ValueError(f"{name} must be {relation}")
 
 
+def _standard_samples(
+    kind: str,
+    shape: tuple[int, ...],
+    dtype: torch.dtype,
+    device: torch.device,
+    generator: torch.Generator | None,
+) -> torch.Tensor:
+    """Draw from the standard normal distribution, or uniformly over ``[0, 1)``.
+
+    PyTorch draws on one CPU thread. On the CPU, NumPy fills blocks on all PyTorch
+    threads instead. Each block has its own random stream, so the samples do not
+    depend on the number of threads. ``generator`` supplies the seed.
+    """
+    if device.type != "cpu" or dtype not in (torch.float32, torch.float64):
+        draw = torch.randn if kind == "standard_normal" else torch.rand
+        return draw(shape, dtype=dtype, device=device, generator=generator)
+    seed = int(torch.randint(2**63 - 1, (), generator=generator, device=device))
+    samples = torch.empty(shape, dtype=dtype, device=device)
+    values = samples.numpy().reshape(-1)
+
+    def fill(block: int) -> None:
+        stream = np.random.SeedSequence(seed, spawn_key=(block,))
+        random = np.random.Generator(np.random.SFC64(stream))
+        part = values[block * _BLOCK : (block + 1) * _BLOCK]
+        getattr(random, kind)(dtype=values.dtype, out=part)
+
+    blocks = range(-(-values.size // _BLOCK))
+    threads = min(torch.get_num_threads(), len(blocks))
+    if threads > 1:
+        with ThreadPoolExecutor(threads) as pool:
+            list(pool.map(fill, blocks))
+    else:
+        for block in blocks:
+            fill(block)
+    return samples
+
+
 def sample_normal(
     shape: int | Sequence[int],
     *,
@@ -76,7 +118,7 @@ def sample_normal(
     device: str | torch.device = "cpu",
     generator: torch.Generator | None = None,
 ) -> torch.Tensor:
-    """Draw normal samples on ``device`` using ``mean + std * randn``.
+    """Draw normal samples on ``device`` as ``mean + std * noise``.
 
     Tensor parameters must be on the requested device and broadcast to
     ``shape``. They remain in the computation graph, so gradients can pass
@@ -87,8 +129,8 @@ def sample_normal(
     _validate_scalar_bound("std", std, minimum=0.0)
     mean_tensor = _parameter("mean", mean, normalized_shape, dtype, normalized_device)
     std_tensor = _parameter("std", std, normalized_shape, dtype, normalized_device)
-    noise = torch.randn(
-        normalized_shape, dtype=dtype, device=normalized_device, generator=generator
+    noise = _standard_samples(
+        "standard_normal", normalized_shape, dtype, normalized_device, generator
     )
     return mean_tensor + std_tensor * noise
 
@@ -105,7 +147,7 @@ def sample_uniform(
     """Draw uniform samples on ``device`` over ``[low, high)``.
 
     Tensor bounds must be on the requested device and broadcast to ``shape``.
-    Since the draw is reparameterized as ``low + (high - low) * rand``,
+    Since the draw is reparameterized as ``low + (high - low) * unit``,
     gradients can pass through tensor bounds. Scalar bounds are checked for
     ``high >= low``; tensor bounds are the caller's responsibility.
     """
@@ -114,7 +156,5 @@ def sample_uniform(
     high_tensor = _parameter("high", high, normalized_shape, dtype, normalized_device)
     if isinstance(low, Real) and isinstance(high, Real) and high < low:
         raise ValueError("uniform high bound must be greater than or equal to low bound")
-    unit = torch.rand(
-        normalized_shape, dtype=dtype, device=normalized_device, generator=generator
-    )
+    unit = _standard_samples("random", normalized_shape, dtype, normalized_device, generator)
     return low_tensor + (high_tensor - low_tensor) * unit

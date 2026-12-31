@@ -39,11 +39,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--severity", choices=("mild", "severe"), default="mild")
     parser.add_argument("--device", choices=("cpu", "cuda", "auto"), default="auto")
     parser.add_argument("--dtype", choices=("float32", "float64"), default="float64")
-    parser.add_argument("--cases", nargs="+", default=("dop853:16", "dop853:32"),
-                        help="integrator:steps pairs, for example dop853:16 rk4:64")
+    parser.add_argument("--cases-per-m", dest="cases", nargs="+", default=("dop853:16", "dop853:32"),
+                        help="integrator:steps-per-m pairs, for example dop853:16 rk4:64")
     parser.add_argument("--reference-integrator", choices=("rk4", "rk45", "dop853"), default="dop853")
-    parser.add_argument("--reference-steps", type=int, default=64)
-    parser.add_argument("--reference-sensitivity-steps", type=int, default=128,
+    parser.add_argument("--reference-steps-per-m", type=float, default=64)
+    parser.add_argument("--reference-sensitivity-steps-per-m", type=float, default=128,
                         help="extra truth prediction used to check reference-grid refinement")
     parser.add_argument("--max-iterations", type=int, default=12,
                         help="L-BFGS iteration cap per fit")
@@ -60,23 +60,23 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--resume", action="store_true",
                         help="resume completed fit configurations from an interrupted output JSON")
     args = parser.parse_args()
-    if min(args.particles, args.chunk_size, args.reference_steps,
-           args.reference_sensitivity_steps, args.max_iterations) < 1:
+    if min(args.particles, args.chunk_size, args.reference_steps_per_m,
+           args.reference_sensitivity_steps_per_m, args.max_iterations) < 1:
         parser.error("particle, chunk, reference-step, and iteration counts must be positive")
-    if args.reference_sensitivity_steps <= args.reference_steps:
-        parser.error("--reference-sensitivity-steps must exceed --reference-steps")
+    if args.reference_sensitivity_steps_per_m <= args.reference_steps_per_m:
+        parser.error("--reference-sensitivity-steps-per-m must exceed --reference-steps-per-m")
     if args.hard_validation_particles < 0:
         parser.error("--hard-validation-particles must be nonnegative")
     if args.held_out_particles < 0:
         parser.error("--held-out-particles must be nonnegative")
     try:
-        args.cases = [(method, int(steps)) for method, steps in
+        args.cases = [(method, float(steps_per_m)) for method, steps_per_m in
                       (case.split(":", maxsplit=1) for case in args.cases)]
     except (ValueError, TypeError):
-        parser.error("--cases entries must use integrator:steps syntax")
-    if not args.cases or any(method not in ("rk4", "rk45", "dop853") or steps < 1
-                             for method, steps in args.cases):
-        parser.error("--cases requires supported integrators and positive step counts")
+        parser.error("--cases-per-m entries must use integrator:steps-per-m syntax")
+    if not args.cases or any(method not in ("rk4", "rk45", "dop853") or steps_per_m < 1
+                             for method, steps_per_m in args.cases):
+        parser.error("--cases-per-m requires supported integrators and positive steps-per-m values")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("--device cuda requested, but CUDA is unavailable")
     if args.starts is None:
@@ -84,7 +84,7 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def make_fit_args(integrator: str, steps: int) -> argparse.Namespace:
+def make_fit_args(integrator: str, steps_per_m: float) -> argparse.Namespace:
     """Physics and observable settings shared with the production fit example."""
     return argparse.Namespace(
         lens_tilt_mrad=0.0,
@@ -92,7 +92,7 @@ def make_fit_args(integrator: str, steps: int) -> argparse.Namespace:
         field_start=fit.FIELD_START,
         field_stop=fit.FIELD_STOP,
         field_evaluation_buffer_mm=fit.FIELD_EVALUATION_BUFFER_M * 1e3,
-        steps=steps,
+        steps_per_m=steps_per_m,
         integrator=integrator,
         collision_detection="events",
         collision_substeps=8,
@@ -248,8 +248,8 @@ def hard_trace_for(source_chunks, y_mm, voltage_ratio, args, context):
     return total, survivors
 
 
-def fit_one_impl(source_chunks, target, context, cli, integrator, steps, start):
-    args = make_fit_args(integrator, steps)
+def fit_one_impl(source_chunks, target, context, cli, integrator, steps_per_m, start):
+    args = make_fit_args(integrator, steps_per_m)
     heights, edges, aperture, volumes = context
     y_fit = torch.nn.Parameter(torch.tensor(start[0], device=target.device, dtype=target.dtype))
     voltage_fit = torch.nn.Parameter(torch.tensor(start[1], device=target.device, dtype=target.dtype))
@@ -284,7 +284,7 @@ def fit_one_impl(source_chunks, target, context, cli, integrator, steps, start):
         optimizer.zero_grad(set_to_none=True)
         evaluated = fit.two_pass_additive_objective(source_chunks, predict, loss_from_total, parameters)
         if any(not torch.isfinite(g).all().item() for g in evaluated.gradients):
-            raise FloatingPointError(f"non-finite gradient for {integrator}/{steps}")
+            raise FloatingPointError(f"non-finite gradient for {integrator}/{steps_per_m}")
         y_fit.grad, voltage_fit.grad = evaluated.gradients
         losses.append(float(evaluated.loss.cpu()))
         sync(target.device)
@@ -314,7 +314,7 @@ def fit_one_impl(source_chunks, target, context, cli, integrator, steps, start):
         stop_reason = "stopped_before_iteration_cap; inspect closure history and tolerance_change"
     return {
         "integrator": integrator,
-        "steps": steps,
+        "steps_per_m": steps_per_m,
         "start": {"source_y_offset_mm": start[0], "voltage_ratio": start[1]},
         "fitted": {
             "source_y_offset_mm": float(y_fit.detach().cpu()),
@@ -349,12 +349,12 @@ def fit_one_impl(source_chunks, target, context, cli, integrator, steps, start):
     }
 
 
-def fit_one(source_chunks, target, context, cli, integrator, steps, start):
+def fit_one(source_chunks, target, context, cli, integrator, steps_per_m, start):
     """Run a fit and stop its memory sampler even if the optimizer raises."""
     memory_monitor = MemoryMonitor()
     memory_monitor.start()
     try:
-        result = fit_one_impl(source_chunks, target, context, cli, integrator, steps, start)
+        result = fit_one_impl(source_chunks, target, context, cli, integrator, steps_per_m, start)
     finally:
         host_memory = memory_monitor.stop()
     result.update(host_memory)
@@ -397,9 +397,9 @@ def atomic_write(path: Path, result: dict[str, Any]) -> None:
     temporary.replace(path)
 
 
-def fit_key(item: dict[str, Any]) -> tuple[str, int, float, float]:
+def fit_key(item: dict[str, Any]) -> tuple[str, float, float, float]:
     start = item["start"]
-    return (item["integrator"], int(item["steps"]),
+    return (item["integrator"], float(item["steps_per_m"]),
             float(start["source_y_offset_mm"]), float(start["voltage_ratio"]))
 
 
@@ -429,10 +429,10 @@ def main() -> None:
             hashlib.sha256(cli.target_from.read_bytes()).hexdigest()
             if cli.target_from is not None else None
         ),
-        "cases": [{"integrator": method, "steps": steps} for method, steps in cli.cases],
+        "cases": [{"integrator": method, "steps_per_m": steps_per_m} for method, steps_per_m in cli.cases],
         "reference_integrator": cli.reference_integrator,
-        "reference_steps": cli.reference_steps,
-        "reference_sensitivity_steps": cli.reference_sensitivity_steps,
+        "reference_steps_per_m": cli.reference_steps_per_m,
+        "reference_sensitivity_steps_per_m": cli.reference_sensitivity_steps_per_m,
         "starts": [{"source_y_offset_mm": s[0], "voltage_ratio": s[1]} for s in cli.starts],
         "max_iterations": cli.max_iterations,
         "hard_validation_particles": cli.hard_validation_particles,
@@ -469,7 +469,7 @@ def main() -> None:
             raise SystemExit("cannot resume: output run signature differs from requested configuration")
     source = fit.make_source(cli.particles, cli.seed, cli.severity, dtype).to(device)
     chunks = fit.chunks_of(source, cli.chunk_size)
-    reference_args = make_fit_args(cli.reference_integrator, cli.reference_steps)
+    reference_args = make_fit_args(cli.reference_integrator, cli.reference_steps_per_m)
     heights, edges, aperture, volumes = fit.build_context(argparse.Namespace(
         scan_heights_mm=(-3.0, -1.5, 0.0, 1.5, 3.0), time_range_ms=(5.0, 9.0),
         time_bins=16, severity=cli.severity, lens_tilt_mrad=0.0,
@@ -486,7 +486,7 @@ def main() -> None:
             raise SystemExit("--target-from file has no run_signature; use a current benchmark output")
         must_match = (
             "particles", "seed", "severity", "dtype", "reference_integrator",
-            "reference_steps", "reference_sensitivity_steps", "target_and_source",
+            "reference_steps_per_m", "reference_sensitivity_steps_per_m", "target_and_source",
             "physics", "code_fingerprints_sha256",
         )
         mismatched = [key for key in must_match if shared_signature.get(key) != signature.get(key)]
@@ -512,12 +512,12 @@ def main() -> None:
         target = trace_for(chunks, true_y, true_v, reference_args, context)
         sync(device)
         target_seconds = time.perf_counter() - target_started
-    sensitivity_args = make_fit_args(cli.reference_integrator, cli.reference_sensitivity_steps)
+    sensitivity_args = make_fit_args(cli.reference_integrator, cli.reference_sensitivity_steps_per_m)
     sensitivity_target = trace_for(chunks, true_y, true_v, sensitivity_args, context)
     reference_grid_sensitivity = {
         "integrator": cli.reference_integrator,
-        "coarse_steps": cli.reference_steps,
-        "fine_steps": cli.reference_sensitivity_steps,
+        "coarse_steps_per_m": cli.reference_steps_per_m,
+        "fine_steps_per_m": cli.reference_sensitivity_steps_per_m,
         "trace_metrics_fine_vs_coarse_target": fit.rmse_metrics(
             sensitivity_target, target, cli.particles
         ),
@@ -542,26 +542,26 @@ def main() -> None:
         "fine_optimizer_baseline": list(previous.get("fine_optimizer_baseline", [])),
     }
     atomic_write(cli.output, checkpoint)
-    for integrator, steps in cli.cases:
+    for integrator, steps_per_m in cli.cases:
         for start in cli.starts:
-            key = (integrator, steps, float(start[0]), float(start[1]))
+            key = (integrator, steps_per_m, float(start[0]), float(start[1]))
             if key in completed:
-                print(f"Skipping completed {integrator}/{steps} start={start}", flush=True)
+                print(f"Skipping completed {integrator}/{steps_per_m} start={start}", flush=True)
                 continue
-            print(f"Fitting {integrator}/{steps} from y={start[0]:g} mm, V/V0={start[1]:g}", flush=True)
+            print(f"Fitting {integrator}/{steps_per_m} from y={start[0]:g} mm, V/V0={start[1]:g}", flush=True)
             configurations.append(fit_one(
-                chunks, target, context, cli, integrator, steps, start
+                chunks, target, context, cli, integrator, steps_per_m, start
             ))
             checkpoint["fits"] = configurations
             atomic_write(cli.output, checkpoint)
     reference_fits = list(previous.get("fine_optimizer_baseline", []))
     reference_completed = {fit_key(item) for item in reference_fits}
     for start in cli.starts:
-        key = (cli.reference_integrator, cli.reference_steps, float(start[0]), float(start[1]))
+        key = (cli.reference_integrator, cli.reference_steps_per_m, float(start[0]), float(start[1]))
         if key not in reference_completed:
             reference_fits.append(fit_one(
                 chunks, target, context, cli, cli.reference_integrator,
-                cli.reference_steps, start
+                cli.reference_steps_per_m, start
             ))
             checkpoint["fine_optimizer_baseline"] = reference_fits
             atomic_write(cli.output, checkpoint)
@@ -593,7 +593,7 @@ def main() -> None:
             "seed": cli.seed + 1,
             "particles": held_count,
             "integrator": cli.reference_integrator,
-            "steps": cli.reference_steps,
+            "steps_per_m": cli.reference_steps_per_m,
             "target_trace_counts": held_target.detach().cpu().tolist(),
             "interpretation": "scores each fitted parameter pair at fine resolution on an independent source sample; variation from training score reflects finite-sample/generalization effects",
         }
@@ -606,14 +606,14 @@ def main() -> None:
             hard_chunks, true_y, true_v, reference_args, context
         )
         hard_rows = []
-        for integrator, steps in cli.cases:
-            candidate_args = make_fit_args(integrator, steps)
+        for integrator, steps_per_m in cli.cases:
+            candidate_args = make_fit_args(integrator, steps_per_m)
             candidate_trace, candidate_survivors = hard_trace_for(
                 hard_chunks, true_y, true_v, candidate_args, context
             )
             hard_rows.append({
                 "integrator": integrator,
-                "steps": steps,
+                "steps_per_m": steps_per_m,
                 "survivors": candidate_survivors,
                 "survivor_delta_vs_reference": candidate_survivors - hard_ref_survivors,
                 "trace_metrics_vs_reference": fit.rmse_metrics(candidate_trace, hard_ref, hard_count),
@@ -628,7 +628,7 @@ def main() -> None:
         }
         fit_validation_chunks = fit.chunks_of(source[:hard_count], cli.chunk_size)
         for item in all_fits:
-            candidate_args = make_fit_args(item["integrator"], item["steps"])
+            candidate_args = make_fit_args(item["integrator"], item["steps_per_m"])
             fitted_y = torch.tensor(item["fitted"]["source_y_offset_mm"], device=device, dtype=dtype)
             fitted_v = torch.tensor(item["fitted"]["voltage_ratio"], device=device, dtype=dtype)
             candidate_trace, candidate_survivors = hard_trace_for(
@@ -661,10 +661,10 @@ def main() -> None:
             "seed": cli.seed,
             "severity": cli.severity,
             "dtype": cli.dtype,
-            "cases": [{"integrator": method, "steps": steps} for method, steps in cli.cases],
+            "cases": [{"integrator": method, "steps_per_m": steps_per_m} for method, steps_per_m in cli.cases],
             "reference_integrator": cli.reference_integrator,
-            "reference_steps": cli.reference_steps,
-            "reference_sensitivity_steps": cli.reference_sensitivity_steps,
+            "reference_steps_per_m": cli.reference_steps_per_m,
+            "reference_sensitivity_steps_per_m": cli.reference_sensitivity_steps_per_m,
             "starts": [{"source_y_offset_mm": s[0], "voltage_ratio": s[1]} for s in cli.starts],
             "max_iterations": cli.max_iterations,
             "hard_validation_particles": cli.hard_validation_particles,

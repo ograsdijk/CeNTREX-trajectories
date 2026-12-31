@@ -21,9 +21,9 @@ def test_field_region_extends_beyond_mechanical_bore(integrator):
     )
     bore = TiltedBore(0., 0., 0.25, 0.75, 0.05)
     dense = propagate_z(initial, 1., forces=(field,), volumes=(bore,),
-                        integrator=integrator, n_steps=64)
+                        integrator=integrator, steps_per_m=64)
     hard = propagate_z_hard(initial, 1., forces=(field,), volumes=(bore,),
-                            integrator=integrator, n_steps=64)
+                            integrator=integrator, steps_per_m=64)
     expected_vy = torch.tensor(0.12, dtype=torch.float64)
     torch.testing.assert_close(dense.final_state[0, 4], expected_vy, atol=2e-4, rtol=0)
     torch.testing.assert_close(hard.final_state[0, 4], expected_vy, atol=2e-4, rtol=0)
@@ -40,7 +40,7 @@ def test_longitudinal_force_changes_arrival_time(integrator):
             return torch.stack((torch.zeros_like(time), torch.zeros_like(time),
                                 strength.expand_as(time)), dim=1)
 
-    result = propagate_z(initial, 1., forces=(AxialForce(),), n_steps=12,
+    result = propagate_z(initial, 1., forces=(AxialForce(),), steps_per_m=12,
                          integrator=integrator)
     expected_time = (torch.sqrt(torch.tensor(108., dtype=torch.float64)) - 10.) / 4.
     torch.testing.assert_close(result.final_time[0], expected_time, atol=2e-8, rtol=0)
@@ -85,7 +85,7 @@ def test_tilted_region_can_extend_beyond_propagation_endpoints():
     initial = torch.tensor([[0., 0., 0., 0., 0., 10.]], dtype=torch.float64)
     region = TiltedBore(0., 0., 0., 1., 0.2, tilt=0.1)
     force = LensFrameSegment(Gravity((0., 0., 0.)), region)
-    dense = propagate_z(initial, 1., forces=(force,), volumes=(region,), n_steps=4)
+    dense = propagate_z(initial, 1., forces=(force,), volumes=(region,), steps_per_m=4)
     assert dense.hard_survival.item()
 
 
@@ -100,7 +100,7 @@ def test_production_fringe_tilt_gradient_matches_small_perturbation():
         field = make_physics(torch.tensor(30_000., dtype=torch.float64), args)
         field.force.tilt = tilt
         field.region.tilt = tilt
-        result = propagate_z(source, 1., forces=(Gravity(), field), n_steps=32)
+        result = propagate_z(source, 1., forces=(Gravity(), field), steps_per_m=32)
         return result.final_state[0, 1]
 
     derivative = torch.autograd.grad(final_y(angle), angle)[0]

@@ -74,7 +74,7 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def fit_args(integrator: str, steps: int) -> argparse.Namespace:
+def fit_args(integrator: str, steps_per_m: int) -> argparse.Namespace:
     """Match the 100k convergence runner's production physics and observables."""
     return argparse.Namespace(
         lens_tilt_mrad=0.0,
@@ -82,7 +82,7 @@ def fit_args(integrator: str, steps: int) -> argparse.Namespace:
         field_start=fit.FIELD_START,
         field_stop=fit.FIELD_STOP,
         field_evaluation_buffer_mm=fit.FIELD_EVALUATION_BUFFER_M * 1e3,
-        steps=steps,
+        steps_per_m=steps_per_m,
         integrator=integrator,
         collision_detection="events",
         collision_substeps=8,
@@ -187,12 +187,12 @@ def evaluate_trace(
     dtype: torch.dtype,
     context: tuple[Any, ...],
     integrator: str,
-    steps: int,
+    steps_per_m: int,
     y_mm: float,
     voltage_ratio: float,
     smooth: bool = True,
 ) -> tuple[torch.Tensor, int | None]:
-    args = fit_args(integrator, steps)
+    args = fit_args(integrator, steps_per_m)
     y_tensor = torch.tensor(y_mm, device=device, dtype=dtype)
     voltage_tensor = torch.tensor(voltage_ratio, device=device, dtype=dtype)
     total = None
@@ -231,7 +231,7 @@ def timed_pass(
     dtype: torch.dtype,
     context: tuple[Any, ...],
     integrator: str,
-    steps: int,
+    steps_per_m: int,
     y_mm: float,
     voltage_ratio: float,
     smooth: bool = True,
@@ -250,7 +250,7 @@ def timed_pass(
             dtype=dtype,
             context=context,
             integrator=integrator,
-            steps=steps,
+            steps_per_m=steps_per_m,
             y_mm=y_mm,
             voltage_ratio=voltage_ratio,
             smooth=smooth,
@@ -292,12 +292,22 @@ def get_completed_parameters(source_path: Path) -> tuple[dict[str, Any], list[di
         raise SystemExit("source run must be the completed CUDA screen")
     if configuration.get("dtype") != "float64":
         raise SystemExit("source run must use float64")
+    saved_reference_rate = configuration.get("reference_steps_per_m", configuration.get("reference_steps"))
+    saved_refinement_rate = configuration.get(
+        "reference_sensitivity_steps_per_m", configuration.get("reference_sensitivity_steps")
+    )
     if (configuration.get("reference_integrator") != REFERENCE_INTEGRATOR
-            or configuration.get("reference_steps") != REFERENCE_STEPS
-            or configuration.get("reference_sensitivity_steps") != REFINEMENT_STEPS):
+            or saved_reference_rate != REFERENCE_STEPS
+            or saved_refinement_rate != REFINEMENT_STEPS):
         raise SystemExit("source run must use the shared DOP853/64 fine target")
-    expected_cases = [{"integrator": method, "steps": steps} for method, steps in CASES]
-    if configuration.get("cases") != expected_cases:
+    expected_cases = [{"integrator": method, "steps_per_m": steps_per_m} for method, steps_per_m in CASES]
+    saved_cases = configuration.get("cases", [])
+    normalized_cases = [
+        {"integrator": row.get("integrator"),
+         "steps_per_m": row.get("steps_per_m", row.get("steps"))}
+        for row in saved_cases
+    ]
+    if normalized_cases != expected_cases:
         raise SystemExit(f"source run cases must be exactly {expected_cases!r}")
     expected_start = {"source_y_offset_mm": 0.78, "voltage_ratio": 1.03475}
     starts = configuration.get("starts", [])
@@ -358,18 +368,19 @@ def get_completed_parameters(source_path: Path) -> tuple[dict[str, Any], list[di
             != "production synthetic fit full-potential force, gravity, apertures and bores; 1 mm field-evaluation buffer"):
         raise SystemExit("source run summary does not match the expected synthetic trace target")
     fit_parameters: list[dict[str, Any]] = []
-    for integrator, steps in CASES:
+    for integrator, steps_per_m in CASES:
         matches = [row for row in source_run.get("fits", [])
-                   if row.get("integrator") == integrator and row.get("steps") == steps]
+                   if row.get("integrator") == integrator
+                   and row.get("steps_per_m", row.get("steps")) == steps_per_m]
         if len(matches) != 1 or not isinstance(matches[0].get("fitted"), dict):
-            raise SystemExit(f"completed source run must contain exactly one fitted {integrator}/{steps} row")
+            raise SystemExit(f"completed source run must contain exactly one fitted {integrator}/{steps_per_m} row")
         if matches[0].get("start") != expected_start:
-            raise SystemExit(f"source fit {integrator}/{steps} did not use the expected shared start")
-        validate_fitted_parameters(matches[0]["fitted"], f"{integrator}/{steps}")
+            raise SystemExit(f"source fit {integrator}/{steps_per_m} did not use the expected shared start")
+        validate_fitted_parameters(matches[0]["fitted"], f"{integrator}/{steps_per_m}")
         fit_parameters.append({
-            "label": f"{integrator}/{steps}",
+            "label": f"{integrator}/{steps_per_m}",
             "integrator": integrator,
-            "steps": steps,
+            "steps_per_m": steps_per_m,
             "fitted": matches[0]["fitted"],
             "source_optimizer_diagnostics": {
                 key: matches[0].get(key) for key in (
@@ -381,7 +392,7 @@ def get_completed_parameters(source_path: Path) -> tuple[dict[str, Any], list[di
         })
     reference_rows = [row for row in source_run.get("fine_optimizer_baseline", [])
                       if row.get("integrator") == REFERENCE_INTEGRATOR
-                      and row.get("steps") == REFERENCE_STEPS]
+                      and row.get("steps_per_m", row.get("steps")) == REFERENCE_STEPS]
     if len(reference_rows) != 1 or not isinstance(reference_rows[0].get("fitted"), dict):
         raise SystemExit("completed source run must contain exactly one DOP853/64 fine fit baseline")
     if reference_rows[0].get("start") != expected_start:
@@ -390,7 +401,7 @@ def get_completed_parameters(source_path: Path) -> tuple[dict[str, Any], list[di
     fit_parameters.append({
         "label": "fine-fit DOP853/64",
         "integrator": REFERENCE_INTEGRATOR,
-        "steps": REFERENCE_STEPS,
+        "steps_per_m": REFERENCE_STEPS,
         "fitted": reference_rows[0]["fitted"],
         "source_optimizer_diagnostics": {
             key: reference_rows[0].get(key) for key in (
@@ -538,13 +549,13 @@ def main() -> None:
             },
             "shared_target": {
                 "integrator": REFERENCE_INTEGRATOR,
-                "steps": REFERENCE_STEPS,
+                "steps_per_m": REFERENCE_STEPS,
                 "parameters": "truth",
                 "scope": "all one million validation particles",
             },
             "reference_grid_refinement": {
                 "integrator": REFERENCE_INTEGRATOR,
-                "steps": REFINEMENT_STEPS,
+                "steps_per_m": REFINEMENT_STEPS,
                 "particles": min(cli.refinement_particles, cli.particles),
             },
             "hard_validation_particles": min(cli.hard_validation_particles, cli.particles),
@@ -607,7 +618,7 @@ def main() -> None:
         if existing is not None:
             expected = {
                 "integrator": kwargs["integrator"],
-                "steps": kwargs["steps"],
+                "steps_per_m": kwargs["steps_per_m"],
                 "smooth": kwargs.get("smooth", True),
                 "source_rows": int(source.shape[0]),
                 "parameters": pass_parameters,
@@ -630,7 +641,7 @@ def main() -> None:
         pass_record = {
             "name": name,
             "integrator": kwargs["integrator"],
-            "steps": kwargs["steps"],
+            "steps_per_m": kwargs["steps_per_m"],
             "smooth": kwargs.get("smooth", True),
             "source_rows": int(source.shape[0]),
             "parameters": pass_parameters,
@@ -646,7 +657,7 @@ def main() -> None:
     # particles, truth parameters, force physics, and detector observable.
     target64, _, target_pass = save_pass(
         "shared_truth_target_dop853_64", source_cpu,
-        integrator=REFERENCE_INTEGRATOR, steps=REFERENCE_STEPS,
+        integrator=REFERENCE_INTEGRATOR, steps_per_m=REFERENCE_STEPS,
         y_mm=TRUTH_Y_MM, voltage_ratio=TRUTH_VOLTAGE_RATIO,
     )
     result["shared_target_metrics"] = {
@@ -660,21 +671,21 @@ def main() -> None:
         subset = source_cpu[:refine_count]
         target64_subset, _, pass64 = save_pass(
             "refinement_subset_truth_dop853_64", subset,
-            integrator=REFERENCE_INTEGRATOR, steps=REFERENCE_STEPS,
+            integrator=REFERENCE_INTEGRATOR, steps_per_m=REFERENCE_STEPS,
             y_mm=TRUTH_Y_MM, voltage_ratio=TRUTH_VOLTAGE_RATIO,
         )
         target128_subset, _, pass128 = save_pass(
             "refinement_subset_truth_dop853_128", subset,
-            integrator=REFERENCE_INTEGRATOR, steps=REFINEMENT_STEPS,
+            integrator=REFERENCE_INTEGRATOR, steps_per_m=REFINEMENT_STEPS,
             y_mm=TRUTH_Y_MM, voltage_ratio=TRUTH_VOLTAGE_RATIO,
         )
         result["reference_grid_refinement"] = {
             "particles": refine_count,
             "seed": cli.seed,
             "coarse_integrator": REFERENCE_INTEGRATOR,
-            "coarse_steps": REFERENCE_STEPS,
+            "coarse_steps_per_m": REFERENCE_STEPS,
             "fine_integrator": REFERENCE_INTEGRATOR,
-            "fine_steps": REFINEMENT_STEPS,
+            "fine_steps_per_m": REFINEMENT_STEPS,
             "coarse_pass": pass64["name"],
             "fine_pass": pass128["name"],
             "fine_vs_coarse_trace_metrics": trace_metrics(target128_subset, target64_subset, refine_count),
@@ -692,36 +703,36 @@ def main() -> None:
             f"{item['label']}_common_dop853_64",
             source_cpu,
             integrator=REFERENCE_INTEGRATOR,
-            steps=REFERENCE_STEPS,
+            steps_per_m=REFERENCE_STEPS,
             y_mm=y_mm,
             voltage_ratio=voltage_ratio,
         )
         row: dict[str, Any] = {
             "label": item["label"],
             "fit_integrator": item["integrator"],
-            "fit_steps": item["steps"],
+            "fit_steps_per_m": item["steps_per_m"],
             "fitted_parameters": fitted,
             "source_optimizer_diagnostics": item["source_optimizer_diagnostics"],
             "common_reference_score": {
                 "integrator": REFERENCE_INTEGRATOR,
-                "steps": REFERENCE_STEPS,
+                "steps_per_m": REFERENCE_STEPS,
                 "metrics_vs_shared_truth_target": trace_metrics(common_trace, target64, cli.particles),
                 "prediction_pass": common_pass["name"],
                 "interpretation": "parameter transfer error at common evaluation resolution, on this independent sample",
             },
         }
-        if (item["integrator"], item["steps"]) != (REFERENCE_INTEGRATOR, REFERENCE_STEPS):
+        if (item["integrator"], item["steps_per_m"]) != (REFERENCE_INTEGRATOR, REFERENCE_STEPS):
             native_trace, _, native_pass = save_pass(
                 f"{item['label']}_native_solver",
                 source_cpu,
                 integrator=item["integrator"],
-                steps=item["steps"],
+                steps_per_m=item["steps_per_m"],
                 y_mm=y_mm,
                 voltage_ratio=voltage_ratio,
             )
             row["native_solver_score"] = {
                 "integrator": item["integrator"],
-                "steps": item["steps"],
+                "steps_per_m": item["steps_per_m"],
                 "metrics_vs_shared_truth_target": trace_metrics(native_trace, target64, cli.particles),
                 "prediction_pass": native_pass["name"],
                 "interpretation": "end-to-end fixed-fit and integration error at the candidate fit resolution",
@@ -743,19 +754,19 @@ def main() -> None:
                 f"{item['label']}_hard_dop853_64",
                 hard_source,
                 integrator=REFERENCE_INTEGRATOR,
-                steps=REFERENCE_STEPS,
+                steps_per_m=REFERENCE_STEPS,
                 y_mm=y_mm,
                 voltage_ratio=voltage_ratio,
                 smooth=False,
             )
-            if (item["integrator"], item["steps"]) == (REFERENCE_INTEGRATOR, REFERENCE_STEPS):
+            if (item["integrator"], item["steps_per_m"]) == (REFERENCE_INTEGRATOR, REFERENCE_STEPS):
                 candidate_hard, candidate_survivors, candidate_pass = reference_hard, reference_survivors, reference_pass
             else:
                 candidate_hard, candidate_survivors, candidate_pass = save_pass(
                     f"{item['label']}_hard_native_solver",
                     hard_source,
                     integrator=item["integrator"],
-                    steps=item["steps"],
+                    steps_per_m=item["steps_per_m"],
                     y_mm=y_mm,
                     voltage_ratio=voltage_ratio,
                     smooth=False,
@@ -765,7 +776,7 @@ def main() -> None:
                 "particles": hard_count,
                 "parameters": fitted,
                 "candidate_integrator": item["integrator"],
-                "candidate_steps": item["steps"],
+                "candidate_steps_per_m": item["steps_per_m"],
                 "candidate_survivors": candidate_survivors,
                 "fine_solver_survivors_at_same_parameters": reference_survivors,
                 "survivor_delta_vs_fine_solver": candidate_survivors - reference_survivors,

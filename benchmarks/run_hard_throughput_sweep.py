@@ -8,7 +8,7 @@ but includes all propagation and collision-event work for every chunk.
 Example 100k pilot::
 
     python benchmarks/run_hard_throughput_sweep.py --particles 100000 \
-        --chunk-sizes 8192 16384 --integrator-steps rk4:64 rk4:128 rk4:256 \
+        --chunk-sizes 8192 16384 --integrator-steps-per-m rk4:64 rk4:128 rk4:256 \
         dop853:16 dop853:32 dop853:64 dop853:128 --devices cpu cuda \
         --sources typical near_wall --warmups 1 --repeats 1 \
         --output benchmarks/results/hard-throughput-100k-pilot.json
@@ -131,11 +131,12 @@ def _sync(torch: Any, device: str) -> None:
 
 def _run_pass(torch: Any, backend: Any, source: np.ndarray, *, device: str,
               source_mode: str, physics: dict[str, Any], integrator: str,
-              steps: int, chunk_size: int, collect_ids: bool) -> dict[str, Any]:
+              steps_per_m: int, chunk_size: int, collect_ids: bool) -> dict[str, Any]:
     collision_ids: list[int] = []
     collision_kinds: list[int] = []
     survivor_count = 0
     collision_count = 0
+    integration_report = None
     for start in range(0, len(source), chunk_size):
         stop = min(start + chunk_size, len(source))
         state = torch.as_tensor(source[start:stop], dtype=torch.float64, device=device)
@@ -144,8 +145,9 @@ def _run_pass(torch: Any, backend: Any, source: np.ndarray, *, device: str,
             result = backend.propagate_z_hard(
                 state,
                 DETECTOR_Z,
+                backend="torch",
                 particle_ids=ids,
-                n_steps=steps,
+                steps_per_m=steps_per_m,
                 forces=physics["forces"],
                 apertures=(physics["aperture"],) if source_mode == "typical" else (),
                 volumes=(physics["bore"],),
@@ -155,6 +157,8 @@ def _run_pass(torch: Any, backend: Any, source: np.ndarray, *, device: str,
                 collision_substeps=8,
             )
         if collect_ids:
+            if integration_report is None:
+                integration_report = result.integration_report.to_dict()
             kinds = _numpy(result.rejection_kind).astype(np.int64)
             chunk_ids = _numpy(result.source_particle_ids).astype(np.int64)
             rejected = kinds != 0
@@ -168,6 +172,7 @@ def _run_pass(torch: Any, backend: Any, source: np.ndarray, *, device: str,
         "survivor_count": survivor_count if collect_ids else None,
         "collision_ids_and_kinds_sha256": _digest_pairs(collision_ids, collision_kinds)
         if collect_ids else None,
+        "integration_report": integration_report,
     }
 
 
@@ -226,7 +231,7 @@ def _hardware(torch: Any) -> dict[str, Any]:
 
 
 def _run_case(torch: Any, backend: Any, source: np.ndarray, *, device: str,
-              source_mode: str, integrator: str, steps: int, chunk_size: int,
+              source_mode: str, integrator: str, steps_per_m: float, chunk_size: int,
               warmups: int, repeats: int, tilt: float) -> dict[str, Any]:
     physics = _make_physics(
         torch, backend, device, torch.float64, "full_potential", integrator,
@@ -234,7 +239,7 @@ def _run_case(torch: Any, backend: Any, source: np.ndarray, *, device: str,
     )
     for _ in range(warmups):
         _run_pass(torch, backend, source, device=device, source_mode=source_mode,
-                  physics=physics, integrator=integrator, steps=steps,
+                  physics=physics, integrator=integrator, steps_per_m=steps_per_m,
                   chunk_size=chunk_size, collect_ids=False)
     _sync(torch, device)
 
@@ -256,7 +261,7 @@ def _run_case(torch: Any, backend: Any, source: np.ndarray, *, device: str,
         with _PeakRssSampler() as memory:
             start = time.perf_counter()
             _run_pass(torch, backend, source, device=device, source_mode=source_mode,
-                      physics=physics, integrator=integrator, steps=steps,
+                      physics=physics, integrator=integrator, steps_per_m=steps_per_m,
                       chunk_size=chunk_size, collect_ids=False)
             _sync(torch, device)
             samples.append(time.perf_counter() - start)
@@ -279,7 +284,7 @@ def _run_case(torch: Any, backend: Any, source: np.ndarray, *, device: str,
         torch.cuda.reset_peak_memory_stats(device)
     validation = _run_pass(
         torch, backend, source, device=device, source_mode=source_mode,
-        physics=physics, integrator=integrator, steps=steps,
+        physics=physics, integrator=integrator, steps_per_m=steps_per_m,
         chunk_size=chunk_size, collect_ids=True,
     )
     validation_peak_cuda = (
@@ -289,7 +294,7 @@ def _run_case(torch: Any, backend: Any, source: np.ndarray, *, device: str,
         "source_mode": source_mode,
         "device": device,
         "integrator": integrator,
-        "steps": steps,
+        "steps_per_m": steps_per_m,
         "total_particles": int(len(source)),
         "chunk_size": int(chunk_size),
         "chunk_count": int((len(source) + chunk_size - 1) // chunk_size),
@@ -302,21 +307,22 @@ def _run_case(torch: Any, backend: Any, source: np.ndarray, *, device: str,
         "system_swap_io_samples_bytes": swap_io_samples,
         "peak_cuda_allocated_samples_bytes": peak_cuda_samples,
         "validation_peak_cuda_allocated_bytes": validation_peak_cuda,
+        "integration_report": validation["integration_report"] if validation else None,
         "validation": validation,
     }
 
 
-def _parse_cases(values: list[str]) -> list[tuple[str, int]]:
-    cases: list[tuple[str, int]] = []
+def _parse_cases(values: list[str]) -> list[tuple[str, float]]:
+    cases: list[tuple[str, float]] = []
     for value in values:
         try:
             method, raw_steps = value.split(":", 1)
-            steps = int(raw_steps)
+            steps_per_m = float(raw_steps)
         except ValueError as exc:
             raise argparse.ArgumentTypeError(f"invalid case {value!r}; expected rk4:N or dop853:N") from exc
-        if method not in {"rk4", "dop853"} or steps < 1:
+        if method not in {"rk4", "dop853"} or steps_per_m <= 0:
             raise argparse.ArgumentTypeError(f"invalid case {value!r}; expected rk4:N or dop853:N")
-        cases.append((method, steps))
+        cases.append((method, steps_per_m))
     return cases
 
 
@@ -362,8 +368,8 @@ def main() -> None:
     parser.add_argument("--particles", type=int, required=True,
                         help="total rays per source, independent of chunk size")
     parser.add_argument("--chunk-sizes", type=int, nargs="+", required=True)
-    parser.add_argument("--integrator-steps", nargs="+", required=True,
-                        metavar="METHOD:STEPS", help="e.g. rk4:128 dop853:64")
+    parser.add_argument("--integrator-steps-per-m", nargs="+", required=True,
+                        metavar="METHOD:STEPS_PER_M", help="e.g. rk4:128 dop853:64")
     parser.add_argument("--devices", nargs="+", choices=("cpu", "cuda"), default=("cpu", "cuda"))
     parser.add_argument("--sources", nargs="+", choices=("typical", "near_wall"), default=("typical", "near_wall"))
     parser.add_argument("--warmups", type=int, default=1)
@@ -379,7 +385,7 @@ def main() -> None:
     if args.warmups < 0 or args.repeats < 1:
         parser.error("warmups must be nonnegative and repeats must be positive")
     try:
-        cases = _parse_cases(args.integrator_steps)
+        cases = _parse_cases(args.integrator_steps_per_m)
     except argparse.ArgumentTypeError as exc:
         parser.error(str(exc))
 
@@ -405,7 +411,7 @@ def main() -> None:
         _save_checkpoint(checkpoint, signature, runs)
     completed = {
         (row["source_mode"], row["device"], row["integrator"],
-         row["steps"], row["chunk_size"])
+         row["steps_per_m"], row["chunk_size"])
         for row in runs
     }
 
@@ -415,22 +421,22 @@ def main() -> None:
     }
     for mode in args.sources:
         for device in args.devices:
-            for integrator, steps in cases:
+            for integrator, steps_per_m in cases:
                 for chunk_size in args.chunk_sizes:
-                    key = (mode, device, integrator, steps, chunk_size)
+                    key = (mode, device, integrator, steps_per_m, chunk_size)
                     if key in completed:
-                        print("Resumed", mode, device, integrator, steps,
+                        print("Resumed", mode, device, integrator, steps_per_m,
                               f"chunk={chunk_size}", flush=True)
                         continue
                     row = _run_case(
                         torch, backend, source_data[mode], device=device,
-                        source_mode=mode, integrator=integrator, steps=steps,
+                        source_mode=mode, integrator=integrator, steps_per_m=steps_per_m,
                         chunk_size=chunk_size, warmups=args.warmups,
                         repeats=args.repeats, tilt=args.tilt,
                     )
                     runs.append(row)
                     _save_checkpoint(checkpoint, signature, runs)
-                    print(mode, device, integrator, steps,
+                    print(mode, device, integrator, steps_per_m,
                           f"chunk={chunk_size}", f"median={row['median_seconds']:.3f}s",
                           f"rays/s={row['particles_per_second']:.0f}", flush=True)
 
@@ -439,7 +445,7 @@ def main() -> None:
     anchors = {
         (row["source_mode"], row["device"], row["chunk_size"]): row["validation"]
         for row in runs
-        if row["integrator"] == "rk4" and row["steps"] == 128
+        if row["integrator"] == "rk4" and row["steps_per_m"] == 128
     }
     for row in runs:
         anchor = anchors.get((row["source_mode"], row["device"], row["chunk_size"]))
@@ -472,7 +478,7 @@ def main() -> None:
             "seed": args.seed,
             "total_particles_per_source": args.particles,
             "chunk_sizes": args.chunk_sizes,
-            "integrator_steps": [{"integrator": method, "steps": steps} for method, steps in cases],
+            "integrator_steps": [{"integrator": method, "steps_per_m": steps_per_m} for method, steps_per_m in cases],
             "devices": args.devices,
             "sources": args.sources,
             "warmups": args.warmups,

@@ -16,8 +16,8 @@ The workflow:
 
 Usage Example
 -------------
->>> from centrex_trajectories import TlF, PropagationOptions
->>> from centrex_trajectories.data_structures import Force
+>>> from centrex_trajectories import TlF
+>>> from centrex_trajectories.differentiable import Gravity
 >>>
 >>> # Define simulation parameters
 >>> V_list = np.linspace(5000, 30000, 26)  # 26 voltage points
@@ -31,9 +31,10 @@ Usage Example
 >>>     per_V=n_traj_per_V,
 >>>     R=R, L=L,
 >>>     rng=np.random.default_rng(42),
->>>     options=PropagationOptions(n_cores=8),
+>>>     options={"device": "cpu", "integrator": "dop853", "steps_per_m": 128,
+>>>              "chunk_size": 16384},
 >>>     particle=TlF(),
->>>     gravity=Force(0, -9.81 * TlF().mass, 0),
+>>>     gravity=Gravity((0.0, -9.81, 0.0)),
 >>>     trajectory_simulation_fn=my_simulation_function
 >>> )
 >>>
@@ -45,15 +46,17 @@ Usage Example
 import json
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import Callable, Optional, Tuple
+from typing import Any, Callable, Optional
 
 import numpy as np
 import numpy.typing as npt
-import tqdm
+try:
+    import tqdm
+except ImportError:  # progress display is optional for small examples
+    tqdm = None
 
-from centrex_trajectories.data_structures import Coordinates, Gravity, Velocities
+from centrex_trajectories.differentiable import Gravity
 from centrex_trajectories.particles import Particle
-from centrex_trajectories.propagation_options import PropagationOptions
 
 __all__ = ["RawDataFull", "build_raw_dataset_full"]
 
@@ -230,10 +233,10 @@ def build_raw_dataset_full(
     R: float,
     L: float,
     rng: np.random.Generator,
-    options: PropagationOptions,  # PropagationOptions - avoid circular import
-    particle: Particle,  # Particle - avoid circular import
-    gravity: Gravity,  # Gravity - avoid circular import
-    trajectory_simulation_fn: Callable,  # Callable - simulation function
+    options: dict[str, Any],
+    particle: Particle,
+    gravity: Gravity,
+    trajectory_simulation_fn: Callable,
 ) -> RawDataFull:
     """
     Build training dataset by running trajectory simulations across voltages.
@@ -263,18 +266,18 @@ def build_raw_dataset_full(
     rng : np.random.Generator
         NumPy random number generator for reproducible sampling.
         Create with: np.random.default_rng(seed)
-    options : PropagationOptions
-        Configuration for trajectory propagation (cores, verbosity, etc.).
-        Example: PropagationOptions(n_cores=8, verbose=False)
+    options : dict
+        Configuration passed to the tensor simulation callback, such as
+        device, integrator, steps_per_m, and chunk_size.
     particle : Particle
         Particle species (mass, Stark properties). Example: TlF()
-    gravity : Force
-        Gravity force vector. Example: Force(0, -9.81*particle.mass, 0)
+    gravity : Gravity
+        Gravitational acceleration. Example: Gravity((0, -9.81, 0)).
     trajectory_simulation_fn : Callable
         Function that runs trajectory simulation. Must have signature:
 
         fn(R, V, L, n_trajectories, rng, options, particle, gravity)
-            -> Tuple[Coordinates, Coordinates, Velocities, Velocities, NDArray]
+            -> Tuple[position data, position data, velocity data, velocity data, NDArray]
 
         Returns:
         - coords_init: Initial positions
@@ -310,8 +313,8 @@ def build_raw_dataset_full(
     Examples
     --------
     >>> import numpy as np
-    >>> from centrex_trajectories import TlF, PropagationOptions
-    >>> from centrex_trajectories.data_structures import Force
+    >>> from centrex_trajectories import TlF
+    >>> from centrex_trajectories.differentiable import Gravity
     >>>
     >>> # Define voltage range
     >>> V_list = np.linspace(5000, 30000, 26)
@@ -323,9 +326,10 @@ def build_raw_dataset_full(
     ...     R=0.022,
     ...     L=0.6,
     ...     rng=np.random.default_rng(42),
-    ...     options=PropagationOptions(n_cores=8),
+    ...     options={"device": "cpu", "integrator": "dop853", "steps_per_m": 128,
+    ...              "chunk_size": 16384},
     ...     particle=TlF(),
-    ...     gravity=Force(0, -9.81 * TlF().mass, 0),
+    ...     gravity=Gravity((0.0, -9.81, 0.0)),
     ...     trajectory_simulation_fn=my_sim_function
     ... )
     >>>
@@ -344,7 +348,9 @@ def build_raw_dataset_full(
     xf_all, yf_all = [], []
     vxf_all, vyf_all, vzf_all = [], [], []  # <-- fixed: three lists
     masks = []
-    for V in tqdm.tqdm(V_list, desc="Simulating (raw XY+V dataset)"):
+    voltages = (tqdm.tqdm(V_list, desc="Simulating (raw XY+V dataset)")
+                if tqdm is not None else V_list)
+    for V in voltages:
         ci, cf, vi, vf, idx_survive = trajectory_simulation_fn(
             R=R,
             V=V,

@@ -1,36 +1,27 @@
-from . import (
-    beamline_objects,
-    data_structures,
-    particles,
-    propagation,
-    propagation_ballistic,
-    propagation_ode,
-    propagation_options,
-    random_generation,
-    utils,
-    visualization,
-)
-from .data_structures import Coordinates, Force, Gravity, Velocities
-from .propagation import PropagationOptions, PropagationType, propagate_trajectories
-from .propagation_options import ODEVectorizedOptions
+from . import differentiable, lens_data, particles, utils
+from .assembly import Alignment, Assembly, FittedPolynomialLens
+from .differentiable import propagate_z, propagate_z_hard
+from .lens_data import lens_coeffs_default
+from .particles import BaF, Particle, TlF
+from .plotting import plot_beamline
+from .utils import double_richards_symmetric, fit_stark_potential, richards
 
 __all__ = [
-    "Coordinates",
-    "Force",
-    "Gravity",
-    "Velocities",
-    "PropagationType",
-    "propagate_trajectories",
-    "PropagationOptions",
-    "ODEVectorizedOptions",
+    "Alignment",
+    "Assembly",
+    "BaF",
+    "FittedPolynomialLens",
+    "Particle",
+    "TlF",
+    "differentiable",
+    "double_richards_symmetric",
+    "fit_stark_potential",
+    "lens_coeffs_default",
+    "lens_data",
+    "particles",
+    "plot_beamline",
+    "propagate_z",
+    "propagate_z_hard",
+    "richards",
+    "utils",
 ]
-__all__ += beamline_objects.__all__.copy()
-__all__ += data_structures.__all__.copy()
-__all__ += particles.__all__.copy()
-__all__ += propagation.__all__.copy()
-__all__ += propagation_ballistic.__all__.copy()
-__all__ += propagation_ode.__all__.copy()
-__all__ += propagation_options.__all__.copy()
-__all__ += random_generation.__all__.copy()
-__all__ += visualization.__all__.copy()
-__all__ += utils.__all__.copy()

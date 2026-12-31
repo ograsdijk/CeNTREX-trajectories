@@ -10,7 +10,7 @@ only this repository and PyTorch and has no data-specific paths.
 
 Run from the repository root, for example:
 
-    python Examples/differentiable/comsol_polynomial_lens.py --particles 10000 --steps 256 --device cpu
+    python Examples/differentiable/comsol_polynomial_lens.py --particles 10000 --steps-per-m 256 --device cpu
 
 States use SI units in ``[x, y, z, vx, vy, vz]`` order. The propagation is
 fully tensor based; discrete aperture/bore acceptance is reported alongside
@@ -122,12 +122,12 @@ def beamline_planes() -> dict[str, float]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--particles", type=int, default=10000, help="number of Monte Carlo particles (default: 10000)")
-    parser.add_argument("--steps", type=int, default=256, help="RK4 steps across the full line (default: 256)")
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--steps-per-m", type=int, default=256, help="nominal RK4 steps per metre in field regions (default: 256)")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument("--seed", type=int, default=1234)
     args = parser.parse_args()
-    if args.particles < 1 or args.steps < 1:
-        parser.error("--particles and --steps must be positive")
+    if args.particles < 1 or args.steps_per_m < 1:
+        parser.error("--particles and --steps-per-m must be positive")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("--device cuda requested, but CUDA is unavailable")
     device = torch.device(
@@ -178,7 +178,7 @@ def main() -> None:
     result = propagate_z_hard(
         source,
         z["detector_stop"],
-        n_steps=args.steps,
+        steps_per_m=args.steps_per_m,
         forces=(
             Gravity((0.0, -9.81, 0.0)),
             Segment(z["lens_start"], z["lens_stop"], lens_force),
@@ -194,7 +194,7 @@ def main() -> None:
     accepted = result.final_state.shape[0]
     endpoint = result.final_state
     tlf_speed = torch.linalg.vector_norm(endpoint[:, 3:6], dim=1)
-    print(f"device: {device}; particles: {count}; RK4 steps: {args.steps}; elapsed: {elapsed:.3f} s")
+    print(f"device: {device}; particles: {count}; RK4 steps/m: {args.steps_per_m}; elapsed: {elapsed:.3f} s")
     print("cumulative hard aperture acceptance:")
     for name, aperture in aperture_stages:
         plane_index = int(torch.argmin(torch.abs(result.sampled_z - aperture.z)).item())

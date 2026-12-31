@@ -8,6 +8,7 @@ Each invocation measures one implementation in a fresh Python process.
 from __future__ import annotations
 
 import argparse
+import inspect
 import datetime as dt
 import importlib.util
 import json
@@ -87,12 +88,15 @@ def _sync(device: str) -> None:
 
 
 def _measure(backend, n: int, device: str, scenario: str, api: str,
-             warmups: int, repeats: int, n_steps: int, collision_substeps: int,
+             warmups: int, repeats: int, steps_per_m: float, collision_substeps: int,
              forward_only: bool, objective_kind: str):
     state = _source(n, device)
     propagator = backend.propagate_z if api == "dense" else backend.propagate_z_hard
-    kwargs = dict(n_steps=n_steps, collision_detection="events",
+    kwargs = dict(steps_per_m=steps_per_m, collision_detection="events",
                   collision_substeps=collision_substeps, z_save=(0.5,))
+    # Time PyTorch, not the compiled code. Revisions before 0.6.0 have no choice.
+    if "backend" in inspect.signature(propagator).parameters:
+        kwargs["backend"] = "torch"
     gravity_y = torch.tensor(-9.80665, dtype=torch.float64, device=device,
                              requires_grad=True)
     physics = _setup(backend, scenario, gravity_y)
@@ -107,6 +111,7 @@ def _measure(backend, n: int, device: str, scenario: str, api: str,
     forward_samples = []
     survivor_counts = []
     peak_cuda_bytes = []
+    integration_report = None
     for _ in range(repeats):
         if device == "cuda":
             torch.cuda.reset_peak_memory_stats()
@@ -117,6 +122,7 @@ def _measure(backend, n: int, device: str, scenario: str, api: str,
         _sync(device)
         forward_samples.append(time.perf_counter() - start)
         survivor_counts.append(int(result.hard_survival.sum().item()))
+        integration_report = result.integration_report.to_dict()
         if device == "cuda":
             peak_cuda_bytes.append(torch.cuda.max_memory_allocated())
         del result
@@ -152,6 +158,7 @@ def _measure(backend, n: int, device: str, scenario: str, api: str,
         "forward_backward_seconds": backward_samples,
         "forward_backward_median_seconds": median(backward_samples) if backward_samples else None,
         "survivors": survivor_counts,
+        "integration_report": integration_report,
         "peak_cuda_allocated_bytes": peak_cuda_bytes or None,
         "peak_forward_backward_cuda_allocated_bytes": peak_backward_cuda_bytes or None,
         "gravity_gradient_last": (float(gravity_y.grad.detach().cpu())
@@ -170,7 +177,7 @@ def main() -> None:
     parser.add_argument("--apis", nargs="+", choices=("dense", "hard"), default=("dense", "hard"))
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--steps", type=int, default=128)
+    parser.add_argument("--steps-per-m", type=float, default=128)
     parser.add_argument("--collision-substeps", type=int, default=8)
     parser.add_argument("--forward-only", action="store_true",
                         help="Skip the gradient pass, for single-batch million-particle lens runs")
@@ -178,8 +185,8 @@ def main() -> None:
                         default="final_y", help="Scalar objective for backward timing")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if args.warmups < 0 or args.repeats < 1 or args.steps < 1 or args.collision_substeps < 1:
-        parser.error("warmups must be nonnegative; repeats, steps, and substeps must be positive")
+    if args.warmups < 0 or args.repeats < 1 or args.steps_per_m <= 0 or args.collision_substeps < 1:
+        parser.error("warmups must be nonnegative; repeats, steps-per-m, and substeps must be positive")
     if any(n < 1 for n in args.particles):
         parser.error("particle counts must be positive")
     if args.objective == "smooth_survival" and "hard" in args.apis and not args.forward_only:
@@ -199,7 +206,7 @@ def main() -> None:
                     continue
                 for api in args.apis:
                     record = _measure(backend, n, device, scenario, api,
-                                      args.warmups, args.repeats, args.steps,
+                                      args.warmups, args.repeats, args.steps_per_m,
                                       args.collision_substeps, args.forward_only,
                                       args.objective)
                     records.append(record)
@@ -220,7 +227,7 @@ def main() -> None:
             "cuda_device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         },
         "settings": {"seed": SEED, "dtype": "float64", "warmups": args.warmups,
-                     "repeats": args.repeats, "steps": args.steps,
+                     "repeats": args.repeats, "steps_per_m": args.steps_per_m,
                      "collision_substeps": args.collision_substeps,
                      "forward_only": args.forward_only,
                      "objective": args.objective,

@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-09-30T07:03:40.016886+00:00",
+  "created_utc": "2026-09-30T07:34:18.356451+00:00",
   "parameter_labels": [
     "dop853/16",
     "dop853/32"
@@ -29,6 +29,6 @@
   ],
   "plot_script": {
     "path": "C:\\Users\\ogras\\Documents\\GitHub\\CeNTREX-trajectories\\benchmarks\\plot_source_and_gradient_benchmarks.py",
-    "sha256": "ef00d8884bef60695c868a8a92963bc93629d30a6e9c47b8b3aca88e1dbc64d4"
+    "sha256": "a82d87d3886a44c91639ca295d4f086774461d3d7e9c47e5a3635f92e1723867"
   }
 }

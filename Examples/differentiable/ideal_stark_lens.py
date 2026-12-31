@@ -45,14 +45,14 @@ SOURCE_APERTURE_Z_M = LENS_START_M - 1e-3
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument("--particles", type=int, default=4096)
-    parser.add_argument("--steps", type=int, default=128)
+    parser.add_argument("--steps-per-m", type=int, default=128)
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--smooth-width", type=float, default=1e-3, metavar="M")
     args = parser.parse_args()
-    if args.particles < 1 or args.steps < 1:
-        parser.error("--particles and --steps must be positive")
+    if args.particles < 1 or args.steps_per_m < 1:
+        parser.error("--particles and --steps-per-m must be positive")
     if args.smooth_width <= 0:
         parser.error("--smooth-width must be positive")
     if args.device == "cuda" and not torch.cuda.is_available():
@@ -108,7 +108,7 @@ def main() -> None:
     result = propagate_z(
         initial_state,
         DETECTOR_Z_M,
-        n_steps=args.steps,
+        steps_per_m=args.steps_per_m,
         forces=(Gravity(), Segment(LENS_START_M, LENS_STOP_M, lens)),
         apertures=(source_aperture,),
         volumes=(lens_bore,),
@@ -120,7 +120,7 @@ def main() -> None:
         physical_result = propagate_z_hard(
             initial_state,
             DETECTOR_Z_M,
-            n_steps=args.steps,
+            steps_per_m=args.steps_per_m,
             forces=(Gravity(), Segment(LENS_START_M, LENS_STOP_M, lens)),
             apertures=(source_aperture,),
             volumes=(lens_bore,),
@@ -159,7 +159,7 @@ def main() -> None:
     print(
         f"lens: {VOLTAGE_V / 1e3:.1f} kV, ideal Stark quadrupole, "
         f"length {LENS_LENGTH_M:.3f} m, bore radius {BORE_RADIUS_M * 1e3:.3f} mm; "
-        f"RK4 target steps {args.steps}"
+        f"RK4 steps/m {args.steps_per_m}"
     )
 
 

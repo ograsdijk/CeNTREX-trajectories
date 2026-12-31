@@ -80,7 +80,7 @@ def _contact_detail(state: np.ndarray, tilt: float) -> dict[str, Any]:
 
 
 def _run_batch_case(torch: Any, backend: Any, source: np.ndarray, *, device: str,
-                    integrator: str, steps: int, chunk_size: int,
+                    integrator: str, steps_per_m: float, chunk_size: int,
                     tilt: float) -> tuple[dict[str, Any], dict[int, int]]:
     physics = _make_physics(
         torch, backend, device, torch.float64, "full_potential", integrator,
@@ -90,6 +90,7 @@ def _run_batch_case(torch: Any, backend: Any, source: np.ndarray, *, device: str
     # Full event state vectors are recovered in single-particle refinement for
     # disputed IDs, which keeps the 1m batch result manageable.
     collision_kinds: dict[int, int] = {}
+    integration_report = None
     for start in range(0, len(source), chunk_size):
         stop = min(start + chunk_size, len(source))
         state = torch.as_tensor(source[start:stop], dtype=torch.float64, device=device)
@@ -98,8 +99,9 @@ def _run_batch_case(torch: Any, backend: Any, source: np.ndarray, *, device: str
             result = backend.propagate_z_hard(
                 state,
                 1.0,
+                backend="torch",
                 particle_ids=particle_ids,
-                n_steps=steps,
+                steps_per_m=steps_per_m,
                 forces=physics["forces"],
                 apertures=(),
                 volumes=(physics["bore"],),
@@ -108,6 +110,8 @@ def _run_batch_case(torch: Any, backend: Any, source: np.ndarray, *, device: str
                 collision_detection="events",
                 collision_substeps=8,
             )
+        if integration_report is None:
+            integration_report = result.integration_report.to_dict()
         ids = _numpy(result.source_particle_ids).astype(np.int64)
         kinds = _numpy(result.rejection_kind).astype(np.int64)
         for row in np.flatnonzero(kinds != 0):
@@ -118,14 +122,15 @@ def _run_batch_case(torch: Any, backend: Any, source: np.ndarray, *, device: str
     sorted_kinds = [collision_kinds[pid] for pid in sorted_ids]
     return ({
         "integrator": integrator,
-        "steps": steps,
+        "steps_per_m": steps_per_m,
+        "integration_report": integration_report,
         "collision_count": len(collision_kinds),
         "collision_ids_and_kinds_sha256": _digest_pairs(sorted_ids, sorted_kinds),
     }, collision_kinds)
 
 
 def _run_single(torch: Any, backend: Any, initial: np.ndarray, *, device: str,
-                integrator: str, steps: int, tilt: float,
+                integrator: str, steps_per_m: float, tilt: float,
                 particle_id: int) -> dict[str, Any]:
     physics = _make_physics(
         torch, backend, device, torch.float64, "full_potential", integrator,
@@ -140,8 +145,9 @@ def _run_single(torch: Any, backend: Any, initial: np.ndarray, *, device: str,
         result = backend.propagate_z_hard(
             state,
             1.0,
+            backend="torch",
             particle_ids=ids,
-            n_steps=steps,
+            steps_per_m=steps_per_m,
             forces=physics["forces"],
             apertures=(),
             volumes=(physics["bore"],),
@@ -156,7 +162,8 @@ def _run_single(torch: Any, backend: Any, initial: np.ndarray, *, device: str,
     kind = int(_numpy(result.rejection_kind)[0])
     record: dict[str, Any] = {
         "integrator": integrator,
-        "steps": steps,
+        "steps_per_m": steps_per_m,
+        "integration_report": result.integration_report.to_dict(),
         "elapsed_seconds": elapsed,
         "rejected": kind != 0,
         "rejection_kind": kind,
@@ -175,16 +182,16 @@ def _run_single(torch: Any, backend: Any, initial: np.ndarray, *, device: str,
 
 
 def _parse_cases(items: list[str] | None,
-                 defaults: tuple[tuple[str, int], ...]) -> list[tuple[str, int]]:
+                 defaults: tuple[tuple[str, float], ...]) -> list[tuple[str, float]]:
     if items is None:
         return list(defaults)
     cases = []
     for item in items:
         method, count = item.split(":", 1)
-        steps = int(count)
-        if method not in ("rk4", "dop853") or steps < 1:
+        steps_per_m = float(count)
+        if method not in ("rk4", "dop853") or steps_per_m <= 0:
             raise ValueError(item)
-        cases.append((method, steps))
+        cases.append((method, steps_per_m))
     return cases
 
 
@@ -196,11 +203,11 @@ def main() -> None:
     parser.add_argument("--chunk-size", type=int, default=8192)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--candidates", nargs="+", default=None,
-                        help="integrator:steps cases; default reproduces four 100k pilot settings")
+                        help="integrator:steps-per-m cases; default reproduces four 100k pilot settings")
     parser.add_argument("--anchor", default="rk4:256",
-                        help="integrator:steps candidate used as the discrepancy anchor")
+                        help="integrator:steps-per-m candidate used as the discrepancy anchor")
     parser.add_argument("--references", nargs="+", default=None,
-                        help="single-particle integrator:steps refinements")
+                        help="single-particle integrator:steps-per-m refinements")
     parser.add_argument("--throughput-record", type=Path,
                         default=None,
                         help="optional throughput JSON to compare; defaults to the legacy 100k CPU pilot only at 100k")
@@ -213,7 +220,7 @@ def main() -> None:
         references = _parse_cases(args.references, DEFAULT_REFERENCES)
         anchor = _parse_cases([args.anchor], DEFAULT_ANCHOR)[0]
     except (ValueError, TypeError):
-        parser.error("cases must use integrator:positive_step_count syntax")
+        parser.error("cases must use integrator:positive steps-per-m syntax")
     if len(set(candidates)) != len(candidates):
         parser.error("candidate cases must be unique")
     if anchor not in candidates:
@@ -227,14 +234,14 @@ def main() -> None:
 
     source = _hit_rich_source(args.particles, args.seed, args.tilt)
     candidate_runs = []
-    candidate_hits: dict[tuple[str, int], dict[int, int]] = {}
-    for integrator, steps in candidates:
-        print(f"Collecting IDs for {integrator}/{steps}", flush=True)
+    candidate_hits: dict[tuple[str, float], dict[int, int]] = {}
+    for integrator, steps_per_m in candidates:
+        print(f"Collecting IDs for {integrator}/{steps_per_m:g}", flush=True)
         run, hits = _run_batch_case(
             torch, backend, source, device=args.device, integrator=integrator,
-            steps=steps, chunk_size=args.chunk_size, tilt=args.tilt,
+            steps_per_m=steps_per_m, chunk_size=args.chunk_size, tilt=args.tilt,
         )
-        candidate_hits[(integrator, steps)] = hits
+        candidate_hits[(integrator, steps_per_m)] = hits
         candidate_runs.append(run)
 
     anchor_hits = candidate_hits[anchor]
@@ -285,20 +292,20 @@ def main() -> None:
     for particle_id in refine_ids:
         initial = source[particle_id]
         coarse = {
-            f"{integrator}_{steps}": {"rejection_kind": kind}
-            for (integrator, steps), hits in candidate_hits.items()
+            f"{integrator}_{steps_per_m:g}": {"rejection_kind": kind}
+            for (integrator, steps_per_m), hits in candidate_hits.items()
             if (kind := hits.get(particle_id)) is not None
         }
         fine = [
             _run_single(
                 torch, backend, initial, device=args.device,
-                integrator=integrator, steps=steps, tilt=args.tilt,
+                integrator=integrator, steps_per_m=steps_per_m, tilt=args.tilt,
                 particle_id=particle_id,
             )
-            for integrator, steps in references
+            for integrator, steps_per_m in references
         ]
         rk4_references = {
-            item["steps"]: item for item in fine if item["integrator"] == "rk4"
+            item["steps_per_m"]: item for item in fine if item["integrator"] == "rk4"
         }
         reference_refinement = []
         rk4_steps = sorted(rk4_references)
@@ -309,8 +316,8 @@ def main() -> None:
                 not low["rejected"] or low["rejection_kind"] == high["rejection_kind"]
             )
             refinement: dict[str, Any] = {
-                "from_steps": low_steps,
-                "to_steps": high_steps,
+                "from_steps_per_m": low_steps,
+                "to_steps_per_m": high_steps,
                 "same_rejection_and_kind": same_rejection,
             }
             if low["rejected"] and high["rejected"]:
@@ -355,9 +362,11 @@ def main() -> None:
         record_cases = set()
         for case in record_case_rows:
             if isinstance(case, (list, tuple)) and len(case) == 2:
-                record_cases.add((str(case[0]), int(case[1])))
-            elif isinstance(case, dict) and "integrator" in case and "steps" in case:
-                record_cases.add((str(case["integrator"]), int(case["steps"])))
+                record_cases.add((str(case[0]), float(case[1])))
+            elif isinstance(case, dict) and "integrator" in case:
+                rate = case.get("steps_per_m", case.get("steps"))
+                if rate is not None:
+                    record_cases.add((str(case["integrator"]), float(rate)))
         record_particles = record_settings.get("particles")
         if record_particles is None:
             record_particles = record_settings.get("total_particles_per_source")
@@ -382,9 +391,10 @@ def main() -> None:
         for row in throughput.get("runs", []):
             if row.get("source_mode") != "near_wall":
                 continue
-            case = (row.get("integrator"), row.get("steps"))
+            row_rate = row.get("steps_per_m", row.get("steps"))
+            case = (row.get("integrator"), float(row_rate) if row_rate is not None else None)
             local_run = next((run for run in candidate_runs
-                              if (run["integrator"], run["steps"]) == case), None)
+                              if (run["integrator"], run["steps_per_m"]) == case), None)
             mismatch_reasons = []
             if row.get("device") != args.device:
                 mismatch_reasons.append("device_mismatch_or_missing")
@@ -394,7 +404,7 @@ def main() -> None:
                 mismatch_reasons.append("case_not_in_diagnostic")
             row_info = {
                 "integrator": row.get("integrator"),
-                "steps": row.get("steps"),
+                "steps_per_m": row_rate,
                 "device": row.get("device"),
                 "total_particles": row.get("total_particles"),
                 "chunk_size": row.get("chunk_size"),
@@ -439,9 +449,9 @@ def main() -> None:
             "device": args.device,
             "dtype": "float64",
             "source": "same seeded near-wall generator as the 100k throughput pilot; aperture disabled",
-            "candidate_cases": [{"integrator": method, "steps": steps} for method, steps in candidates],
-            "anchor_case": {"integrator": anchor[0], "steps": anchor[1]},
-            "single_particle_reference_cases": [{"integrator": method, "steps": steps} for method, steps in references],
+            "candidate_cases": [{"integrator": method, "steps_per_m": steps_per_m} for method, steps_per_m in candidates],
+            "anchor_case": {"integrator": anchor[0], "steps_per_m": anchor[1]},
+            "single_particle_reference_cases": [{"integrator": method, "steps_per_m": steps_per_m} for method, steps_per_m in references],
             "force_model": "packaged TlF full-potential COMSOL polynomial lens with gravity",
             "tilt_rad": args.tilt,
             "bore": "TiltedBore radius 0.022225 m, z 0.25 to 0.75 m",
@@ -451,7 +461,7 @@ def main() -> None:
         "throughput_record_context": throughput_context,
         "candidate_batch_runs": candidate_runs,
         "disagreement_summary": {
-            "anchor": {"integrator": anchor[0], "steps": anchor[1]},
+            "anchor": {"integrator": anchor[0], "steps_per_m": anchor[1]},
             "anchor_only_ids_vs_intersection_of_other_candidates": anchor_only,
             "intersection_other_candidates_only_ids_vs_anchor": other_only,
             # Retain the original 100k report keys for downstream readers.

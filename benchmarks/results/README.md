@@ -4,6 +4,19 @@ The JSON files in this directory are raw benchmark records. Read each file's
 configuration, timestamp, hardware, and dirty Git state before comparing it
 with another run.
 
+## Current `steps_per_m` validation (2026-09-30)
+
+The five `long-drift-1m-*.json` records, including the
+`-chunk500k` and `-chunk1m` variants, compare one million particles on the
+Ryzen 7 9800X3D and RTX 5070 Ti. They use the full `0.05–0.95 m` COMSOL-fit
+EQL field, a separate `0.25–0.75 m` mechanical bore, gravity and
+16 steps per metre. Each contains both full integration reports, raw timing
+samples, chunk sizes, memory and parity errors. The 1 m and 10 m runs have
+identical EQL step spacing and states at 1 m; the 1–10 m drift is analytic.
+The [current benchmark report](../README.md#current-api-one-million-particles-1-m-versus-10-m-2026-09-30)
+has the timing table and figure. Older files below used the previous global
+`n_steps` setting; their step labels and timing records have not been changed.
+
 The following exploratory runs are retained for traceability but **superseded**:
 
 - `integrator-sweep-128-cpu-cuda-tilt-20260927.json`,
@@ -98,11 +111,11 @@ The maximum difference between the CPU 2,048- and 4,096-step RK4 references
 was 0.023 µm overall and below 0.00001 µm for interior contacts. The CUDA
 1,024-to-2,048-step reference difference was 0.046 µm overall. These values
 give context for the reported errors but are not rigorous error bounds.
-Reproduce the saved CPU convergence run with
-`python benchmarks/run_collision_location_convergence.py --device cpu --particles 512 --steps 16 32 64 128 256 --reference-steps 2048 4096 --repeats 3`.
-The saved CUDA run used
-`--device cuda --particles 512 --steps 32 64 128 --reference-steps 1024 2048 --repeats 1`.
-The script accepts `--particles`, `--steps`, `--reference-steps`,
+The corresponding current-API CPU command is
+`python benchmarks/run_collision_location_convergence.py --device cpu --particles 512 --steps-per-m 16 32 64 128 256 --reference-steps-per-m 2048 4096 --repeats 3`.
+For CUDA, use
+`--device cuda --particles 512 --steps-per-m 32 64 128 --reference-steps-per-m 1024 2048 --repeats 1`.
+The script accepts `--particles`, `--steps-per-m`, `--reference-steps-per-m`,
 `--integrators`, `--tilt`, and `--seed` to extend the convergence sample.
 
 `collision-location-throughput-cpu-10k.json` and

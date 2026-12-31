@@ -1,0 +1,388 @@
+{
+  "created_utc": "2026-09-30T16:52:01.140656+00:00",
+  "worktree_revision": "91fe130a0c0f55fd1e240549b5b77b2e3879ba00",
+  "worktree_dirty": true,
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpu_count": 16,
+    "torch": "2.11.0+cu128",
+    "cuda_available": true,
+    "cuda_device": null
+  },
+  "settings": {
+    "seed": 20260930,
+    "particles": 1000000,
+    "device": "cpu",
+    "dtype": "float64",
+    "steps_per_m": 16.0,
+    "integrator": "dop853",
+    "chunk_size": 500000,
+    "warmups": 1,
+    "repeats": 2
+  },
+  "workload": {
+    "force": "30 kV TlF COMSOL-fit polynomial EQL, full_potential",
+    "field_z_m": [
+      0.05,
+      0.95
+    ],
+    "mechanical_bore_z_m": [
+      0.25,
+      0.75
+    ],
+    "field_guard_radius_m": 0.023225000000000003,
+    "mechanical_bore_radius_m": 0.022225,
+    "gravity_m_s2": [
+      0.0,
+      -9.81,
+      0.0
+    ],
+    "comparison_endpoints_m": [
+      1.0,
+      10.0
+    ],
+    "long_run_saved_z_m": [
+      1.0
+    ]
+  },
+  "record": {
+    "particles": 1000000,
+    "device": "cpu",
+    "chunk_size": 500000,
+    "chunks": 2,
+    "timings": [
+      {
+        "repeat": 0,
+        "propagation_pair_seconds": 102.78708240017295,
+        "workflow_seconds": 102.82672499981709
+      },
+      {
+        "repeat": 1,
+        "propagation_pair_seconds": 102.0286286000628,
+        "workflow_seconds": 102.06957489997149
+      }
+    ],
+    "median_pair_seconds": 102.40785550011788,
+    "parity": [
+      {
+        "repeat": 0,
+        "max_abs_1m_state_parity": 0.0,
+        "max_abs_1_to_10m_exact_drift_error": 4.440892098500626e-16
+      },
+      {
+        "repeat": 1,
+        "max_abs_1m_state_parity": 0.0,
+        "max_abs_1_to_10m_exact_drift_error": 4.440892098500626e-16
+      }
+    ],
+    "peak_process_rss_bytes": 2333962240,
+    "peak_cuda_allocated_bytes": null,
+    "schedule": {
+      "short_integration_report": {
+        "steps_per_m": 16.0,
+        "integrator": "dop853",
+        "collision_detection": "events",
+        "step_schedule": {
+          "counts": [
+            1,
+            4,
+            8,
+            4,
+            1
+          ],
+          "boundary_values": [
+            0.0,
+            0.04999999999999999,
+            0.25,
+            0.75,
+            0.95,
+            1.0
+          ]
+        },
+        "intervals": [
+          {
+            "z_start": 0.0,
+            "z_stop": 0.04999999999999999,
+            "method": "exact",
+            "reason": "constant acceleration propagated analytically",
+            "active_forces": [
+              "Gravity"
+            ],
+            "steps": 1,
+            "dz": 0.04999999999999999,
+            "collision_method": "analytic_constant_acceleration",
+            "scheduled_steps": 1
+          },
+          {
+            "z_start": 0.04999999999999999,
+            "z_stop": 0.25,
+            "method": "dop853",
+            "reason": "active force requires numerical integration",
+            "active_forces": [
+              "Gravity",
+              "LensFrameSegment"
+            ],
+            "steps": 4,
+            "dz": 0.05,
+            "collision_method": "hermite_probes",
+            "scheduled_steps": 4
+          },
+          {
+            "z_start": 0.25,
+            "z_stop": 0.75,
+            "method": "dop853",
+            "reason": "active force requires numerical integration",
+            "active_forces": [
+              "Gravity",
+              "LensFrameSegment"
+            ],
+            "steps": 8,
+            "dz": 0.0625,
+            "collision_method": "hermite_probes",
+            "scheduled_steps": 8
+          },
+          {
+            "z_start": 0.75,
+            "z_stop": 0.95,
+            "method": "dop853",
+            "reason": "active force requires numerical integration",
+            "active_forces": [
+              "Gravity",
+              "LensFrameSegment"
+            ],
+            "steps": 4,
+            "dz": 0.04999999999999999,
+            "collision_method": "hermite_probes",
+            "scheduled_steps": 4
+          },
+          {
+            "z_start": 0.95,
+            "z_stop": 1.0,
+            "method": "exact",
+            "reason": "constant acceleration propagated analytically",
+            "active_forces": [
+              "Gravity"
+            ],
+            "steps": 1,
+            "dz": 0.050000000000000044,
+            "collision_method": "analytic_constant_acceleration",
+            "scheduled_steps": 1
+          }
+        ]
+      },
+      "long_integration_report": {
+        "steps_per_m": 16.0,
+        "integrator": "dop853",
+        "collision_detection": "events",
+        "step_schedule": {
+          "counts": [
+            1,
+            4,
+            8,
+            4,
+            1,
+            1
+          ],
+          "boundary_values": [
+            0.0,
+            0.04999999999999999,
+            0.25,
+            0.75,
+            0.95,
+            1.0,
+            10.0
+          ]
+        },
+        "intervals": [
+          {
+            "z_start": 0.0,
+            "z_stop": 0.04999999999999999,
+            "method": "exact",
+            "reason": "constant acceleration propagated analytically",
+            "active_forces": [
+              "Gravity"
+            ],
+            "steps": 1,
+            "dz": 0.04999999999999999,
+            "collision_method": "analytic_constant_acceleration",
+            "scheduled_steps": 1
+          },
+          {
+            "z_start": 0.04999999999999999,
+            "z_stop": 0.25,
+            "method": "dop853",
+            "reason": "active force requires numerical integration",
+            "active_forces": [
+              "Gravity",
+              "LensFrameSegment"
+            ],
+            "steps": 4,
+            "dz": 0.05,
+            "collision_method": "hermite_probes",
+            "scheduled_steps": 4
+          },
+          {
+            "z_start": 0.25,
+            "z_stop": 0.75,
+            "method": "dop853",
+            "reason": "active force requires numerical integration",
+            "active_forces": [
+              "Gravity",
+              "LensFrameSegment"
+            ],
+            "steps": 8,
+            "dz": 0.0625,
+            "collision_method": "hermite_probes",
+            "scheduled_steps": 8
+          },
+          {
+            "z_start": 0.75,
+            "z_stop": 0.95,
+            "method": "dop853",
+            "reason": "active force requires numerical integration",
+            "active_forces": [
+              "Gravity",
+              "LensFrameSegment"
+            ],
+            "steps": 4,
+            "dz": 0.04999999999999999,
+            "collision_method": "hermite_probes",
+            "scheduled_steps": 4
+          },
+          {
+            "z_start": 0.95,
+            "z_stop": 1.0,
+            "method": "exact",
+            "reason": "constant acceleration propagated analytically",
+            "active_forces": [
+              "Gravity"
+            ],
+            "steps": 1,
+            "dz": 0.050000000000000044,
+            "collision_method": "analytic_constant_acceleration",
+            "scheduled_steps": 1
+          },
+          {
+            "z_start": 1.0,
+            "z_stop": 10.0,
+            "method": "exact",
+            "reason": "constant acceleration propagated analytically",
+            "active_forces": [
+              "Gravity"
+            ],
+            "steps": 1,
+            "dz": 9.0,
+            "collision_method": "analytic_constant_acceleration",
+            "scheduled_steps": 1
+          }
+        ]
+      },
+      "eql_intervals_1m": [
+        {
+          "z_start": 0.04999999999999999,
+          "z_stop": 0.25,
+          "method": "dop853",
+          "reason": "active force requires numerical integration",
+          "active_forces": [
+            "Gravity",
+            "LensFrameSegment"
+          ],
+          "steps": 4,
+          "dz": 0.05,
+          "collision_method": "hermite_probes",
+          "scheduled_steps": 4
+        },
+        {
+          "z_start": 0.25,
+          "z_stop": 0.75,
+          "method": "dop853",
+          "reason": "active force requires numerical integration",
+          "active_forces": [
+            "Gravity",
+            "LensFrameSegment"
+          ],
+          "steps": 8,
+          "dz": 0.0625,
+          "collision_method": "hermite_probes",
+          "scheduled_steps": 8
+        },
+        {
+          "z_start": 0.75,
+          "z_stop": 0.95,
+          "method": "dop853",
+          "reason": "active force requires numerical integration",
+          "active_forces": [
+            "Gravity",
+            "LensFrameSegment"
+          ],
+          "steps": 4,
+          "dz": 0.04999999999999999,
+          "collision_method": "hermite_probes",
+          "scheduled_steps": 4
+        }
+      ],
+      "eql_intervals_10m": [
+        {
+          "z_start": 0.04999999999999999,
+          "z_stop": 0.25,
+          "method": "dop853",
+          "reason": "active force requires numerical integration",
+          "active_forces": [
+            "Gravity",
+            "LensFrameSegment"
+          ],
+          "steps": 4,
+          "dz": 0.05,
+          "collision_method": "hermite_probes",
+          "scheduled_steps": 4
+        },
+        {
+          "z_start": 0.25,
+          "z_stop": 0.75,
+          "method": "dop853",
+          "reason": "active force requires numerical integration",
+          "active_forces": [
+            "Gravity",
+            "LensFrameSegment"
+          ],
+          "steps": 8,
+          "dz": 0.0625,
+          "collision_method": "hermite_probes",
+          "scheduled_steps": 8
+        },
+        {
+          "z_start": 0.75,
+          "z_stop": 0.95,
+          "method": "dop853",
+          "reason": "active force requires numerical integration",
+          "active_forces": [
+            "Gravity",
+            "LensFrameSegment"
+          ],
+          "steps": 4,
+          "dz": 0.04999999999999999,
+          "collision_method": "hermite_probes",
+          "scheduled_steps": 4
+        }
+      ],
+      "long_run_intervals_after_1m": [
+        {
+          "z_start": 1.0,
+          "z_stop": 10.0,
+          "method": "exact",
+          "reason": "constant acceleration propagated analytically",
+          "active_forces": [
+            "Gravity"
+          ],
+          "steps": 1,
+          "dz": 9.0,
+          "collision_method": "analytic_constant_acceleration",
+          "scheduled_steps": 1
+        }
+      ],
+      "eql_dz_identical": true,
+      "downstream_exact": true
+    }
+  }
+}

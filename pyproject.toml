@@ -1,50 +1,46 @@
 [project]
 name = "centrex-trajectories"
-version = "0.5.0"
-description = ""
+version = "0.6.0"
+description = "Simulate and fit molecule trajectories through beamlines with electrostatic and magnetic lenses"
 authors = [{ name = "ograsdijk", email = "o.grasdijk@gmail.com" }]
-requires-python = ">3.11"
+requires-python = ">=3.11"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
 dependencies = [
     "numpy>=2.2.5,<3",
-    "scipy>=1.15.2,<2",
-    "joblib>=1.2.0,<2",
-    "matplotlib>=3.10.1,<4",
-    "numba>=0.61.2,<0.62",
+    "torch>=2.11,<3",
 ]
+
+[project.urls]
+Repository = "https://github.com/ograsdijk/CeNTREX-trajectories"
+"Migration notes" = "https://github.com/ograsdijk/CeNTREX-trajectories/blob/main/MIGRATION.md"
 
 [project.optional-dependencies]
-differentiable = ["torch>=2.11,<3"]
-test = ["pytest>=8,<10"]
-
-[tool.hatch.build.targets.sdist]
-include = [
-    "/centrex_trajectories/**",
-    "/LICENSE",
-    "/README.md",
-    "/pyproject.toml",
-]
-
-[tool.hatch.build.targets.wheel]
-packages = ["centrex_trajectories"]
+# PyTorch is a normal dependency since 0.6.0; kept so that older install commands work
+differentiable = []
+benchmarks = ["joblib>=1.2.0,<2", "matplotlib>=3.10.1,<4", "psutil", "scipy>=1.15.2,<2"]
+plot = ["matplotlib>=3.10.1,<4"]
+test = ["matplotlib>=3.10.1,<4", "pytest>=8,<10", "scipy>=1.15.2,<2"]
 
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["maturin>=1.9.4,<2"]
+build-backend = "maturin"
 
-[[tool.mypy.overrides]]
-module = "matplotlib.*"
-ignore_missing_imports = true
+[tool.maturin]
+manifest-path = "rust/Cargo.toml"
+module-name = "centrex_trajectories._rust"
+# An extension built for development must not end up in the source archive
+exclude = [{ path = "centrex_trajectories/_rust.*", format = "sdist" }]
 
 [[tool.mypy.overrides]]
 module = "scipy.*"
 ignore_missing_imports = true
 
-[[tool.mypy.overrides]]
-module = "joblib.*"
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = "numba.*"
-ignore_missing_imports = true

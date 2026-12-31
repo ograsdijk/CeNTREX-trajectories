@@ -1,271 +1,232 @@
-import os
+"""Scan the CeNTREX beamline with the differentiable propagation API.
 
-import asciichartpy as acp
+The scan compares transmission through a 0.6 m ideal TlF Stark quadrupole
+against a no-lens reference. PyTorch is optional (``pip install '.[differentiable]'``).
+
+Examples::
+
+    python Examples/CeNTREX_beamline.py --device cpu
+    python Examples/CeNTREX_beamline.py --particles 10000 --repeats 10 --device cuda
+    python Examples/CeNTREX_beamline.py --particles 64 --repeats 1 --voltage-points 2 --steps-per-m 24 --device cpu  # smoke run
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+
 import matplotlib.pyplot as plt
 import numpy as np
-from rich.console import Group
-from rich.live import Live
-from rich.panel import Panel
-from rich.progress import (
-    BarColumn,
-    Progress,
-    ProgressColumn,
-    SpinnerColumn,
-    TaskProgressColumn,
-    TextColumn,
-    TimeElapsedColumn,
-    TimeRemainingColumn,
-)
+import torch
 
-from centrex_trajectories import (
-    Force,
-    PropagationOptions,
-    PropagationType,
-    propagate_trajectories,
-    random_generation,
-)
-from centrex_trajectories.beamline_objects import (
+from centrex_trajectories.differentiable import (
+    Bore,
     CircularAperture,
-    ElectrostaticQuadrupoleLens,
+    Gravity,
     RectangularAperture,
-    Section,
+    Segment,
+    StarkQuadrupole,
+    propagate_z_hard,
 )
 from centrex_trajectories.particles import TlF
 
 
-def get_panel(data, title, height=10, format="{:8.5f}"):
-    return Panel(acp.plot(data, {"height": height, "format": format}), title=title)
+IN_TO_M = 0.0254
+LENS_START_M = 1.01
+LENS_RADIUS_M = 1.75 * IN_TO_M / 2
+SOURCE_SIGMA_M = 1.5e-3
+MEAN_VELOCITY_M_S = (0.0, 0.0, 184.0)
+VELOCITY_SIGMA_M_S = (39.4, 39.4, 16.0)
 
 
-class TaskSpeed(ProgressColumn):
-    def render(self, task):
-        if task.speed is None:
-            return ""
-        elif task.speed >= 0.1:
-            return f"{( task.speed or 0 ):.1f}/s"
-        else:
-            return f"{( 1 / task.speed or 0):.1f} s/i"
+class BoreLimitedStarkQuadrupole(StarkQuadrupole):
+    """Limit the ideal Stark force to the physical clear bore."""
+
+    def acceleration(self, time: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
+        inside = torch.linalg.vector_norm(state[:, :2], dim=1) <= self.bore_radius
+        safe_xy = torch.where(inside[:, None], state[:, :2], torch.zeros_like(state[:, :2]))
+        safe_state = torch.cat((safe_xy, state[:, 2:]), dim=1)
+        acceleration = super().acceleration(time, safe_state)
+        return torch.where(inside[:, None], acceleration, torch.zeros_like(acceleration))
 
 
-total_runs = 10
-n_trajectories = 4_000_000
-options = PropagationOptions(verbose=False)
-particle = TlF()
-gravity = Force(0, -9.81 * particle.mass, 0)
-# Ls = np.linspace(0.1, 0.7, 5)
-Ls = [0, 0.6]
-Vs = np.linspace(0, 30e3, 16)
-# Vs = [30e3]
-# Vs = [27.6e3]
-# Vs = [24e3]
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--particles", type=int, default=4_000_000, help="particles per repeat (default: 4,000,000)")
+    parser.add_argument("--repeats", type=int, default=10, help="independent source ensembles (default: 10)")
+    parser.add_argument("--voltage-points", type=int, default=16, help="points from 0 to 30 kV")
+    parser.add_argument(
+        "--lengths", type=float, nargs="+", default=(0.0, 0.6),
+        help="lens lengths in metres; 0 supplies the no-lens reference (default: 0 0.6)",
+    )
+    parser.add_argument("--steps-per-m", type=int, default=256, help="nominal integration steps per metre")
+    parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--plot", action="store_true", help="plot mean gain and standard error")
+    args = parser.parse_args()
+    for name in ("particles", "repeats", "voltage_points", "steps_per_m"):
+        if getattr(args, name) < 1:
+            parser.error(f"--{name.replace('_', '-')} must be positive")
+    if args.device == "cuda" and not torch.cuda.is_available():
+        parser.error("--device cuda requested, but CUDA is unavailable")
+    if any(length < 0 for length in args.lengths) or not any(length == 0 for length in args.lengths):
+        parser.error("--lengths must be nonnegative and include 0 for the no-lens reference")
+    if not any(length > 0 for length in args.lengths):
+        parser.error("--lengths must include at least one positive lens length")
+    return args
 
-fourK = Section(
-    "4K shield",
-    [CircularAperture(0, 0, 1.75 * 0.0254, 0.0254 / 2)],
-    0,
-    (1.75 + 0.25) * 0.0254,
-    False,
-    propagation_type=PropagationType.ballistic,
-)
-fourtyK = Section(
-    "40K shield",
-    [CircularAperture(0, 0, fourK.stop + 1.25 * 0.0254, 0.0254 / 2)],
-    fourK.stop,
-    fourK.stop + (1.25 + 0.25) * 0.0254,
-    False,
-    PropagationType.ballistic,
-)
-bbexit = Section(
-    "Beamsource Exit",
-    [CircularAperture(0, 0, fourtyK.stop + 2.5 * 0.0254, 2 * 0.0254)],
-    fourtyK.stop,
-    fourtyK.stop + (2.5 + 0.75) * 0.0254,
-    False,
-    propagation_type=PropagationType.ballistic,
-)
-spa = Section(
-    "State Prep A",
-    [
-        CircularAperture(0, 0, bbexit.stop + 19.6 * 0.0254, 1.75 * 2 / 0.0254),
+
+def beamline(lens_length: float) -> tuple[float, tuple[object, ...]]:
+    """Return the detector plane and thin apertures from the legacy layout."""
+    four_k_stop = (1.75 + 0.25) * IN_TO_M
+    forty_k_start = four_k_stop
+    forty_k_stop = forty_k_start + (1.25 + 0.25) * IN_TO_M
+    source_start = forty_k_stop
+    source_stop = source_start + (2.5 + 0.75) * IN_TO_M
+    state_prep_start = source_stop
+    state_prep_stop = state_prep_start + (19.6 + 0.375 + 9.625 + 0.375) * IN_TO_M
+
+    lens_stop = LENS_START_M + lens_length
+    interaction_start = lens_stop + 0.82
+    interaction_stop = interaction_start + 3.0
+    detection_start = interaction_stop + 1.01
+    detection_stop = detection_start + 0.01
+    apertures = (
+        CircularAperture(1.75 * IN_TO_M, 0.5 * IN_TO_M),
+        CircularAperture(forty_k_start + 1.25 * IN_TO_M, 0.5 * IN_TO_M),
+        CircularAperture(source_start + 2.5 * IN_TO_M, 2.0 * IN_TO_M),
+        # The source script's 1.75 * 2 / 0.0254 radius is dimensionally
+        # inconsistent; interpret it as a 3.5-inch radius, as in the new API example.
+        CircularAperture(state_prep_start + 19.6 * IN_TO_M, 3.5 * IN_TO_M),
         CircularAperture(
-            0, 0, bbexit.stop + (19.6 + 0.375 + 9.625) * 0.0254, 1.75 / 2 * 0.0254
+            state_prep_start + (19.6 + 0.375 + 9.625) * IN_TO_M,
+            (1.75 / 2) * IN_TO_M,
         ),
-    ],
-    bbexit.stop,
-    bbexit.stop + (19.6 + 0.375 + 9.625 + 0.375) * 0.0254,
-    False,
-    propagation_type=PropagationType.ballistic,
-)
+        RectangularAperture(lens_stop + 0.82 + 0.1, 0.03, 0.03),
+        RectangularAperture(interaction_stop + 1.01 + 0.001, 0.03, 0.03),
+    )
+    assert state_prep_stop > state_prep_start and detection_stop > detection_start
+    return detection_stop, apertures
+
+
+def draw_source(count: int, generator: torch.Generator) -> torch.Tensor:
+    """Draw the legacy Gaussian source, truncated to forward-moving particles."""
+    samples = torch.randn(
+        (count, 6), generator=generator, dtype=torch.float64, device=generator.device
+    )
+    samples[:, :2] *= SOURCE_SIGMA_M
+    samples[:, 2] = 0.0
+    for axis, mean, sigma in zip((3, 4, 5), MEAN_VELOCITY_M_S, VELOCITY_SIGMA_M_S):
+        samples[:, axis] = samples[:, axis] * sigma + mean
+    # z-based propagation requires positive vz; redraw the negligible negative tail.
+    while torch.any(samples[:, 5] <= 0):
+        mask = samples[:, 5] <= 0
+        samples[mask, 5] = (
+            torch.randn(
+                (int(mask.sum()),), generator=generator, dtype=samples.dtype,
+                device=samples.device,
+            )
+            * VELOCITY_SIGMA_M_S[2]
+            + MEAN_VELOCITY_M_S[2]
+        )
+    return samples
+
+
+def simulate(
+    source: torch.Tensor,
+    voltage: float,
+    lens_length: float,
+    *,
+    detector_z: float,
+    apertures: tuple[object, ...],
+    steps_per_m: int,
+    device: torch.device,
+) -> int:
+    forces = [Gravity((0.0, -9.81, 0.0))]
+    volumes = ()
+    if lens_length > 0:
+        lens = BoreLimitedStarkQuadrupole(
+            voltage=voltage, bore_radius=LENS_RADIUS_M, mass=TlF().mass
+        )
+        forces.append(Segment(LENS_START_M, LENS_START_M + lens_length, lens))
+        volumes = (Bore(0.0, 0.0, LENS_START_M, LENS_START_M + lens_length, LENS_RADIUS_M),)
+    with torch.no_grad():
+        result = propagate_z_hard(
+            source.to(device), detector_z, steps_per_m=steps_per_m,
+            forces=forces, apertures=apertures, volumes=volumes,
+        )
+    return int(result.final_state.shape[0])
+
+
+def main() -> None:
+    args = parse_args()
+    device = torch.device(
+        "cuda" if args.device == "cuda" or
+        (args.device == "auto" and torch.cuda.is_available()) else "cpu"
+    )
+    voltages = np.linspace(0.0, 30_000.0, args.voltage_points)
+    lengths = tuple(dict.fromkeys(args.lengths))
+    reference_z, reference_apertures = beamline(0.0)
+    scans = {length: beamline(length) for length in lengths if length > 0}
+    rng = torch.Generator(device=device).manual_seed(args.seed)
+    gains_by_repeat: list[np.ndarray] = []
+
+    print(
+        f"device: {device}; particles/repeat: {args.particles}; repeats: {args.repeats}; "
+        f"steps per metre: {args.steps_per_m}"
+    )
+    for repeat in range(args.repeats):
+        source = draw_source(args.particles, rng)
+        reference_count = simulate(
+            source, 0.0, 0.0, detector_z=reference_z,
+            apertures=reference_apertures, steps_per_m=args.steps_per_m, device=device,
+        )
+        gains_for_repeat = []
+        for length, (detector_z, apertures) in scans.items():
+            counts = []
+            for voltage in voltages:
+                count = simulate(
+                    source, float(voltage), length, detector_z=detector_z,
+                    apertures=apertures, steps_per_m=args.steps_per_m, device=device,
+                )
+                counts.append(count)
+                gain = count / reference_count if reference_count else math.nan
+                print(
+                    f"repeat {repeat + 1}/{args.repeats}: L={length:.1f} m "
+                    f"V={voltage:7.1f} V survivors={count}/{args.particles} "
+                    f"throughput={count / args.particles:.5%} gain={gain:.5g} "
+                    f"(reference={reference_count})"
+                )
+            gains_for_repeat.append(np.asarray(counts, dtype=float) / reference_count
+                                    if reference_count else np.full(len(counts), np.nan))
+        gains_by_repeat.append(np.stack(gains_for_repeat))
+
+    gains = np.stack(gains_by_repeat)
+    mean_gain = gains.mean(axis=0)
+    standard_error = (
+        gains.std(axis=0, ddof=1) / math.sqrt(len(gains))
+        if len(gains) > 1 else np.zeros_like(mean_gain)
+    )
+    print("\nmean gain relative to the no-lens reference:")
+    for length_index, length in enumerate(scans):
+        print(f"L={length:.1f} m")
+        for voltage, mean, error in zip(voltages, mean_gain[length_index], standard_error[length_index]):
+            print(f"  {voltage:7.1f} V  {mean:.6g} +/- {error:.3g}")
+
+    if args.plot:
+        fig, ax = plt.subplots(figsize=(8, 5))
+        for length_index, length in enumerate(scans):
+            ax.errorbar(
+                voltages, mean_gain[length_index], yerr=standard_error[length_index],
+                marker="o", lw=2, label=f"L={length:.1f} m",
+            )
+        ax.set(xlabel="Lens voltage [V]", ylabel="Gain relative to no lens")
+        ax.set_yscale("log")
+        ax.grid(True)
+        ax.legend()
+        fig.tight_layout()
+        plt.show()
+
 
 if __name__ == "__main__":
-    progress = Progress(
-        SpinnerColumn(),
-        TextColumn("{task.description} : {task.fields[value]}", justify="right"),
-        BarColumn(bar_width=None),
-        TaskProgressColumn(show_speed=True),
-        TaskSpeed(),
-        TextColumn("{task.completed} of {task.total}"),
-        "•",
-        TimeElapsedColumn(),
-        TimeRemainingColumn(),
-    )
-    panel = Panel("")
-    group = Group(panel, progress)
-    data = [[]]
-    throughput_list, particles_detected_list = [], []
-    with Live(group, refresh_per_second=30) as live:
-        task_total = progress.add_task("[red]Repeating", total=total_runs, value=None)
-        for repeat in range(total_runs):
-            progress.update(task_total, advance=0, value=f"{repeat+1}")
-            task_L = progress.add_task("[blue]Length scan", total=len(Ls), value=None)
-            origin = random_generation.generate_random_coordinates_normal_circle(
-                1.5e-3, n_trajectories
-            )
-            velocities = random_generation.generate_random_velocities_normal(
-                vx=0,
-                vy=0,
-                vz=184,
-                sigma_vx=39.4,
-                sigma_vy=39.4,
-                sigma_vz=16,
-                number=n_trajectories,
-            )
-            throughput = {}
-            particles_detected = {}
-            for L in Ls:
-                progress.update(task_L, advance=0, value=f"{L} m")
-                task_V = progress.add_task(
-                    "[green]Voltage scan", total=len(Vs), value=None
-                )
-                _throughput = []
-                _particles_detected = []
-                for V in Vs:
-                    progress.update(task_V, advance=0, value=f"{V:.1f} V")
-                    if L == 0:
-                        V = 0
-                    eql = ElectrostaticQuadrupoleLens(
-                        "Electrostatic Lens",
-                        [],
-                        1.01,
-                        1.01 + L,
-                        V,
-                        1.75 * 0.0254 / 2,
-                        False,
-                    )
-                    interaction = Section(
-                        "Interaction",
-                        [RectangularAperture(0, 0, eql.stop + 0.82 + 0.1, 0.03, 0.03)],
-                        eql.stop + 0.82,
-                        eql.stop + 0.82 + 3,
-                        True,
-                        propagation_type=PropagationType.ballistic,
-                        force=None,
-                    )
-                    det = Section(
-                        "Detection",
-                        [
-                            RectangularAperture(
-                                0, 0, interaction.stop + 1.01 + 0.001, 0.03, 0.03
-                            )
-                        ],
-                        interaction.stop + 1.01,
-                        interaction.stop + 1.01 + 0.01,
-                        False,
-                        PropagationType.ballistic,
-                        force=None,
-                    )
-                    # sections = [fourK, fourtyK, bbexit, spa, interaction, det]
-                    sections = [fourK, fourtyK, bbexit, spa, eql, interaction, det]
-                    section_data, trajectories = propagate_trajectories(
-                        sections,
-                        origin,
-                        velocities,
-                        particle,
-                        force=gravity,
-                        options=options,
-                    )
-
-                    section = section_data[-1]
-                    thru = (
-                        section.nr_trajectories - section.nr_collisions
-                    ) / n_trajectories
-                    print(f"L = {L}, V = {V:.1f} => througput = {thru:.5%}")
-                    _particles_detected.append(
-                        section.nr_trajectories - section.nr_collisions
-                    )
-                    _throughput.append(
-                        (section.nr_trajectories - section.nr_collisions)
-                        / n_trajectories
-                    )
-                    progress.update(task_V, advance=1)
-                    if L == 0:
-                        break
-                    width = int(0.9 * os.get_terminal_size().columns // len(Vs))
-                    for _ in range(width):
-                        data[-1].append(
-                            _particles_detected[-1] / particles_detected[0][0]
-                        )
-                    if len(_throughput) == len(Vs):
-                        data.append([])
-                    group.renderables[0] = get_panel(
-                        data, title="Gain ", height=15, format="{:5.1f}"
-                    )
-                particles_detected[L] = np.asarray(_particles_detected)
-                throughput[L] = np.asarray(_throughput)
-                progress.update(task_L, advance=1)
-                progress.remove_task(task_V)
-            throughput_list.append(throughput)
-            particles_detected_list.append(particles_detected)
-            progress.update(task_total, advance=1)
-            progress.remove_task(task_L)
-
-    fig, ax = plt.subplots(figsize=(8, 5))
-    for throughput, particles_detected in zip(throughput_list, particles_detected_list):
-        for L in throughput.keys():
-            if L == 0:
-                continue
-
-            gain = particles_detected[L] / particles_detected[0][0]
-            sigma = (gain) ** 2 * (
-                particles_detected[L] / particles_detected[L] ** 2
-                + particles_detected[0][0] / particles_detected[0][0] ** 2
-            )
-            sigma = np.sqrt(sigma)
-
-            p = ax.errorbar(Vs, gain, yerr=sigma, lw=2, label=f"L={L:.1f}")
-            ax.fill_between(
-                Vs, gain - sigma, gain + sigma, color=p[0].get_color(), alpha=0.5
-            )
-    ax.grid(True)
-    ax.legend()
-    ax.set_yscale("log")
-
-    ys = []
-    yerrs = []
-    for throughput, particles_detected in zip(throughput_list, particles_detected_list):
-        for L in throughput.keys():
-            if L == 0:
-                continue
-
-            gain = particles_detected[L] / particles_detected[0][0]
-            sigma = (gain) ** 2 * (
-                particles_detected[L] / particles_detected[L] ** 2
-                + particles_detected[0][0] / particles_detected[0][0] ** 2
-            )
-            sigma = np.sqrt(sigma)
-            ys.append(gain)
-            yerrs.append(sigma)
-
-    sigmas = np.std(ys, axis=0) / np.sqrt(len(throughput_list))
-    ymeans = np.mean(ys, axis=0)
-    # print(ys.shape, Vs.shape)
-
-    fig, ax = plt.subplots(figsize=(8, 5))
-    p = ax.errorbar(Vs, ymeans, yerr=sigmas, lw=2, label=f"L={L:.1f}")
-    ax.fill_between(
-        Vs, ymeans - sigmas, ymeans + sigmas, color=p[0].get_color(), alpha=0.5
-    )
-    ax.grid(True)
-    ax.legend()
-    ax.set_yscale("log")
-    plt.show()
+    main()

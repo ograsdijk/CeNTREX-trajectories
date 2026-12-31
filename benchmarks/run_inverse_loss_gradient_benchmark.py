@@ -124,7 +124,7 @@ def _target_and_fits(target_path: Path, fit_path: Path) -> tuple[torch.Tensor, d
         or config.get("dtype") != "float64"
         or config.get("source_generator") != "production_scale_laser_fit.make_source"
         or shared_target.get("integrator") != "dop853"
-        or shared_target.get("steps") != 64
+        or shared_target.get("steps_per_m", shared_target.get("steps")) != 64
         or shared_target.get("parameters") != "truth"
         or shared_target.get("scope") != "all one million validation particles"
     ):
@@ -170,12 +170,13 @@ def _target_and_fits(target_path: Path, fit_path: Path) -> tuple[torch.Tensor, d
 
     params: dict[str, dict[str, Any]] = {}
     for item in fit_run.get("fits", []):
-        label = f"{item.get('integrator')}/{item.get('steps')}"
+        steps_per_m = item.get("steps_per_m", item.get("steps"))
+        label = f"{item.get('integrator')}/{steps_per_m}"
         if label in {"dop853/16", "dop853/32"}:
             fitted = item.get("fitted", {})
             params[label] = {
                 "integrator": item["integrator"],
-                "steps": int(item["steps"]),
+                "steps_per_m": float(steps_per_m),
                 "source_y_offset_mm": float(fitted["source_y_offset_mm"]),
                 "voltage_ratio": float(fitted["voltage_ratio"]),
             }
@@ -208,8 +209,8 @@ def _prepare_context(device: torch.device, dtype: torch.dtype, severity: str):
 
 def _run_objective(chunks, target: torch.Tensor, context, parameters: dict[str, Any]):
     integrator = parameters["integrator"]
-    steps = parameters["steps"]
-    args = convergence.make_fit_args(integrator, steps)
+    steps_per_m = parameters["steps_per_m"]
+    args = convergence.make_fit_args(integrator, steps_per_m)
     heights, edges, aperture, volumes = context
     y_offset = torch.nn.Parameter(torch.tensor(
         parameters["source_y_offset_mm"], device=target.device, dtype=target.dtype
@@ -268,7 +269,7 @@ def _timed_case(device_source: torch.Tensor, target: torch.Tensor, *, device: to
     return {
         "device": str(device),
         "integrator": parameters["integrator"],
-        "steps": parameters["steps"],
+        "steps_per_m": parameters["steps_per_m"],
         "fixed_fit_parameters": {
             "source_y_offset_mm": parameters["source_y_offset_mm"],
             "voltage_ratio": parameters["voltage_ratio"],
@@ -292,8 +293,8 @@ def _parity(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     output = []
     groups: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for item in results:
-        groups.setdefault((item["integrator"], int(item["steps"])), []).append(item)
-    for (integrator, steps), group in groups.items():
+        groups.setdefault((item["integrator"], float(item["steps_per_m"])), []).append(item)
+    for (integrator, steps_per_m), group in groups.items():
         reference = group[0]
         ref_loss = median(reference["loss_samples"])
         ref_gradient = [median(values) for values in zip(*reference["gradient_samples"])]
@@ -302,7 +303,7 @@ def _parity(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
             gradient = [median(values) for values in zip(*item["gradient_samples"])]
             output.append({
                 "integrator": integrator,
-                "steps": steps,
+                "steps_per_m": steps_per_m,
                 "reference_case": {
                     "device": reference["device"],
                     "chunk_size": reference["chunk_size"],
@@ -473,7 +474,7 @@ def main() -> None:
                 "target_sha256": hashlib.sha256(target_cpu.contiguous().numpy().view(np.uint8)).hexdigest(),
                 "shape": list(target_cpu.shape),
                 "integrator": "dop853",
-                "steps": 64,
+                "steps_per_m": 64,
                 "parameters": {"source_y_offset_mm": 0.7, "voltage_ratio": 1.0},
             },
             "physics_and_observable": {
@@ -559,7 +560,7 @@ def main() -> None:
                         "device": device_name,
                         "parameter_label": label,
                         "integrator": parameters["integrator"],
-                        "steps": parameters["steps"],
+                        "steps_per_m": parameters["steps_per_m"],
                         "chunk_size": chunk_size,
                         "status": "failed",
                         "reason": "CUDA out of memory",
@@ -579,7 +580,7 @@ def main() -> None:
                         "device": device_name,
                         "parameter_label": label,
                         "integrator": parameters["integrator"],
-                        "steps": parameters["steps"],
+                        "steps_per_m": parameters["steps_per_m"],
                         "chunk_size": chunk_size,
                         "status": "failed",
                         "reason": "CUDA out of memory",

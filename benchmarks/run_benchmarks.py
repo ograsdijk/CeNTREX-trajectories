@@ -99,37 +99,21 @@ def _reference_harmonic_x(
     return result, flight_time
 
 
-def _existing_numpy_harmonic(
+def _numpy_harmonic(
     state: np.ndarray, z_stop: float, omega: float, n_steps: int
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Call the repository's existing vectorized fixed-step ODE implementation."""
-    from centrex_trajectories.data_structures import Force
-    from centrex_trajectories.propagation_ode_vectorized import (
-        ode_fun_batch,
-        rk4_batch_fixed_steps,
-    )
+    """Integrate with a NumPy fixed-step RK4 reference."""
+    try:
+        from .scipy_reference import rk4_fixed_steps
+    except ImportError:  # direct script execution
+        from scipy_reference import rk4_fixed_steps
 
-    mass = 1.0
+    def acceleration(current: np.ndarray) -> np.ndarray:
+        result = np.zeros((current.shape[0], 3))
+        result[:, 0] = -(omega**2) * current[:, 0]
+        return result
 
-    def force(
-        time: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        del time, y, z
-        return -mass * omega**2 * x, np.zeros_like(x), np.zeros_like(x)
-
-    saved_times, saved_states, _ = rk4_batch_fixed_steps(
-        ode_fun_batch,
-        np.zeros(state.shape[0], dtype=np.float64),
-        z_stop,
-        state,
-        n_steps,
-        1,
-        mass,
-        force,
-        Force(0.0, 0.0, 0.0),
-        (),
-    )
-    return saved_states[-1], saved_times[-1]
+    return rk4_fixed_steps(state, z_stop, acceleration, n_steps)
 
 
 def _sync(torch: Any, device: str) -> None:
@@ -202,13 +186,13 @@ def _numpy_case(n: int, state: np.ndarray, z_stop: float, warmup: int, repeats: 
     harmonic_state: np.ndarray | None = None
     harmonic_time: np.ndarray | None = None
     for _ in range(warmup):
-        harmonic_state, harmonic_time = _existing_numpy_harmonic(
+        harmonic_state, harmonic_time = _numpy_harmonic(
             state, z_stop, omega, 128
         )
     harmonic_timings: list[float] = []
     for _ in range(repeats):
         start = time.perf_counter()
-        harmonic_state, harmonic_time = _existing_numpy_harmonic(
+        harmonic_state, harmonic_time = _numpy_harmonic(
             state, z_stop, omega, 128
         )
         harmonic_timings.append(time.perf_counter() - start)
@@ -241,7 +225,7 @@ def _numpy_case(n: int, state: np.ndarray, z_stop: float, warmup: int, repeats: 
             "plane_count": len(scan_planes),
         },
         "harmonic_force": {
-            "backend": "centrex_trajectories.propagation_ode_vectorized.rk4_batch_fixed_steps",
+            "backend": "benchmarks.scipy_reference.rk4_fixed_steps",
             "device": "cpu",
             "particles": n,
             "component": {"type": "HarmonicForce", "omega2_s-2": [omega**2, 0.0, 0.0]},
@@ -296,7 +280,7 @@ def _torch_case(
         return backend.propagate_z(
             source,
             z_stop,
-            n_steps=128,
+            steps_per_m=128,
             forces=(),
             apertures=(),
         )
@@ -336,7 +320,7 @@ def _torch_case(
                 backend.propagate_z(
                     state,
                     plane,
-                    n_steps=128,
+                    steps_per_m=128,
                     forces=(),
                     apertures=(),
                 )
@@ -349,7 +333,8 @@ def _torch_case(
         "device": device,
         "dtype": str(dtype).replace("torch.", ""),
         "particles": n,
-        "n_steps": 128,
+        "steps_per_m": 128,
+        "integration_report": result.integration_report.to_dict(),
         "setup_seconds": setup_seconds,
         "forward": forward_times,
         "forward_backward": gradient_times,
@@ -382,7 +367,7 @@ def _torch_case(
             return backend.propagate_z(
                 state,
                 z_stop,
-                n_steps=128,
+                steps_per_m=128,
                 forces=(harmonic_force,),
                 apertures=(),
             )
@@ -397,7 +382,8 @@ def _torch_case(
         "dtype": str(dtype).replace("torch.", ""),
         "particles": n,
         "component": {"type": "HarmonicForce", "omega2_s-2": [omega**2, 0.0, 0.0]},
-        "n_steps": 128,
+        "steps_per_m": 128,
+        "integration_report": harmonic_result.integration_report.to_dict(),
         "forward": harmonic_times,
         "accuracy_vs_analytic": {
             "max_abs_position_m": float(
@@ -431,29 +417,25 @@ def _lens_case(
     repeats: int,
     scipy_cores: int,
 ) -> list[dict[str, Any]]:
-    """Compare legacy per-particle SciPy ODE and batched differentiable Stark lens."""
-    from centrex_trajectories.beamline_objects import ElectrostaticQuadrupoleLens
-    from centrex_trajectories.data_structures import Coordinates, Force, Velocities
+    """Compare per-particle SciPy ODE and batched differentiable Stark lens."""
     from centrex_trajectories.differentiable import Segment, StarkQuadrupole
     from centrex_trajectories.particles import TlF
-    from centrex_trajectories.propagation_ode import propagate_ODE_trajectories
-    from centrex_trajectories.propagation_options import PropagationOptions
+
+    try:
+        from .scipy_reference import ConstantAcceleration, StarkQuadrupoleAcceleration, propagate
+    except ImportError:  # direct script execution
+        from scipy_reference import ConstantAcceleration, StarkQuadrupoleAcceleration, propagate
 
     mass = TlF().mass
     z_stop = 1.5
     lens_start, lens_stop = 0.25, 0.75
     voltage, bore_radius = 30000.0, 0.022225
-    legacy_setup_start = time.perf_counter()
-    legacy_lens = ElectrostaticQuadrupoleLens(
-        "benchmark Stark quadrupole", [], lens_start, lens_stop, voltage, bore_radius
+    setup_start = time.perf_counter()
+    lens_acceleration = StarkQuadrupoleAcceleration(
+        voltage, bore_radius, mass, StarkQuadrupole(voltage, bore_radius, mass).stark_coefficients
     )
-    legacy_setup_seconds = time.perf_counter() - legacy_setup_start
-
-    def zero_force(
-        time: float, x: float, y: float, z: float
-    ) -> tuple[float, float, float]:
-        del time, x, y, z
-        return (0.0, 0.0, 0.0)
+    scipy_setup_seconds = time.perf_counter() - setup_start
+    free = ConstantAcceleration()
 
     def scipy_forward() -> tuple[np.ndarray, np.ndarray, int]:
         # Solve each physical region separately. This forces solve_ivp to land
@@ -463,35 +445,23 @@ def _lens_case(
         times = np.zeros(n, dtype=np.float64)
         failures = 0
         for plane, force_fn in (
-            (lens_start, zero_force),
-            (lens_stop, legacy_lens.force_fast_scalar),
-            (z_stop, zero_force),
+            (lens_start, free),
+            (lens_stop, lens_acceleration),
+            (z_stop, free),
         ):
-            trajectories = propagate_ODE_trajectories(
-                times,
-                Coordinates(current[:, 0], current[:, 1], current[:, 2]),
-                Velocities(current[:, 3], current[:, 4], current[:, 5]),
-                plane,
-                mass,
-                force_fn,
-                Force(0.0, 0.0, 0.0),
-                options=PropagationOptions(n_cores=scipy_cores, verbose=False),
-            )
-            failures += sum(not trajectory.success for trajectory in trajectories)
-            current = np.stack([trajectory.y[:, -1] for trajectory in trajectories])
-            times = np.asarray([trajectory.t[-1] for trajectory in trajectories])
+            current, times, _ = propagate(times, current, plane, force_fn, workers=scipy_cores)
         return current, times, failures
 
     scipy_timing = _timed(scipy_forward, torch, "cpu", warmup, repeats)
     scipy_result = scipy_forward()
     scipy_state, scipy_final_time, failures = scipy_result
     scipy_record = {
-        "backend": "legacy scipy.solve_ivp per-particle ODE",
+        "backend": "scipy.solve_ivp per-particle ODE",
         "device": "cpu",
         "particles": n,
         "solver": f"RK45, rtol=1e-7, atol=1e-7, joblib n_cores={scipy_cores}",
         "n_cores": scipy_cores,
-        "setup_seconds": legacy_setup_seconds,
+        "setup_seconds": scipy_setup_seconds,
         "forward": scipy_timing,
         "failed_trajectories": failures,
         "retained_input_bytes": int(state_np.nbytes),
@@ -515,7 +485,7 @@ def _lens_case(
                 return backend.propagate_z(
                     state,
                     z_stop,
-                    n_steps=256,
+                    steps_per_m=256,
                     forces=(lens_segment,),
                     apertures=(),
                 )
@@ -539,7 +509,7 @@ def _lens_case(
                     backend.propagate_z(
                         state,
                         z_stop,
-                        n_steps=256,
+                        steps_per_m=256,
                         forces=(
                             Segment(
                                 lens_start,
@@ -569,7 +539,8 @@ def _lens_case(
                     "active_z_m": [lens_start, lens_stop],
                     "detector_z_m": z_stop,
                 },
-                "n_steps_nominal_full_range": 256,
+                "steps_per_m": 256,
+                "integration_report": result.integration_report.to_dict(),
                 "setup_seconds": setup_seconds,
                 "forward": timing,
                 "voltage_scan": {
@@ -582,7 +553,7 @@ def _lens_case(
                     ),
                 },
                 "failed_trajectories": 0,
-                "accuracy_vs_legacy_scipy": {
+                "accuracy_vs_scipy": {
                     "max_abs_position_m": float(np.max(np.abs(difference[:, :3]))),
                     "rms_position_m": float(np.sqrt(np.mean(difference[:, :3] ** 2))),
                     "max_abs_velocity_m_per_s": float(np.max(np.abs(difference[:, 3:]))),
@@ -618,25 +589,20 @@ def _polynomial_lens_case(
     include_hard_events: bool = False,
 ) -> list[dict[str, Any]]:
     """Compare parallel SciPy and tensor propagation for the COMSOL-fit polynomial lens."""
-    from functools import partial
-
-    from centrex_trajectories.beamline_objects import (
-        Bore as LegacyBore,
-        ElectrostaticLensPolynomial,
-        lens_coeffs_default,
-    )
-    from centrex_trajectories.data_structures import Coordinates, Force, Velocities
     from centrex_trajectories.differentiable import (
         Bore,
         DoubleRichardsProfile,
         PolynomialElectrostaticLens,
         Segment,
     )
+    from centrex_trajectories.lens_data import lens_coeffs_default
     from centrex_trajectories.particles import TlF
-    from centrex_trajectories.polynomials import Polynomial2D
-    from centrex_trajectories.propagation_ode import propagate_ODE_trajectories
-    from centrex_trajectories.propagation_options import PropagationOptions
     from centrex_trajectories.utils import double_richards_symmetric
+
+    try:
+        from .scipy_reference import ConstantAcceleration, PolynomialLensAcceleration, propagate
+    except ImportError:  # direct script execution
+        from scipy_reference import ConstantAcceleration, PolynomialLensAcceleration, propagate
 
     mass = TlF().mass
     z_stop = 1.5
@@ -653,22 +619,11 @@ def _polynomial_lens_case(
         "B": 199.16917527732758,
         "nu": 3.3589614392622846,
     }
-    legacy_profile = partial(double_richards_symmetric, **profile_parameters)
-    legacy_bore = LegacyBore(0.0, 0.0, lens_start, lens_stop - lens_start, bore_radius)
-    legacy_lens = ElectrostaticLensPolynomial(
-        "benchmark polynomial COMSOL lens",
-        [legacy_bore],
-        lens_start,
-        lens_stop,
-        voltage,
-        bore_radius,
-        potential_xy=Polynomial2D(kx=6, ky=6, coeffs=lens_coeffs_default),
-        potential_z=lambda z: legacy_profile(z - lens_middle),
-    )
     tensor_profile = DoubleRichardsProfile(**profile_parameters)
-    tensor_force = PolynomialElectrostaticLens.from_legacy(
-        legacy_lens,
-        mass=mass,
+    tensor_force = PolynomialElectrostaticLens(
+        voltage,
+        lens_coeffs_default,
+        mass,
         potential_z=lambda z: tensor_profile(z - lens_middle),
         potential_z_derivative=lambda z: tensor_profile.derivative(z - lens_middle),
         legacy_force="fast",
@@ -676,42 +631,28 @@ def _polynomial_lens_case(
     tensor_segment = Segment(lens_start, lens_stop, tensor_force)
     tensor_bore = Bore(0.0, 0.0, lens_start, lens_stop, bore_radius)
 
-    def zero_force(
-        time: float, x: float, y: float, z: float
-    ) -> tuple[float, float, float]:
-        del time, x, y, z
-        return (0.0, 0.0, 0.0)
+    lens_acceleration = PolynomialLensAcceleration(
+        voltage,
+        lens_coeffs_default,
+        mass,
+        tensor_force.stark_coefficients,
+        lambda z: double_richards_symmetric(z - lens_middle, **profile_parameters),
+    )
+    free = ConstantAcceleration()
 
     def scipy_forward() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         active_ids = np.arange(n, dtype=np.int64)
         current = state_np.copy()
         times = np.zeros(n, dtype=np.float64)
-        for plane, force_fn, events in (
-            (lens_start, zero_force, ()),
-            (lens_stop, legacy_lens.force_fast_scalar, (legacy_bore.collision_event_function,)),
-            (z_stop, zero_force, ()),
+        for plane, force_fn, radius in (
+            (lens_start, free, None),
+            (lens_stop, lens_acceleration, bore_radius),
+            (z_stop, free, None),
         ):
-            trajectories = propagate_ODE_trajectories(
-                times,
-                Coordinates(current[:, 0], current[:, 1], current[:, 2]),
-                Velocities(current[:, 3], current[:, 4], current[:, 5]),
-                plane,
-                mass,
-                force_fn,
-                Force(0.0, 0.0, 0.0),
-                events=list(events),
-                options=PropagationOptions(n_cores=scipy_cores, verbose=False),
+            current, times, hit = propagate(
+                times, current, plane, force_fn, bore_radius=radius, workers=scipy_cores
             )
-            reached_plane = np.asarray(
-                [np.isclose(trajectory.y[2, -1], plane, rtol=0.0, atol=1e-10)
-                 for trajectory in trajectories],
-                dtype=bool,
-            )
-            current = np.stack([trajectory.y[:, -1] for trajectory in trajectories])
-            times = np.asarray([trajectory.t[-1] for trajectory in trajectories])
-            active_ids = active_ids[reached_plane]
-            current = current[reached_plane]
-            times = times[reached_plane]
+            active_ids, current, times = active_ids[~hit], current[~hit], times[~hit]
             if active_ids.size == 0:
                 break
         return active_ids, current, times
@@ -721,7 +662,7 @@ def _polynomial_lens_case(
     scipy_survival = np.zeros(n, dtype=bool)
     scipy_survival[scipy_ids] = True
     scipy_record = {
-        "backend": "legacy scipy.solve_ivp per-particle polynomial lens ODE",
+        "backend": "scipy.solve_ivp per-particle polynomial lens ODE",
         "device": "cpu",
         "particles": n,
         "solver": f"RK45, rtol=1e-7, atol=1e-7, joblib n_cores={scipy_cores}, LokyBackend",
@@ -734,7 +675,7 @@ def _polynomial_lens_case(
     }
     common_params = {
         "model": "COMSOL-fit PolynomialElectrostaticLens using package lens_coeffs_default",
-        "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.beamline_objects.lens_coeffs_default",
+        "transverse_coefficients_source": "Examples/CeNTREX lens test extended beamline comsol field.ipynb potential_xy_coefficients; numerically identical to centrex_trajectories.lens_data.lens_coeffs_default",
         "axial_profile_source": "same notebook args_double_richards",
         "axial_profile_parameters": profile_parameters,
         "axial_profile_coordinate_origin_m": lens_middle,
@@ -742,7 +683,7 @@ def _polynomial_lens_case(
         "lens_z_bounds_m": [lens_start, lens_stop],
         "bore": {"center_m": [0.0, 0.0], "radius_m": bore_radius,
                  "collision_model": "finite cylindrical side wall; no end caps"},
-        "legacy_force": "fast (matches propagation force_fast_scalar; ignores axial-force approximation)",
+        "force_model": "fast (transverse force only; ignores the axial field)",
         "input_distribution": input_distribution,
     }
     records = [{**scipy_record, **common_params}]
@@ -752,12 +693,12 @@ def _polynomial_lens_case(
             continue
         state = torch.as_tensor(state_np, dtype=dtype, device=selected_device)
 
-        def tensor_forward(n_steps: int = 256, record_path: bool = False) -> Any:
+        def tensor_forward(steps_per_m: float = 256, record_path: bool = False) -> Any:
             with torch.no_grad():
                 return backend.propagate_z(
                     state,
                     z_stop,
-                    n_steps=n_steps,
+                    steps_per_m=steps_per_m,
                     forces=(tensor_segment,),
                     volumes=(tensor_bore,),
                     record_path=record_path,
@@ -878,7 +819,8 @@ def _polynomial_lens_case(
                 )
                 convergence_time = convergence_result.final_time.detach().cpu().numpy()
                 step_convergence.append({
-                    "n_steps": convergence_steps,
+                    "steps_per_m": convergence_steps,
+                    "integration_report": convergence_result.integration_report.to_dict(),
                     "forward": convergence_timing,
                     "survivors": int(convergence_ids.size),
                     "common_survivors": int(convergence_common_ids.size),
@@ -918,9 +860,10 @@ def _polynomial_lens_case(
             "forward": timing,
             "survivors": int(actual_ids.size),
             "rejected_by_bore": int(n - actual_ids.size),
-            "accuracy_vs_legacy_scipy_on_common_survivors": errors,
+            "accuracy_vs_scipy_on_common_survivors": errors,
+            "integration_report": result.integration_report.to_dict(),
             "collision_disagreement_diagnostics": collision_margin_diagnostics,
-            **({"step_convergence_vs_legacy_scipy": step_convergence} if step_convergence else {}),
+            **({"step_convergence_vs_scipy": step_convergence} if step_convergence else {}),
             "peak_memory_bytes": (
                 int(torch.cuda.max_memory_allocated(selected_device))
                 if selected_device.startswith("cuda") else None
@@ -935,7 +878,8 @@ def _polynomial_lens_case(
                     return backend.propagate_z_hard(
                         state,
                         z_stop,
-                        n_steps=256,
+                        backend="torch",
+                        steps_per_m=256,
                         forces=(tensor_segment,),
                         volumes=(tensor_bore,),
                         collision_detection="events",
@@ -955,6 +899,7 @@ def _polynomial_lens_case(
                 "survivors": int(hard_ids.size),
                 "rejected_by_bore": int(n - hard_ids.size),
                 "survivor_id_parity_with_dense": bool(np.array_equal(hard_ids, actual_ids)),
+                "integration_report": hard_result.integration_report.to_dict(),
                 "scipy_only_survivor_ids": np.setdiff1d(scipy_ids, hard_ids).tolist(),
                 "tensor_only_survivor_ids": np.setdiff1d(hard_ids, scipy_ids).tolist(),
                 **common_params,
@@ -990,7 +935,7 @@ def _large_forward_case(
             return backend.propagate_z(
                 state,
                 1.0,
-                n_steps=128,
+                steps_per_m=128,
                 forces=forces,
                 apertures=(),
             )
@@ -1008,11 +953,11 @@ def _large_forward_case(
     final_time = result.final_time.detach().cpu().numpy()
     numpy_comparison: dict[str, Any] | None = None
     if harmonic:
-        numpy_forward = lambda: _existing_numpy_harmonic(state_np, 1.0, 30.0, 128)
+        numpy_forward = lambda: _numpy_harmonic(state_np, 1.0, 30.0, 128)
         numpy_timing = _timed(numpy_forward, torch, "cpu", warmup, repeats)
         numpy_state, numpy_time = numpy_forward()
         numpy_comparison = {
-            "backend": "centrex_trajectories.propagation_ode_vectorized.rk4_batch_fixed_steps",
+            "backend": "benchmarks.scipy_reference.rk4_fixed_steps",
             "device": "cpu",
             "dtype": "float64",
             "n_steps": 128,
@@ -1038,7 +983,7 @@ def _large_forward_case(
         "dtype": str(dtype).replace("torch.", ""),
         "particles": n,
         "workload": "harmonic endpoint forward" if harmonic else "drift endpoint forward",
-        "n_steps": 128,
+        "steps_per_m": 128,
         "requested_sample_planes": "start and final plane only",
         "setup_seconds": setup_seconds,
         "forward": timing,
@@ -1105,10 +1050,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "polynomial_lens_particles": args.polynomial_lens_particles,
             "polynomial_collision_particles": args.polynomial_collision_particles,
             "lens_method": (
-                "TlF electrostatic quadrupole: legacy SciPy RK45 vs batched "
+                "TlF electrostatic quadrupole: SciPy RK45 vs batched "
                 "StarkQuadrupole, z=0 to 1.5 m, lens active from 0.25 to 0.75 m"
             ),
-            "legacy_scipy_n_cores": args.scipy_cores,
+            "scipy_n_cores": args.scipy_cores,
             "polynomial_lens_method": (
                 "TlF COMSOL-fit PolynomialElectrostaticLens with DoubleRichardsProfile "
                 "and finite Bore, z=0 to 1.5 m, lens active from 0.25 to 0.75 m"
@@ -1174,7 +1119,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 )
             except Exception as exc:
                 result["skipped"].append(
-                    {"backend": "legacy_scipy_vs_differentiable_stark_lens",
+                    {"backend": "scipy_vs_differentiable_stark_lens",
                      "device": "cpu and cuda", "particles": n,
                      "reason": f"{type(exc).__name__}: {exc}"}
                 )
@@ -1196,7 +1141,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 )
             except Exception as exc:
                 result["skipped"].append(
-                    {"backend": "legacy_scipy_vs_differentiable_polynomial_lens_bore_stress",
+                    {"backend": "scipy_vs_differentiable_polynomial_lens_bore_stress",
                      "device": "cpu and cuda", "particles": n,
                      "reason": f"{type(exc).__name__}: {exc}"}
                 )
@@ -1213,7 +1158,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 )
             except Exception as exc:
                 result["skipped"].append(
-                    {"backend": "legacy_scipy_vs_differentiable_polynomial_lens",
+                    {"backend": "scipy_vs_differentiable_polynomial_lens",
                      "device": "cpu and cuda", "particles": n,
                      "reason": f"{type(exc).__name__}: {exc}"}
                 )
@@ -1251,7 +1196,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     )
     else:
         result["skipped"].append(
-            {"backend": "legacy_scipy_vs_differentiable_stark_lens",
+            {"backend": "scipy_vs_differentiable_stark_lens",
              "device": "cpu and cuda", "particles": args.lens_particles,
              "reason": torch_unavailable}
         )
@@ -1276,7 +1221,7 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument(
         "--scipy-cores", type=int, default=8,
-        help="joblib workers for each legacy SciPy lens batch (default: common lens example setting, 8)",
+        help="joblib workers for each SciPy lens batch (default: common lens example setting, 8)",
     )
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--dtype", choices=["float32", "float64"], default="float64")

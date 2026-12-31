@@ -142,7 +142,7 @@ def test_hard_propagation_observation_uses_active_plane_ids():
     result = propagate_z_hard(
         initial,
         1.0,
-        n_steps=4,
+        steps_per_m=4,
         particle_ids=torch.tensor([55, 55]),
         apertures=(aperture,),
         z_save=(0.5,),

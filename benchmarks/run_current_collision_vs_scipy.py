@@ -1,4 +1,4 @@
-"""Compare current dense event checks with parallel legacy SciPy on one lens.
+"""Compare current dense event checks with parallel SciPy on one lens.
 
 Run from the repository root::
 

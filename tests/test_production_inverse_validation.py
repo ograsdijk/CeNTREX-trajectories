@@ -123,7 +123,7 @@ def _prediction(
     result = propagate_z(
         initial,
         1.0,
-        n_steps=32,
+        steps_per_m=32,
         forces=(Segment(0.18, 0.68, lens),),
         apertures=(CircularAperture(0.12, 0.014),),
         volumes=(Bore(0.0, 0.0, 0.25, 0.62, bore_radius),),
@@ -259,7 +259,7 @@ def test_physical_laser_observation_uses_survival_at_its_plane():
     result = propagate_z(
         initial,
         1.0,
-        n_steps=16,
+        steps_per_m=16,
         z_save=(0.5,),
         apertures=(CircularAperture(0.8, 0.001, center=(0.1, 0.0)),),
         smooth_width=0.001,

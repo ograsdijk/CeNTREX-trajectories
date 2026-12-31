@@ -36,7 +36,7 @@ def test_near_wall_contact_converges_with_field_evaluation_guard():
         model = _make_physics(torch, backend, "cpu", torch.float64,
                               "full_potential", method, 0.05, 0.95, 0.005)
         result = backend.propagate_z_hard(
-            source, 1., n_steps=steps, integrator=method,
+            source, 1., steps_per_m=steps, integrator=method,
             forces=model["forces"], volumes=(model["bore"],),
             z_save=(0.1, 0.25, 0.75, 1.),
         )

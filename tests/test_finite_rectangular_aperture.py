@@ -34,8 +34,8 @@ def test_finite_plate_accepts_hole_and_either_outer_edge():
     expected = [True, False, True, True, True, True, False]
     assert aperture.hard_acceptance(source).tolist() == expected
 
-    dense = propagate_z(source, 1.0, n_steps=8, apertures=(aperture,))
-    hard = propagate_z_hard(source, 1.0, n_steps=8, apertures=(aperture,))
+    dense = propagate_z(source, 1.0, steps_per_m=8, apertures=(aperture,))
+    hard = propagate_z_hard(source, 1.0, steps_per_m=8, apertures=(aperture,))
     assert dense.hard_survival.tolist() == expected
     assert hard.hard_survival.tolist() == expected
     assert hard.final_source_indices.tolist() == [0, 2, 3, 4, 5]
@@ -58,7 +58,7 @@ def test_finite_plate_soft_acceptance_has_hole_and_outer_width_gradients():
     torch.testing.assert_close(inner_grad, torch.tensor(0.5, dtype=torch.float64))
     torch.testing.assert_close(outer_grad, torch.tensor(-0.5, dtype=torch.float64))
 
-    result = propagate_z(source, 1.0, n_steps=8, apertures=(aperture,), smooth_width=0.0005)
+    result = propagate_z(source, 1.0, steps_per_m=8, apertures=(aperture,), smooth_width=0.0005)
     gradients = torch.autograd.grad(result.smooth_survival.sum(), (hole_width_x, plate_width_x))
     assert all(torch.isfinite(gradient) and gradient.abs() > 0 for gradient in gradients)
 

@@ -35,14 +35,14 @@ def propagate(
     source_x: torch.Tensor,
     beamline_acceleration: torch.Tensor,
     z_detector: float,
-    n_steps: int,
+    steps_per_m: int,
 ) -> torch.Tensor:
     state = initial.clone()
     state[:, 0] = state[:, 0] + source_x
     result = differentiable.propagate_z(
         state,
         z_detector,
-        n_steps=n_steps,
+        steps_per_m=steps_per_m,
         forces=(ConstantTransverseAcceleration(beamline_acceleration),),
         apertures=(),
     )
@@ -53,9 +53,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=34107)
     parser.add_argument("--particles", type=int, default=128)
-    parser.add_argument("--steps", type=int, default=32)
+    parser.add_argument("--steps-per-m", type=int, default=32)
     parser.add_argument("--iterations", type=int, default=400)
-    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--device", default="cpu")
     args = parser.parse_args()
 
     torch.manual_seed(args.seed)
@@ -78,7 +78,7 @@ def main() -> None:
     true_acceleration = torch.tensor(0.65, dtype=dtype, device=device)
     with torch.no_grad():
         target_state = propagate(
-            initial, true_source_x, true_acceleration, z_detector, args.steps
+            initial, true_source_x, true_acceleration, z_detector, args.steps_per_m
         )
 
     source_x_scale = 1e-2
@@ -94,7 +94,7 @@ def main() -> None:
         source_x = source_x_fit * source_x_scale
         beamline_acceleration = acceleration_fit * acceleration_scale
         predicted_state = propagate(
-            initial, source_x, beamline_acceleration, z_detector, args.steps
+            initial, source_x, beamline_acceleration, z_detector, args.steps_per_m
         )
         loss = torch.mean(((predicted_state[:, 0] - target_state[:, 0]) / 1e-3) ** 2)
         loss = loss + torch.mean(
@@ -106,9 +106,9 @@ def main() -> None:
 
     source_x = source_x_fit * source_x_scale
     beamline_acceleration = acceleration_fit * acceleration_scale
-    final_prediction = propagate(initial, source_x, beamline_acceleration, z_detector, args.steps)
+    final_prediction = propagate(initial, source_x, beamline_acceleration, z_detector, args.steps_per_m)
     print(f"device: {device}")
-    print(f"seed: {args.seed}; particles: {n}; steps: {args.steps}")
+    print(f"seed: {args.seed}; particles: {n}; steps/m: {args.steps_per_m}")
     print(f"source x: true={true_source_x.item():.8g}, fit={source_x.item():.8g} m")
     print(
         "beamline acceleration x: "

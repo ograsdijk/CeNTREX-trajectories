@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .volume_geometry import TiltedBore, _parameter, _torch
+from .volume_geometry import TiltedBore, _parameter, _torch, rotate_to_lab
 
 __all__ = ["LensFrameSegment"]
 
@@ -50,17 +50,15 @@ class LensFrameSegment:
         # before evaluating the force. Masking only the returned acceleration
         # still allows an off-axis polynomial to overflow at RK stage states.
         safe_local_z = local[:, 2].clamp(min=start, max=stop)
-        tilt = _parameter(self.region.tilt, state)
-        cy = _parameter(self.region.y, state)
-        cx = _parameter(self.region.x, state)
-        pivot = _parameter(self.region.pivot_z, state)
-        safe_position = torch.stack(
-            (
-                cx.expand_as(safe_local_z),
-                cy + torch.sin(tilt) * safe_local_z,
-                pivot + torch.cos(tilt) * safe_local_z,
-            ),
-            dim=1,
+        origin = torch.stack(
+            [
+                _parameter(value, state)
+                for value in (self.region.x, self.region.y, self.region.pivot_z)
+            ]
+        )
+        zero = torch.zeros_like(safe_local_z)
+        safe_position = origin + rotate_to_lab(
+            torch.stack((zero, zero, safe_local_z), dim=1), self.region.tilt, self.region.tilt_y
         )
         safe_state = torch.cat((safe_position, state[:, 3:]), dim=1)
         evaluated_state = torch.where(active[:, None], state, safe_state)

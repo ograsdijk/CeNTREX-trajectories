@@ -13,7 +13,7 @@ import math
 import numbers
 from typing import Any, Iterable
 
-from .differentiable import Aperture, ForceComponent, Segment
+from .differentiable import ForceComponent, Segment, _is_aperture
 
 __all__ = ["BeamlineElement", "CompiledBeamline", "Beamline", "RejectionRecord"]
 
@@ -23,7 +23,7 @@ class BeamlineElement:
     """One named object with an optional force span and collision geometry.
 
     ``start`` and ``stop`` define the half-open force span when ``force`` is
-    provided. Geometry can contain thin :class:`Aperture` instances and/or
+    provided. Geometry can contain thin apertures, tilted or not, and/or
     finite volume margin providers such as ``Bore``. A physical lens can thus
     keep its force and bore in one element declaration. Geometry retains its
     own span; if that differs from the force span, opt in with
@@ -54,13 +54,13 @@ class BeamlineElement:
         elif self.start is None or self.stop is None:
             raise ValueError("a force element requires both start and stop")
         for geometry in self.geometry:
-            if not isinstance(geometry, Aperture) and not callable(
+            if not _is_aperture(geometry) and not callable(
                 getattr(geometry, "signed_margin", None)
             ):
                 raise TypeError("geometry must be an Aperture or provide signed_margin(state)")
             if (
                 self.force is not None
-                and not isinstance(geometry, Aperture)
+                and not _is_aperture(geometry)
                 and hasattr(geometry, "start")
                 and hasattr(geometry, "stop")
                 and not self.allow_span_mismatch
@@ -93,7 +93,7 @@ class CompiledBeamline:
     """Low-level propagation inputs and maps back to named elements."""
 
     forces: tuple[Any, ...]
-    apertures: tuple[Aperture, ...]
+    apertures: tuple[Any, ...]
     volumes: tuple[Any, ...]
     aperture_element_names: tuple[str, ...]
     volume_element_names: tuple[str, ...]
@@ -118,6 +118,12 @@ class CompiledBeamline:
         tensor metadata and does not copy collision records to the host. Each
         returned record carries the first-crossing ``(x, y, z, vx, vy, vz)``
         state and time, and records follow original source-row order.
+
+        The beamline can have been passed in ``components``, or its compiled
+        ``apertures`` and ``volumes`` as (the start of) the arguments of the
+        same name. Particles stopped by an element outside this beamline are
+        recorded with the name that ``result.rejection_counts()`` uses. A
+        particle whose force made it stop has kind and name ``"diverged"``.
         """
         required = (
             "source_particle_ids",
@@ -137,13 +143,22 @@ class CompiledBeamline:
         locations = result.rejection_z.detach().cpu().tolist()
         times = result.rejection_time.detach().cpu().tolist()
         states = result.rejection_state.detach().cpu().tolist()
+        elements = {
+            "aperture": self._result_elements(
+                getattr(result, "aperture_names", None), self.apertures,
+                self.aperture_element_names,
+            ),
+            "volume": self._result_elements(
+                getattr(result, "volume_names", None), self.volumes, self.volume_element_names
+            ),
+        }
         records = []
         for source_index, (particle_id, survived, code, index, z) in enumerate(
             zip(ids, alive, kinds, indices, locations)
         ):
             if survived:
                 continue
-            kind = {1: "aperture", 2: "volume"}.get(int(code))
+            kind = {1: "aperture", 2: "volume", 3: "diverged"}.get(int(code))
             if kind is None:
                 raise ValueError(f"unknown hard rejection kind code {code}")
             records.append(
@@ -151,13 +166,36 @@ class CompiledBeamline:
                     source_index=source_index,
                     particle_id=int(particle_id),
                     kind=kind,
-                    element_name=self.rejection_element(kind, int(index)),
+                    element_name=kind if kind == "diverged" else elements[kind][int(index)],
                     z=float(z),
                     time=float(times[source_index]),
                     state=tuple(float(value) for value in states[source_index]),
                 )
             )
         return tuple(records)
+
+    @staticmethod
+    def _result_elements(
+        names: tuple[str, ...] | None, items: tuple[Any, ...], elements: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        """Element name for each geometry index of a result.
+
+        Elements of one beamline are consecutive there. ``components`` names
+        unnamed geometry after its element, which shows where they start.
+        """
+        if names is None or not items:
+            return elements if names is None else names
+        own = [getattr(item, "name", None) for item in items]
+        in_components = [name or element for name, element in zip(own, elements)]
+        direct = [name or type(item).__name__ for name, item in zip(own, items)]
+        for expected in (in_components, direct):
+            for first in range(len(names) - len(items) + 1):
+                if all(
+                    names[index] in (name, f"{name}[{index}]")
+                    for index, name in enumerate(expected, first)
+                ):
+                    return names[:first] + elements + names[first + len(items):]
+        raise ValueError("the result does not contain the geometry of this beamline")
 
 
 @dataclass(frozen=True)
@@ -186,7 +224,7 @@ class Beamline:
 
     def compile(self) -> CompiledBeamline:
         forces: list[Any] = []
-        apertures: list[Aperture] = []
+        apertures: list[Any] = []
         volumes: list[Any] = []
         aperture_names: list[str] = []
         volume_names: list[str] = []
@@ -194,7 +232,7 @@ class Beamline:
             if element.force is not None:
                 forces.append(Segment(element.start, element.stop, element.force))
             for geometry in element.geometry:
-                if isinstance(geometry, Aperture):
+                if _is_aperture(geometry):
                     apertures.append(geometry)
                     aperture_names.append(element.name)
                 else:

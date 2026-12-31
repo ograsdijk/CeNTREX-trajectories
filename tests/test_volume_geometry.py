@@ -81,7 +81,7 @@ def test_bore_detects_mid_lens_excursion_and_has_radius_gradient():
     result = propagate_z(
         initial,
         1.0,
-        n_steps=40,
+        steps_per_m=40,
         forces=(Gravity((-8.0, 0.0, 0.0)),),
         volumes=(Bore(0.0, 0.0, 0.2, 0.8, radius),),
         smooth_width=0.02,
@@ -99,7 +99,7 @@ def test_plate_detects_collision_inside_length_with_clear_endpoints():
     result = propagate_z(
         initial,
         1.0,
-        n_steps=8,
+        steps_per_m=8,
         volumes=(PlateElectrodes(0.0, 0.0, 0.2, 0.8, 0.4, 0.2),),
     )
     assert not result.hard_survival.item()

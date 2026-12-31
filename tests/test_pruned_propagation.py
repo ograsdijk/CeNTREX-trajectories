@@ -39,7 +39,7 @@ def test_hard_pruning_compacts_at_aperture_and_matches_dense_survivors():
     ids = torch.tensor([91, 7, 400, 7])
     hard_force, dense_force = CountingForce(), CountingForce()
     kwargs = dict(
-        n_steps=12,
+        steps_per_m=12,
         apertures=(CircularAperture(0.2, 0.5),),
         z_save=(0.1, 0.2, 0.7),
     )
@@ -67,7 +67,7 @@ def test_hard_result_reports_first_collision_for_aperture_and_volumes():
     result = propagate_z_hard(
         initial,
         1.0,
-        n_steps=8,
+        steps_per_m=8,
         particle_ids=torch.tensor([50, 12, 88, 103]),
         volumes=(Bore(0.0, 0.0, 0.2, 0.6, 1.0), PlateElectrodes(0.0, 0.0, 0.6, 0.9, 0.2, 0.5)),
         apertures=(CircularAperture(0.9, 0.2),),
@@ -85,7 +85,7 @@ def test_all_rejected_returns_empty_survivor_tensors_and_later_samples():
     result = propagate_z_hard(
         initial,
         1.0,
-        n_steps=8,
+        steps_per_m=8,
         forces=(force,),
         apertures=(CircularAperture(0.0, 0.1),),
         z_save=(0.5,),
@@ -103,14 +103,14 @@ def test_dense_sample_survival_is_cumulative_at_each_plane():
     result = propagate_z(
         initial,
         1.0,
-        n_steps=8,
+        steps_per_m=8,
         apertures=(CircularAperture(0.7, 0.5),),
         z_save=(0.3,),
     )
     assert result.sampled_z.tolist() == pytest.approx([0.0, 0.3, 1.0])
     assert result.sampled_hard_survival.tolist() == [[True, True], [True, True], [True, False]]
     assert result.sampled_smooth_survival[1, 1] > result.sampled_smooth_survival[-1, 1]
-    path = propagate_z(initial, 1.0, n_steps=4, record_path=True)
+    path = propagate_z(initial, 1.0, steps_per_m=4, record_path=True)
     assert path.sampled_hard_survival.shape == path.sampled_states.shape[:2]
     assert path.sampled_smooth_survival.shape == path.sampled_states.shape[:2]
 
@@ -120,7 +120,7 @@ def test_record_path_configured_plane_uses_post_aperture_state_and_mask():
     result = propagate_z(
         initial,
         1.0,
-        n_steps=8,
+        steps_per_m=8,
         apertures=(CircularAperture(0.7, 0.5),),
         z_save=(0.3,),
         record_path=True,

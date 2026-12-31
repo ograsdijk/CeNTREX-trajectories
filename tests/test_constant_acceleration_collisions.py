@@ -18,7 +18,7 @@ def test_dense_bore_uses_exact_excursion_and_differentiable_margin():
     result = propagate_z(
         initial,
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(Gravity((-8.0, 0.0, 0.0)),),
         volumes=(Bore(0.0, 0.0, 0.2, 0.8, radius),),
         z_save=[0.5],
@@ -39,7 +39,7 @@ def test_hard_plate_collision_reports_first_volume_and_exact_contact():
     result = propagate_z_hard(
         initial,
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(Gravity((0.0, 0.0, 2.0)),),
         volumes=(later_plate, earlier_plate),
         z_save=[0.3],
@@ -62,7 +62,7 @@ def test_node_mode_keeps_node_collision_semantics_for_builtin_geometry():
     result = propagate_z_hard(
         initial,
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(),
         volumes=(plate,),
         collision_detection="nodes",
@@ -75,7 +75,7 @@ def test_narrow_plate_entry_affects_dense_smooth_and_hard_survival():
     # samples, so event-adaptive plate margins must see the short excursion.
     initial = torch.tensor([[0.2, -0.28125, 0.0, 0.0, 1.0, 1.0]], dtype=torch.float64)
     plate = PlateElectrodes(0.0, 0.0, 0.0, 1.0, 0.01, 0.2)
-    options = dict(n_steps=1, forces=(Gravity((0.0, 0.0, 0.0)),), volumes=(plate,))
+    options = dict(steps_per_m=1, forces=(Gravity((0.0, 0.0, 0.0)),), volumes=(plate,))
     dense = propagate_z(initial, 1.0, smooth_width=0.001, **options)
     hard = propagate_z_hard(initial, 1.0, **options)
 
@@ -92,7 +92,7 @@ def test_plate_smooth_survival_gravity_gradient_matches_finite_difference():
 
     def smooth_weight(gravity_y):
         return propagate_z(
-            initial, 1.0, n_steps=1,
+            initial, 1.0, steps_per_m=1,
             forces=(Gravity((0.0, gravity_y, 0.0)),),
             volumes=(plate,), smooth_width=1.0e-4,
         ).smooth_survival.sum()

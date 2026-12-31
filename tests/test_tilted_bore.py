@@ -13,6 +13,7 @@ from centrex_trajectories.analytic_collisions import (  # noqa: E402
     first_hit_constant_acceleration,
     minimum_margin_constant_acceleration,
 )
+from centrex_trajectories.differentiable import Gravity, propagate_z  # noqa: E402
 from centrex_trajectories.volume_geometry import Bore, TiltedBore  # noqa: E402
 
 
@@ -159,3 +160,19 @@ def test_tilted_bore_near_grazing_event_and_angle_radius_gradients():
     assert grad_radius.grad.item() == pytest.approx(1.0, abs=1e-10)
     assert angle.grad is not None and torch.isfinite(angle.grad)
     assert abs(angle.grad.item()) > 1e-3
+
+
+def test_smooth_survival_sees_hits_at_the_ends_of_a_tilted_bore():
+    # Many of these particles hit exactly where they cross an end of the bore
+    generator = torch.Generator().manual_seed(0)
+    n = 500
+    state = torch.zeros(n, 6, dtype=torch.float64)
+    state[:, :2] = 0.24 * torch.rand(n, 2, dtype=torch.float64, generator=generator) - 0.12
+    state[:, 3:5] = 0.12 * torch.randn(n, 2, dtype=torch.float64, generator=generator)
+    state[:, 5] = 1.0 + torch.rand(n, dtype=torch.float64, generator=generator)
+    bore = TiltedBore(0.0, 0.0, -0.3, 0.3, 0.1, tilt=0.05, pivot_z=0.6)
+    result = propagate_z(
+        state, 1.3, volumes=(bore,), forces=(Gravity((0.0, -0.1, 0.0)),)
+    )
+    assert 0 < int(result.hard_survival.sum()) < n
+    assert torch.equal(result.smooth_survival >= 0.5, result.hard_survival)

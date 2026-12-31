@@ -164,14 +164,14 @@ def _time_action(action, *, device: torch.device, warmups: int,
 
 
 def _physics(device: torch.device, dtype: torch.dtype, severity: str,
-             steps: int, integrator: str, tilt_mrad: float):
+             steps_per_m: float, integrator: str, tilt_mrad: float):
     args = argparse.Namespace(
         lens_tilt_mrad=tilt_mrad,
         force_model="full_potential",
         field_start=fit.FIELD_START,
         field_stop=fit.FIELD_STOP,
         field_evaluation_buffer_mm=fit.FIELD_EVALUATION_BUFFER_M * 1e3,
-        steps=steps,
+        steps_per_m=steps_per_m,
         integrator=integrator,
         collision_detection="events",
         collision_substeps=8,
@@ -187,10 +187,12 @@ def _physics(device: torch.device, dtype: torch.dtype, severity: str,
 
 
 def _propagate_chunks(source: torch.Tensor, *, method: str, target: torch.device,
-                      chunk_size: int, physics: tuple[Any, ...]) -> dict[str, int]:
+                      chunk_size: int, physics: tuple[Any, ...],
+                      collect_report: bool = False) -> dict[str, Any]:
     _args, forces, apertures, volumes = physics
     transfer_bytes = 0
     survivor_count = 0
+    integration_report = None
     for start in range(0, source.shape[0], chunk_size):
         chunk = source[start:start + chunk_size]
         if method != "torch_native" and target.type != "cpu":
@@ -202,7 +204,8 @@ def _propagate_chunks(source: torch.Tensor, *, method: str, target: torch.device
             result = propagate_z_hard(
                 chunk,
                 fit.Z_STOP,
-                n_steps=physics[0].steps,
+                backend="torch",
+                steps_per_m=physics[0].steps_per_m,
                 integrator=physics[0].integrator,
                 forces=forces,
                 apertures=apertures,
@@ -211,9 +214,13 @@ def _propagate_chunks(source: torch.Tensor, *, method: str, target: torch.device
                 collision_substeps=8,
             )
         survivor_count += int(result.final_state.shape[0])
+        if collect_report and integration_report is None:
+            integration_report = result.integration_report.to_dict()
         # Read only the scalar row count; do not copy state or collision records.
         del result, chunk
-    return {"host_to_device_bytes": transfer_bytes, "hard_survivor_count": survivor_count}
+    return {"host_to_device_bytes": transfer_bytes,
+            "hard_survivor_count": survivor_count,
+            "integration_report": integration_report}
 
 
 def _source_summary(source: torch.Tensor) -> dict[str, Any]:
@@ -287,7 +294,7 @@ def _case(count: int, args: argparse.Namespace, device: torch.device,
             }
         del fixed_source
 
-    physics = _physics(device, dtype, severity, args.steps, args.integrator, args.tilt_mrad)
+    physics = _physics(device, dtype, severity, args.steps_per_m, args.integrator, args.tilt_mrad)
     for method in ("numpy_cpu", "torch_native"):
         if method == "torch_native" and device.type == "cpu":
             source_method = "torch_native"
@@ -306,6 +313,13 @@ def _case(count: int, args: argparse.Namespace, device: torch.device,
         full = _time_action(
             full_action, device=device, warmups=args.warmups, repeats=args.repeats,
         )
+        report_count = min(count, args.chunk_size)
+        report_source = _make_source(report_count, seed, severity, dtype, source_method, device)
+        report_run = _propagate_chunks(
+            report_source, method=source_method, target=device,
+            chunk_size=report_count, physics=physics, collect_report=True,
+        )
+        del report_source
         # An untimed deterministic count is used only for transfer accounting.
         expected_transfer_bytes = (
             count * 6 * torch.empty((), dtype=dtype).element_size()
@@ -323,13 +337,15 @@ def _case(count: int, args: argparse.Namespace, device: torch.device,
             "observed_host_to_device_bytes_samples": [
                 result["host_to_device_bytes"] for result in full["scalar_results"]
             ],
+            "integration_report_source_rows": report_count,
+            "integration_report": report_run["integration_report"],
             "physics": {
                 "force_model": "full_potential COMSOL-fit TlF lens",
                 "gravity_m_s2": [0.0, -9.81, 0.0],
                 "hard_aperture_and_volume_collisions": True,
                 "collision_detection": "events",
                 "integrator": args.integrator,
-                "steps": args.steps,
+                "steps_per_m": args.steps_per_m,
                 "lens_tilt_mrad": args.tilt_mrad,
             },
         }
@@ -353,7 +369,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     parser.add_argument("--dtype", choices=("float32", "float64"), default="float64")
     parser.add_argument("--integrator", choices=("rk4", "rk45", "dop853"), default="dop853")
-    parser.add_argument("--steps", type=int, default=fit.STEPS)
+    parser.add_argument("--steps-per-m", type=float, default=fit.STEPS)
     parser.add_argument("--tilt-mrad", type=float, default=0.0)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--resume", action="store_true",
@@ -361,8 +377,8 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
     if not args.particle_counts or min(args.particle_counts) < 1:
         parser.error("particle counts must be positive")
-    if args.chunk_size < 1 or args.steps < 1:
-        parser.error("chunk size and steps must be positive")
+    if args.chunk_size < 1 or args.steps_per_m <= 0:
+        parser.error("chunk size and steps-per-m must be positive")
     if args.warmups < 0 or args.repeats < 1:
         parser.error("warmups must be nonnegative and repeats must be positive")
     if args.device == "cuda" and not torch.cuda.is_available():
@@ -391,7 +407,7 @@ def main() -> None:
         "severity": args.severity,
         "dtype": args.dtype,
         "integrator": args.integrator,
-        "steps": args.steps,
+        "steps_per_m": args.steps_per_m,
         "tilt_mrad": args.tilt_mrad,
     }
     signature = {"configuration": configuration, "code_sha256": _code_hashes()}

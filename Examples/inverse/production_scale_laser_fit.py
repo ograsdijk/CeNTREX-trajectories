@@ -12,7 +12,7 @@ loss are accumulated while retaining only one chunk's RK graph at a time.
 
 Example smoke run from the repository root::
 
-    python Examples/inverse/production_scale_laser_fit.py --particles 256 --chunk-size 64 --steps 16 --iterations 3 --integrator dop853 --device cpu
+    python Examples/inverse/production_scale_laser_fit.py --particles 256 --chunk-size 64 --steps-per-m 16 --iterations 3 --integrator dop853 --device cpu
 
 For a CUDA-native source, add ``--device cuda --source-generator torch``.
 This draws and retains initial states on CUDA; the seeded Torch rows differ
@@ -42,10 +42,6 @@ from typing import Any, Sequence
 import numpy as np
 import torch
 
-from centrex_trajectories.beamline_objects import (
-    ElectrostaticLensPolynomial,
-    lens_coeffs_default,
-)
 from centrex_trajectories.differentiable import (
     Bore,
     CircularAperture,
@@ -57,9 +53,8 @@ from centrex_trajectories.differentiable import (
     propagate_z,
     propagate_z_hard,
 )
+from centrex_trajectories.lens_data import lens_coeffs_default
 from centrex_trajectories.particles import TlF
-from centrex_trajectories.polynomials import Polynomial2D
-from centrex_trajectories.utils import double_richards_symmetric
 
 try:  # Support both direct-script and package-style execution.
     from .chunked_laser_fit import two_pass_additive_objective
@@ -107,29 +102,18 @@ def make_physics(voltage: torch.Tensor, args: argparse.Namespace):
     """Build the separable fitted potential and matching tilted field region."""
     lens_middle = (LENS_START + LENS_STOP) / 2
     tilt = args.lens_tilt_mrad * 1e-3
-    legacy_profile = lambda z: double_richards_symmetric(z, **PROFILE_PARAMETERS)
-    legacy_lens = ElectrostaticLensPolynomial(
-        "benchmark COMSOL-fit polynomial lens",
-        [],
-        LENS_START,
-        LENS_STOP,
-        TRUE_VOLTAGE_V,
-        LENS_BORE_RADIUS_M,
-        tilt=tilt,
-        potential_xy=Polynomial2D(kx=6, ky=6, coeffs=lens_coeffs_default),
-        potential_z=lambda z: legacy_profile(z - lens_middle),
-    )
     profile = DoubleRichardsProfile(**PROFILE_PARAMETERS)
-    force = PolynomialElectrostaticLens.from_legacy(
-        legacy_lens,
-        mass=float(TlF().mass),
+    force = PolynomialElectrostaticLens(
+        voltage,
+        lens_coeffs_default,
+        float(TlF().mass),
+        tilt=tilt,
         potential_z=profile,
         potential_z_derivative=profile.derivative,
         potential_z_second_derivative=profile.second_derivative,
         pivot_z=lens_middle,
         force_model=args.force_model,
     )
-    force.voltage = voltage
     field_region = TiltedBore(
         0.0,
         0.0,
@@ -158,7 +142,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--particles", type=int, default=1_000_000)
     parser.add_argument("--chunk-size", type=int, default=16_384,
                         help="particles per replay chunk (default 16384; reduce to lower GPU memory use)")
-    parser.add_argument("--steps", type=int, default=STEPS)
+    parser.add_argument("--steps-per-m", type=int, default=STEPS)
     parser.add_argument("--integrator", choices=("rk4", "rk45", "dop853"), default="dop853")
     parser.add_argument("--force-model", choices=("fast", "full", "full_potential"), default="full_potential")
     parser.add_argument("--field-start", type=float, default=FIELD_START,
@@ -182,7 +166,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--held-out-seed", type=int, default=None,
                         help="optional independent source seed for post-fit soft validation")
     parser.add_argument("--severity", choices=("severe", "mild"), default="mild")
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument("--dtype", choices=("float32", "float64"), default="float64")
     parser.add_argument("--learning-rate", type=float, default=0.02)
     parser.add_argument("--smooth-width", type=float, default=2.5e-4,
@@ -208,7 +192,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", type=Path, default=None,
                         help="optional JSON output path; JSON is always printed to stdout")
     args = parser.parse_args()
-    for name in ("particles", "chunk_size", "steps", "iterations", "time_bins", "gradient_check_particles", "collision_substeps"):
+    for name in ("particles", "chunk_size", "steps_per_m", "iterations", "time_bins", "gradient_check_particles", "collision_substeps"):
         if getattr(args, name) < 1:
             parser.error(f"--{name.replace('_', '-')} must be positive")
     if args.learning_rate <= 0 or min(args.smooth_width, args.laser_edge_width, args.time_edge_width) <= 0:
@@ -284,7 +268,7 @@ def trace_chunk(
     force = make_physics(voltage, args)
     propagate = propagate_z if smooth else propagate_z_hard
     propagation_args = dict(
-        n_steps=args.steps,
+        steps_per_m=args.steps_per_m,
         integrator=args.integrator,
         forces=(Gravity((0.0, -9.81, 0.0)), force),
         apertures=(aperture,),
@@ -722,7 +706,7 @@ def main() -> None:
             "particles": args.particles,
             "chunk_size": args.chunk_size,
             "chunks": len(train_chunks),
-            "steps": args.steps,
+            "steps_per_m": args.steps_per_m,
             "integrator": args.integrator,
             "integrator_step_control": "fixed z steps within active force regions",
             "force_model": args.force_model,

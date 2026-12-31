@@ -445,7 +445,19 @@ def plot_inverse(records: list[tuple[Path, dict[str, Any]]], output_dir: Path) -
             ax.grid(alpha=0.25, which="major")
             ax.grid(alpha=0.10, which="minor", axis="y")
             ax.tick_params(axis="x", labelsize=8)
-        fig.suptitle(f"Inverse fit accuracy versus cost · {count:,} particles", fontsize=15)
+        chunk_sizes = sorted({
+            int(value)
+            for _, record in campaign_records
+            if (value := (record.get("run_signature", {}).get("chunk_size")
+                          or record.get("configuration", {}).get("chunk_size"))) is not None
+        })
+        chunk_label = (f"{chunk_sizes[0]:,}-row chunks" if len(chunk_sizes) == 1 else
+                       f"chunks {', '.join(f'{size:,}' for size in chunk_sizes)}" if chunk_sizes else
+                       "chunk size unrecorded")
+        fig.suptitle(
+            f"Inverse fit accuracy versus cost · {count:,} particles · {chunk_label}",
+            fontsize=15,
+        )
         handles = [plt.Line2D([], [], color=color, marker="o", ls="", label=name.upper())
                    for name, color in COLORS.items()]
         handles.extend(plt.Line2D([], [], color="#333333", marker=marker, ls="",

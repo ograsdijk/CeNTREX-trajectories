@@ -1,5 +1,7 @@
 """Checks for the optional tensor-native propagation backend."""
 
+import math
+
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -28,7 +30,7 @@ def test_drift_returns_exact_crossings_times_and_ids():
         2.0,
         t_start=torch.tensor([3.0, 4.0], dtype=torch.float64),
         particle_ids=torch.tensor([19, 42]),
-        n_steps=4,
+        steps_per_m=4,
         z_save=[0.5, 1.0],
     )
 
@@ -45,7 +47,7 @@ def test_gravity_and_section_force_are_applied_only_in_the_segment():
     result = propagate_z(
         initial,
         1.0,
-        n_steps=64,
+        steps_per_m=64,
         forces=(Segment(0.25, 0.75, Gravity((0.0, 2.0, 0.0))),),
         z_save=[0.25, 0.75],
     )
@@ -64,7 +66,7 @@ def test_continuous_force_parameter_has_autograd_gradient():
             )
 
     initial = torch.tensor([[0.0, 0.0, 0.0, 0.0, 0.0, 5.0]], dtype=torch.float64)
-    result = propagate_z(initial, 1.0, n_steps=32, forces=(ConstantX(),))
+    result = propagate_z(initial, 1.0, steps_per_m=32, forces=(ConstantX(),))
     result.final_state[0, 0].backward()
     # t=0.2 s, x=1/2*a*t².
     torch.testing.assert_close(acceleration.grad, torch.tensor(0.02, dtype=torch.float64), atol=1e-10, rtol=1e-8)
@@ -89,7 +91,7 @@ def test_source_angle_and_height_have_analytic_crossing_gradients():
 
 def test_longitudinal_acceleration_changes_arrival_time():
     initial = torch.tensor([[0.0, 0.0, 0.0, 0.0, 0.0, 10.0]], dtype=torch.float64)
-    result = propagate_z(initial, 1.0, n_steps=128, forces=(Gravity((0.0, 0.0, 1.0)),))
+    result = propagate_z(initial, 1.0, steps_per_m=128, forces=(Gravity((0.0, 0.0, 1.0)),))
     expected_vz = torch.sqrt(torch.tensor(102.0, dtype=torch.float64))
     torch.testing.assert_close(result.final_state[0, 5], expected_vz, rtol=1e-10, atol=1e-11)
     torch.testing.assert_close(result.final_time[0], expected_vz - 10.0, rtol=1e-10, atol=1e-11)
@@ -106,7 +108,7 @@ def test_smooth_aperture_gradient_and_hard_mask_keep_all_particles():
         1.0,
         apertures=(CircularAperture(0.5, radius),),
         smooth_width=0.05,
-        n_steps=8,
+        steps_per_m=8,
     )
     assert result.hard_survival.tolist() == [True, False]
     assert result.final_state.shape == (2, 6)
@@ -123,7 +125,7 @@ def test_source_and_geometry_plane_tensors_remain_differentiable():
         (torch.tensor(0.0, dtype=torch.float64), torch.tensor(0.0, dtype=torch.float64), source_z,
          torch.tensor(0.0, dtype=torch.float64), torch.tensor(0.0, dtype=torch.float64), torch.tensor(10.0, dtype=torch.float64))
     ).reshape(1, 6)
-    result = propagate_z(initial, stop_z, apertures=(CircularAperture(aperture_z, 1.0),), n_steps=8)
+    result = propagate_z(initial, stop_z, apertures=(CircularAperture(aperture_z, 1.0),), steps_per_m=8)
     result.final_time.sum().backward()
     assert source_z.grad is not None and source_z.grad < 0
     assert stop_z.grad is not None and stop_z.grad > 0
@@ -133,61 +135,20 @@ def test_source_and_geometry_plane_tensors_remain_differentiable():
 def test_quadrupole_gradient_stays_connected():
     gradient = torch.tensor(3.0, dtype=torch.float64, requires_grad=True)
     initial = torch.tensor([[0.01, 0.02, 0.0, 0.0, 0.0, 20.0]], dtype=torch.float64)
-    result = propagate_z(initial, 0.1, n_steps=16, forces=(ElectricQuadrupole(gradient),))
+    result = propagate_z(initial, 0.1, steps_per_m=16, forces=(ElectricQuadrupole(gradient),))
     result.final_state[0, 0].backward()
     assert gradient.grad is not None
 
 
-def test_stark_quadrupole_matches_legacy_tlf_force_and_is_finite_on_axis():
-    from centrex_trajectories.beamline_objects import ElectrostaticQuadrupoleLens
-    from centrex_trajectories.particles import TlF
-
-    voltage, radius, mass = 3000.0, 0.01, TlF().mass
-    state = torch.tensor([[0.01, 0.005, 0.5, 0.0, 0.0, 10.0]], dtype=torch.float64)
-    legacy = ElectrostaticQuadrupoleLens("reference", [], 0.0, 1.0, voltage, radius)
-    fx, fy, fz = legacy.force(0.0, state[:, 0].numpy(), state[:, 1].numpy(), state[:, 2].numpy())
-    acceleration = StarkQuadrupole(voltage, radius, mass).acceleration(torch.zeros(1), state)
-    torch.testing.assert_close(acceleration[0], torch.tensor([fx[0] / mass, fy[0] / mass, fz[0] / mass], dtype=torch.float64), rtol=1e-12, atol=1e-12)
-
-    on_axis = state.clone()
-    on_axis[:, :2] = 0
-    axis_acceleration = StarkQuadrupole(voltage, radius, mass).acceleration(torch.zeros(1), on_axis)
-    assert torch.isfinite(axis_acceleration).all()
-    torch.testing.assert_close(axis_acceleration, torch.zeros_like(axis_acceleration))
-    axis_force = legacy.force(0.0, on_axis[:, 0].numpy(), on_axis[:, 1].numpy(), on_axis[:, 2].numpy())
-    torch.testing.assert_close(
-        axis_acceleration[0],
-        torch.tensor([axis_force[0][0] / mass, axis_force[1][0] / mass, axis_force[2][0] / mass], dtype=torch.float64),
-    )
-
-    tilt = 0.17
-    tilted_legacy = ElectrostaticQuadrupoleLens(
-        "tilted", [], 0.0, 1.0, voltage, radius, x=0.002, y=-0.001, tilt=tilt
-    )
-    tilted_state = torch.tensor([[0.009, 0.004, 0.3, 0.0, 0.0, 10.0]], dtype=torch.float64)
-    tilted_force = tilted_legacy.force(
-        0.0,
-        tilted_state[:, 0].numpy(),
-        tilted_state[:, 1].numpy(),
-        tilted_state[:, 2].numpy(),
-    )
-    tilted_acceleration = StarkQuadrupole(
-        voltage, radius, mass, center=(0.002, -0.001), tilt=tilt
-    ).acceleration(torch.zeros(1), tilted_state)
-    torch.testing.assert_close(
-        tilted_acceleration[0],
-        torch.tensor([component[0] / mass for component in tilted_force], dtype=torch.float64),
-        rtol=1e-12,
-        atol=1e-12,
-    )
-    assert tilted_acceleration[0, 2] != 0
+def test_stark_quadrupole_is_finite_on_axis():
+    lens = StarkQuadrupole(3000.0, 0.01, 3.7e-25)
+    on_axis = torch.tensor([[0.0, 0.0, 0.5, 0.0, 0.0, 10.0]], dtype=torch.float64)
+    acceleration = lens.acceleration(torch.zeros(1), on_axis)
+    torch.testing.assert_close(acceleration, torch.zeros_like(acceleration))
 
 
-def test_polynomial_lens_matches_legacy_fast_and_full_force_paths():
+def test_polynomial_lens_fast_and_full_forces_are_energy_gradients():
     import numpy as np
-    from centrex_trajectories.beamline_objects import ElectrostaticLensPolynomial
-    from centrex_trajectories.particles import TlF
-    from centrex_trajectories.polynomials import Polynomial2D
 
     # A fitted transverse polynomial with quadrupole and higher-order terms.
     coefficients = np.zeros((4, 4), dtype=np.float64)
@@ -195,59 +156,47 @@ def test_polynomial_lens_matches_legacy_fast_and_full_force_paths():
     coefficients[0, 1] = -0.7
     coefficients[3, 0] = 120.0
     coefficients[1, 2] = -90.0
-    stark = np.array([0.0, -1.2e-30, 2.0e-39], dtype=np.float64)
-    pz = lambda z: 0.9 + 0.2 * z
-    args = dict(
-        name="poly", objects=[], start=0.0, stop=1.0, V=1800.0, R=0.01,
-        x=0.001, y=-0.002, tilt=0.08, stark_potential=stark,
-        potential_xy=Polynomial2D(3, 3, coeffs=coefficients),
-        potential_z=pz, potential_z_derivative=lambda z: 0.2 + 0 * z,
-    )
-    legacy = ElectrostaticLensPolynomial(**args)
+    stark = [0.0, -1.2e-30, 2.0e-39]
+    mass, tilt = 3.7e-25, 0.08
+    cos, sin = math.cos(tilt), math.sin(tilt)
     state = torch.tensor(
         [[0.004, 0.003, 0.31, 0.0, 0.0, 12.0], [-0.002, -0.001, 0.42, 0.0, 0.0, 9.0]],
         dtype=torch.float64,
     )
-    expected_fast = torch.tensor(
-        [legacy.force_fast_scalar(0.0, *row[:3].tolist()) for row in state], dtype=torch.float64
-    ) / TlF().mass
-    expected_full = torch.tensor(
-        [legacy.force(0.0, row[0].item(), row[1].item(), row[2].item()) for row in state],
-        dtype=torch.float64,
-    ) / TlF().mass
-    # Both direct construction and conversion of a z-dependent legacy lens
-    # must preserve the force used by production propagation.
-    tensor_pz = lambda z: 0.9 + 0.2 * z
-    mapped_fast = PolynomialElectrostaticLens(
-        1800.0, coefficients, TlF().mass, center=(0.001, -0.002), tilt=0.08,
-        stark_coefficients=legacy._stark_potential.coef.tolist(),
-        potential_z=tensor_pz,
-        potential_z_derivative=lambda z: torch.zeros_like(z) + 0.2,
-        legacy_force="fast",
-    )
-    mapped_full = PolynomialElectrostaticLens(
-        1800.0, coefficients, TlF().mass, center=(0.001, -0.002), tilt=0.08,
-        stark_coefficients=legacy._stark_potential.coef.tolist(),
-        potential_z=tensor_pz,
-        potential_z_derivative=lambda z: torch.zeros_like(z) + 0.2,
-        legacy_force="full",
-    )
-    torch.testing.assert_close(mapped_fast.acceleration(torch.zeros(2), state), expected_fast, rtol=2e-11, atol=1e-6)
-    torch.testing.assert_close(mapped_full.acceleration(torch.zeros(2), state), expected_full, rtol=2e-11, atol=1e-6)
-    converted = PolynomialElectrostaticLens.from_legacy(
-        legacy,
-        mass=TlF().mass,
-        potential_z=tensor_pz,
-        potential_z_derivative=lambda z: torch.zeros_like(z) + 0.2,
-    )
-    torch.testing.assert_close(converted.acceleration(torch.zeros(2), state), expected_fast, rtol=2e-11, atol=1e-6)
-    with pytest.raises(ValueError, match="requires potential_z_derivative"):
-        PolynomialElectrostaticLens.from_legacy(
-            legacy, mass=TlF().mass, potential_z=tensor_pz, legacy_force="full"
+    dx, dy = state[:, 0] - 0.001, state[:, 1] + 0.002
+    local = torch.stack(
+        (dx, cos * dy - sin * state[:, 2], sin * dy + cos * state[:, 2]), dim=1
+    ).requires_grad_()
+
+    def expected(axial_field):
+        x, y, z = local.unbind(1)
+        potential = 1800.0 * (0.9 + 0.2 * z) * sum(
+            coefficients[i, j] * x**i * y**j for i in range(4) for j in range(4)
         )
-    if torch.cuda.is_available():
-        cuda_acceleration = mapped_fast.acceleration(torch.zeros(2, device="cuda"), state.cuda())
-        torch.testing.assert_close(cuda_acceleration.cpu(), expected_fast, rtol=2e-11, atol=1e-6)
+        gradient = torch.autograd.grad(potential.sum(), local, create_graph=True)[0]
+        field = gradient[:, : 3 if axial_field else 2].norm(dim=1)
+        energy = sum(c * field**i for i, c in enumerate(stark))
+        ax, ay, az = (-torch.autograd.grad(energy.sum(), local)[0] / mass).unbind(1)
+        if not axial_field:
+            az = torch.zeros_like(az)
+        return torch.stack((ax, cos * ay + sin * az, -sin * ay + cos * az), dim=1)
+
+    # The axial profile is linear, so "full" omits nothing and is exact.
+    for model, axial_field in (("fast", False), ("full", True)):
+        lens = PolynomialElectrostaticLens(
+            1800.0, coefficients, mass, center=(0.001, -0.002), tilt=tilt,
+            stark_coefficients=stark,
+            potential_z=lambda z: 0.9 + 0.2 * z,
+            potential_z_derivative=lambda z: torch.zeros_like(z) + 0.2,
+            force_model=model,
+        )
+        force = expected(axial_field)
+        torch.testing.assert_close(
+            lens.acceleration(torch.zeros(2), state), force, rtol=2e-11, atol=1e-6
+        )
+        if torch.cuda.is_available():
+            on_cuda = lens.acceleration(torch.zeros(2, device="cuda"), state.cuda())
+            torch.testing.assert_close(on_cuda.cpu(), force, rtol=2e-11, atol=1e-6)
 
 
 def test_polynomial_fast_mode_never_calls_an_axial_derivative():
@@ -280,7 +229,7 @@ def test_polynomial_lens_voltage_profile_and_coefficients_have_gradients():
         potential_z=lambda z: 1.0 + profile_scale * z,
     )
     initial = torch.tensor([[0.004, 0.003, 0.0, 0.0, 0.0, 20.0]], dtype=torch.float64)
-    result = propagate_z(initial, 0.04, n_steps=8, forces=(lens,))
+    result = propagate_z(initial, 0.04, steps_per_m=8, forces=(lens,))
     result.final_state[0, 0].backward()
     assert voltage.grad is not None and voltage.grad.abs() > 0
     assert profile_scale.grad is not None and profile_scale.grad.abs() > 0
@@ -335,7 +284,7 @@ def test_polynomial_lens_fused_polynomial_force_gradcheck():
     )
 
 
-def test_double_richards_profile_matches_legacy_and_maps_tensor_parameters():
+def test_double_richards_profile_matches_numpy_and_maps_tensor_parameters():
     from centrex_trajectories.utils import double_richards_symmetric
 
     params = (-0.28, 0.28, 0.0, 1.0, 0.1755, 199.17, 3.359)
@@ -440,74 +389,50 @@ def test_full_potential_requires_profile_derivatives_and_defaults_to_constant_pr
     assert torch.isfinite(lens.acceleration(torch.zeros(1), state)).all()
 
 
-def test_full_potential_legacy_conversion_checks_resolved_profile_derivatives():
-    import numpy as np
-
-    from centrex_trajectories.beamline_objects import ElectrostaticLensPolynomial
-    from centrex_trajectories.particles import TlF
-    from centrex_trajectories.polynomials import Polynomial2D
-
-    profile = lambda z: 1.0 + 0.1 * z
-    derivative = lambda z: torch.zeros_like(z) + 0.1
-    legacy = ElectrostaticLensPolynomial(
-        "custom profile", [], 0.0, 1.0, 1000.0, 0.01,
-        potential_xy=Polynomial2D(1, 1, coeffs=np.array([[0.0, 1.0], [1.0, 0.0]])),
-        potential_z=profile,
-        potential_z_derivative=derivative,
-    )
-
-    with pytest.raises(ValueError, match="second derivatives for the resolved axial profile"):
-        PolynomialElectrostaticLens.from_legacy(
-            legacy, mass=TlF().mass, force_model="full_potential"
-        )
-
-    # An inherited callable can provide its second derivative as metadata.
-    legacy.potential_z.second_derivative = lambda z: torch.zeros_like(z)
-    converted = PolynomialElectrostaticLens.from_legacy(
-        legacy, mass=TlF().mass, force_model="full_potential"
-    )
-    state = torch.tensor([[0.001, 0.002, 0.3, 0.0, 0.0, 20.0]], dtype=torch.float64)
-    assert torch.isfinite(converted.acceleration(torch.zeros(1), state)).all()
-
-    # A legacy lens that uses the known constant default remains convertible.
-    default_legacy = ElectrostaticLensPolynomial(
-        "constant profile", [], 0.0, 1.0, 1000.0, 0.01,
-        potential_xy=Polynomial2D(1, 1, coeffs=np.array([[0.0, 1.0], [1.0, 0.0]])),
-    )
-    default_converted = PolynomialElectrostaticLens.from_legacy(
-        default_legacy, mass=TlF().mass, force_model="full_potential"
-    )
-    assert torch.isfinite(default_converted.acceleration(torch.zeros(1), state)).all()
-
-
-def test_magnetic_hexapole_legacy_geometry_mapping_matches_legacy_force():
-    from centrex_trajectories.beamline_objects import MagnetostaticHexapoleLens
-    from centrex_trajectories.particles import BaF
-
-    legacy = MagnetostaticHexapoleLens("mag", [], 0.0, 1.0, BaF(), 0.004, 0.02, 12)
-    mapped = MagneticHexapole.from_legacy(legacy)
+def test_magnetic_hexapole_geometry_has_gradients():
     state = torch.tensor([[0.001, -0.002, 0.5, 0.0, 0.0, 10.0]], dtype=torch.float64)
-    fx, fy, fz = legacy.force(0.0, state[:, 0].numpy(), state[:, 1].numpy(), state[:, 2].numpy())
-    acceleration = mapped.acceleration(torch.zeros(1), state)
-    torch.testing.assert_close(
-        acceleration[0],
-        torch.tensor([fx[0] / BaF().mass, fy[0] / BaF().mass, fz[0] / BaF().mass], dtype=torch.float64),
-        rtol=1e-12,
-        atol=1e-12,
-    )
     rin = torch.tensor(0.004, dtype=torch.float64, requires_grad=True)
     rout = torch.tensor(0.02, dtype=torch.float64, requires_grad=True)
-    moment = torch.tensor(BaF().magnetic_moment, dtype=torch.float64, requires_grad=True)
-    geometry_force = MagneticHexapole.from_geometry(rin, rout, 12, moment, BaF().mass)
-    propagated = propagate_z(state, 0.51, n_steps=4, forces=(geometry_force,))
+    moment = torch.tensor(9.27e-24, dtype=torch.float64, requires_grad=True)
+    geometry_force = MagneticHexapole.from_geometry(rin, rout, 12, moment, 2.6e-25)
+    propagated = propagate_z(state, 0.51, steps_per_m=4, forces=(geometry_force,))
     propagated.final_state[0, 0].backward()
     assert rin.grad is not None and rout.grad is not None and moment.grad is not None
 
 
+@pytest.mark.parametrize("n", [1, 2, 3, 4])
+def test_magnetic_multipole_force_is_the_gradient_of_its_field(n):
+    rin, rout, segments, remanence = 0.004, 0.02, 12, 1.4
+    moment, mass = 9.274e-24, 2.6e-25
+    lens = MagneticHexapole.from_geometry(
+        rin, rout, segments, moment, mass, n=n, remanence=remanence
+    )
+    if n == 1:
+        angle = 2 * math.pi / segments
+        strength = math.sin(angle) / angle * math.log(rout / rin)
+    else:
+        angle = n * math.pi / segments
+        strength = (
+            n / (n - 1) * math.cos(math.pi / segments) ** n * math.sin(angle) / angle
+            * (1 - (rin / rout) ** (n - 1))
+        )
+    position = torch.tensor(
+        [[0.001, -0.002], [-0.0015, 0.0005]], dtype=torch.float64, requires_grad=True
+    )
+    field = remanence * strength * (position.norm(dim=1) / rin) ** (n - 1)
+    expected = -torch.autograd.grad((moment / mass * field).sum(), position)[0]
+    state = torch.cat((position.detach(), torch.ones(2, 4, dtype=torch.float64)), dim=1)
+    acceleration = lens.acceleration(torch.zeros(2), state)
+    torch.testing.assert_close(acceleration[:, :2], expected, rtol=1e-12, atol=1e-9)
+    on_axis = lens.acceleration(torch.zeros(1), torch.zeros(1, 6, dtype=torch.float64))
+    assert torch.equal(on_axis, torch.zeros_like(on_axis))
+
+
 def test_nonpositive_longitudinal_velocity_during_force_is_detected():
     initial = torch.tensor([[0.0, 0.0, 0.0, 0.0, 0.0, 1.0]], dtype=torch.float64)
-    with pytest.raises(ValueError, match="vz must remain"):
-        propagate_z(initial, 1.0, n_steps=8, forces=(Gravity((0.0, 0.0, -4.0)),))
+    with pytest.warns(RuntimeWarning, match="vz"):
+        result = propagate_z(initial, 1.0, steps_per_m=8, forces=(Gravity((0.0, 0.0, -4.0)),))
+    assert result.diverged.item() and not result.hard_survival.item()
 
 
 def test_autograd_gradcheck_for_source_voltage_and_aperture_geometry():
@@ -527,7 +452,7 @@ def test_autograd_gradcheck_for_source_voltage_and_aperture_geometry():
         result = propagate_z(
             initial,
             0.1,
-            n_steps=2,
+            steps_per_m=2,
             forces=(force,),
             apertures=(CircularAperture(plane_z, radius, center=(center_x, 0.0)),),
             smooth_width=0.02,
@@ -545,12 +470,12 @@ def test_autograd_gradcheck_for_source_voltage_and_aperture_geometry():
 
 def test_endpoint_only_is_default_and_cuda_matches_cpu_when_available():
     initial = torch.tensor([[0.1, -0.2, 0.0, 0.3, 0.1, 10.0]], dtype=torch.float64)
-    cpu = propagate_z(initial, 0.5, n_steps=8, forces=(HarmonicForce((0.1, 0.2, 0.0)),))
+    cpu = propagate_z(initial, 0.5, steps_per_m=8, forces=(HarmonicForce((0.1, 0.2, 0.0)),))
     assert cpu.sampled_states.shape == (2, 1, 6)
-    path = propagate_z(initial, 0.5, n_steps=8, record_path=True)
+    path = propagate_z(initial, 0.5, steps_per_m=16, record_path=True)
     assert path.sampled_states.shape == (9, 1, 6)
     if torch.cuda.is_available():
-        gpu = propagate_z(initial.cuda(), 0.5, n_steps=8, forces=(HarmonicForce((0.1, 0.2, 0.0)),))
+        gpu = propagate_z(initial.cuda(), 0.5, steps_per_m=8, forces=(HarmonicForce((0.1, 0.2, 0.0)),))
         torch.testing.assert_close(gpu.final_state.cpu(), cpu.final_state, rtol=1e-11, atol=1e-12)
         torch.testing.assert_close(gpu.final_time.cpu(), cpu.final_time, rtol=1e-11, atol=1e-12)
 

@@ -1,0 +1,136 @@
+name: Test and release
+
+# Every run builds the package and tests what was built. The compiled extension
+# uses Python's stable ABI, so one wheel per platform serves Python 3.11 and later.
+# Only a version tag that matches pyproject.toml (for example v0.6.0) is uploaded
+# to PyPI.
+on:
+  push:
+    branches: [main, "release-*"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sdist:
+    name: Source archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Check that the tag matches the package version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
+          test "v$version" = "$GITHUB_REF_NAME"
+
+      - name: Test the extension's own functions
+        run: cargo test --locked --no-default-features --manifest-path rust/Cargo.toml
+
+      - name: Build the source archive, and a wheel from it
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dist-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  # PyTorch has no packages for Macs with an Intel processor, so neither do we
+  wheel:
+    name: Wheel (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - uses: PyO3/maturin-action@v1
+        with:
+          manylinux: auto
+          args: --release --locked --out dist
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dist-${{ matrix.os }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  test:
+    name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }})
+    needs: wheel
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: ubuntu-24.04-arm
+            python-version: "3.13"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist-${{ matrix.os }}
+          path: dist
+
+      - name: Install the built wheel
+        run: |
+          wheel=$(ls dist/*.whl)
+          python -m pip install "$wheel[test]" --extra-index-url https://download.pytorch.org/whl/cpu
+
+      # The tests also use Examples/ and benchmarks/ from the checkout. Remove the
+      # package source, so that they import the installed package.
+      - name: Test the installed package
+        run: |
+          rm -rf centrex_trajectories
+          python -c "import centrex_trajectories as c; print(c.__file__); assert 'site-packages' in c.__file__"
+          python -c "from centrex_trajectories._rust_backend import available; assert available()"
+          python -m pytest -v tests
+
+      - name: Repeat the propagation tests with the PyTorch implementation
+        run: python -m pytest -q tests --backend torch
+
+  publish:
+    name: Publish to PyPI
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [sdist, test]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/centrex-trajectories/
+    permissions:
+      id-token: write # trusted publishing, no API token needed
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+
+      - uses: pypa/gh-action-pypi-publish@release/v1

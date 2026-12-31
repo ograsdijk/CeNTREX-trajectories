@@ -117,8 +117,8 @@ Current choice: **Leave as-is** since the errors are false positives and adding 
 ### Data Creation
 ```python
 from data_creation import build_raw_dataset_full
-from centrex_trajectories import TlF, PropagationOptions
-from centrex_trajectories.data_structures import Force
+from centrex_trajectories import TlF
+from centrex_trajectories.differentiable import Gravity
 
 data = build_raw_dataset_full(
     V_list=np.linspace(5000, 30000, 26),
@@ -126,9 +126,9 @@ data = build_raw_dataset_full(
     R=0.022,
     L=0.6,
     rng=np.random.default_rng(42),
-    options=PropagationOptions(n_cores=8),
+    options={"steps_per_m": 256},
     particle=TlF(),
-    gravity=Force(0, -9.81 * TlF().mass, 0),
+    gravity=Gravity((0.0, -9.81, 0.0)),
     trajectory_simulation_fn=my_sim_function
 )
 ```

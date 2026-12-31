@@ -1,12 +1,11 @@
-import math
+from typing import TypeVar
 
-import numba as nb
 import numpy as np
 import numpy.typing as npt
 
-from .common_types import NDArray_or_Float
+NDArray_or_Float = TypeVar("NDArray_or_Float", float, npt.NDArray[np.float64])
 
-__all__: list[str] = []
+__all__ = ["double_richards_symmetric", "fit_stark_potential", "richards"]
 
 
 def fit_stark_potential(
@@ -32,29 +31,6 @@ def fit_stark_potential(
     return np.asarray(fit.coef, dtype=np.float64)
 
 
-def bounds_check_tolerance(
-    x: float, xmin: float, xmax: float, rel_tol: float = 1e-9, abs_tol: float = 0.0
-) -> bool:
-    """Check if x is within [xmin, xmax] using relative or absolute tolerance.
-
-    Args:
-        x (float): Value to check.
-        xmin (float): Lower bound.
-        xmax (float): Upper bound.
-        rel_tol (float, optional): Relative tolerance. Defaults to 1e-9.
-        abs_tol (float, optional): Absolute tolerance. Defaults to 0.0.
-
-    Returns:
-        bool: True if x is within bounds (within tolerance), False otherwise.
-    """
-    return (
-        xmin <= x <= xmax
-        or math.isclose(x, xmin, rel_tol=rel_tol, abs_tol=abs_tol)
-        or math.isclose(x, xmax, rel_tol=rel_tol, abs_tol=abs_tol)
-    )
-
-
-@nb.njit
 def richards(
     z: NDArray_or_Float,
     zc: float,
@@ -83,7 +59,6 @@ def richards(
     return y0 + Δy / ((1 + Q * np.exp(-B * (z - zc))) ** (1 / ν))  # type: ignore
 
 
-@nb.njit
 def double_richards_symmetric(
     z: NDArray_or_Float,
     c1: float,
@@ -98,8 +73,8 @@ def double_richards_symmetric(
     Compute a symmetric double-inflection Richards curve.
 
     This function generates two generalized logistic (Richards) transitions of
-    equal shape and amplitude `dy`, one upward at `centers[0]` and one downward
-    at `centers[1]`, producing a flat plateau of height `y0 + dy` between them
+    equal shape and amplitude `dy`, one upward at `c1` and one downward
+    at `c2`, producing a flat plateau of height `y0 + dy` between them
     and returning to `y0` outside the transition regions.
 
     Args:
@@ -118,7 +93,7 @@ def double_richards_symmetric(
     Examples:
         >>> import numpy as np
         >>> z = np.linspace(-1, 3, 100)
-        >>> y = double_richards_symmetric(z, [0, 2], 0.0, 1.0, 1.0, 5.0, 1.0)
+        >>> y = double_richards_symmetric(z, 0.0, 2.0, 0.0, 1.0, 1.0, 5.0, 1.0)
         >>> # This creates a smooth transition from 0 to 1 at z=0 and back to 0 at z=2
     """
     # Use the richards() function for consistency and to avoid duplication

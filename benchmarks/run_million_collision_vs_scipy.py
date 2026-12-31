@@ -7,6 +7,9 @@ the COMSOL-fit lens section uses per-particle ``solve_ivp`` with a cylindrical
 bore event. Trajectories are processed in chunks so OptimizeResult histories
 do not accumulate for the full source.
 
+Requires the old API, removed in 0.6.0. Run it in an environment with
+``centrex-trajectories==0.4.2`` and joblib, not with the current package.
+
 Run from the repository root::
 
     python benchmarks/run_million_collision_vs_scipy.py \
@@ -37,7 +40,7 @@ from run_pruning_benchmark import (
     BORE_RADIUS,
     LENS_START,
     LENS_STOP,
-    N_STEPS,
+    STEPS_PER_M,
     PROFILE_PARAMETERS,
     SEED,
     SOURCE_SIGMAS,
@@ -361,7 +364,7 @@ def main() -> None:
             "solver": "legacy solve_ode: SciPy RK45, rtol=1e-7, atol=1e-7",
             "endpoint_z_m": Z_STOP,
             "tensor_comparison_reference": {
-                "steps": N_STEPS,
+                "steps_per_m": STEPS_PER_M,
                 "dtype": "float64",
                 "collision_detection": "events",
                 "collision_substeps": 8,

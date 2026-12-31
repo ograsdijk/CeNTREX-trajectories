@@ -48,6 +48,50 @@ def test_tensor_distribution_parameters_keep_reparameterized_gradients():
     torch.testing.assert_close(low_grad + high_grad, torch.tensor(32.0, dtype=torch.float64))
 
 
+@pytest.mark.parametrize("dtype", (torch.float32, torch.float64))
+@pytest.mark.parametrize("sample", (sample_normal, sample_uniform))
+def test_samples_do_not_depend_on_the_number_of_threads(sample, dtype):
+    threads = torch.get_num_threads()
+    try:
+        draws = []
+        for count in (1, 3, 8):
+            torch.set_num_threads(count)
+            generator = torch.Generator().manual_seed(7)
+            draws.append(sample((70_001, 3), dtype=dtype, generator=generator))
+    finally:
+        torch.set_num_threads(threads)
+    assert torch.equal(draws[0], draws[1]) and torch.equal(draws[0], draws[2])
+    # No block repeats another one, and the next draw differs
+    blocks = draws[0].flatten()[: 3 * 65_536].reshape(3, -1)
+    assert not (blocks[0] == blocks[1]).all() and not (blocks[1] == blocks[2]).all()
+    assert not torch.equal(sample((70_001, 3), dtype=dtype, generator=generator), draws[2])
+
+
+@pytest.mark.parametrize("dtype", (torch.float32, torch.float64))
+def test_samples_follow_the_requested_distribution(dtype):
+    from scipy import stats
+
+    generator = torch.Generator().manual_seed(11)
+    normal = sample_normal((200_000, 2), mean=1.5, std=0.4, dtype=dtype, generator=generator)
+    uniform = sample_uniform((200_000, 2), low=2.0, high=5.0, dtype=dtype, generator=generator)
+    for column in range(2):
+        assert stats.kstest((normal[:, column].numpy() - 1.5) / 0.4, "norm").pvalue > 1e-3
+        assert stats.kstest((uniform[:, column].numpy() - 2) / 3, "uniform").pvalue > 1e-3
+    for samples in (normal, uniform):
+        assert abs(torch.corrcoef(samples.T.double())[0, 1]) < 0.01
+
+
+def test_sampling_uses_the_global_seed_and_accepts_empty_and_half_precision_shapes():
+    torch.manual_seed(5)
+    first = sample_normal(10)
+    torch.manual_seed(5)
+    assert torch.equal(first, sample_normal(10))
+    assert not torch.equal(first, sample_normal(10))
+    assert sample_uniform((0, 6)).shape == (0, 6)
+    assert sample_normal(()).shape == ()
+    assert sample_uniform(8, dtype=torch.float16).dtype == torch.float16
+
+
 def test_sampling_validates_scalar_bounds_shapes_and_generator_device():
     with pytest.raises(ValueError, match="std"):
         sample_normal(4, std=-1.0)

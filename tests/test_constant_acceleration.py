@@ -22,7 +22,7 @@ def test_transverse_gravity_matches_physical_time_solution_and_saves_planes():
         initial,
         1.2,
         forces=(Gravity((0.0, gravity, 0.0)),),
-        n_steps=1,
+        steps_per_m=1,
         z_save=[0.4, 0.9],
         record_path=True,
     )
@@ -46,8 +46,8 @@ def test_axial_acceleration_has_exact_arrival_time_and_hard_path_agrees():
         [[0.0, 0.1, 0.0, 0.3, 0.2, 5.0]], dtype=torch.float64
     )
     force = Gravity((0.0, 0.0, 2.0))
-    dense = propagate_z(initial, 1.0, n_steps=1, forces=(force,))
-    hard = propagate_z_hard(initial, 1.0, n_steps=1, forces=(force,))
+    dense = propagate_z(initial, 1.0, steps_per_m=1, forces=(force,))
+    hard = propagate_z_hard(initial, 1.0, steps_per_m=1, forces=(force,))
     expected_time = (
         torch.sqrt(torch.tensor(29.0, dtype=torch.float64)) - 5.0
     ) / 2
@@ -61,7 +61,7 @@ def test_no_force_path_does_not_silently_add_gravity():
     initial = torch.tensor(
         [[0.0, 0.25, 0.0, 0.0, 0.5, 10.0]], dtype=torch.float64
     )
-    result = propagate_z(initial, 2.0, n_steps=2)
+    result = propagate_z(initial, 2.0, steps_per_m=2)
     torch.testing.assert_close(result.final_state[0, 1], torch.tensor(0.35, dtype=torch.float64))
     torch.testing.assert_close(result.final_state[0, 4], initial[0, 4])
 
@@ -84,7 +84,7 @@ def test_hard_volume_pruning_refreshes_gravity_batch_for_survivors():
     result = propagate_z_hard(
         initial,
         1.0,
-        n_steps=4,
+        steps_per_m=4,
         forces=(Gravity((0.0, -1.0, 0.0)),),
         volumes=(XWall(),),
     )
@@ -117,11 +117,12 @@ def test_only_active_lens_segment_uses_rk4(monkeypatch, propagate):
     result = propagate(
         initial,
         1.0,
-        n_steps=8,
+        steps_per_m=8,
         forces=(
             Gravity(),
             Segment(0.25, 0.75, HarmonicForce((1.0, 1.0, 0.0))),
         ),
+        backend="torch",
     )
     assert counts == {"rk4": 4, "exact": 2}
     assert result.final_state.shape == (1, 6)

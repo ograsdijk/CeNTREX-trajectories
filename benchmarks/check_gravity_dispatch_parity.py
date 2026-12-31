@@ -37,7 +37,7 @@ def _max_abs(a, b, mask=None):
 def _run(backend, source, scenario):
     gravity_y = torch.tensor(-9.80665, dtype=torch.float64, device=source.device)
     physics = bench._setup(backend, scenario, gravity_y)
-    kwargs = dict(n_steps=128, collision_detection="events", collision_substeps=8,
+    kwargs = dict(steps_per_m=128, collision_detection="events", collision_substeps=8,
                   z_save=(0.5,), **physics)
     with torch.no_grad():
         dense = backend.propagate_z(source, 1.0, **kwargs)
@@ -88,6 +88,10 @@ def _case(scenario, n, device, baseline_ref):
     ]
     return {
         "scenario": scenario, "particles": n, "device": device,
+        "baseline_dense_integration_report": baseline_dense.integration_report.to_dict(),
+        "baseline_hard_integration_report": baseline_hard.integration_report.to_dict(),
+        "current_dense_integration_report": current_dense.integration_report.to_dict(),
+        "current_hard_integration_report": current_hard.integration_report.to_dict(),
         "survivors": survivors, "mismatches": mismatches,
         "dense_final_state_max_abs": _max_abs(
             _array(baseline_dense.final_state), _array(current_dense.final_state), both_survive

@@ -39,8 +39,8 @@ Acquisition Functions
 Typical Workflow
 ----------------
 >>> from active_learning import ActiveLearningConfig, active_learning_loop
->>> from centrex_trajectories import TlF, PropagationOptions
->>> from centrex_trajectories.data_structures import Force
+>>> from centrex_trajectories import TlF
+>>> from centrex_trajectories.differentiable import Gravity
 >>> 
 >>> # Configure active learning
 >>> config = ActiveLearningConfig(
@@ -59,9 +59,10 @@ Typical Workflow
 ...     config=config,
 ...     trajectory_fn=run_trajectory_simulation,
 ...     particle=TlF(),
-...     gravity=Force(0, -9.81 * TlF().mass, 0),
+...     gravity=Gravity((0.0, -9.81, 0.0)),
 ...     alpha0=1.3e-30,
-...     options=PropagationOptions(n_cores=8),
+...     options={"device": "cpu", "integrator": "dop853", "steps_per_m": 128,
+...              "chunk_size": 16384},
 ... )
 >>> 
 >>> # Total samples: 26*1000 + 20*500 = 36k instead of 200k!
@@ -651,8 +652,8 @@ def active_learning_loop(
     L: float,
     alpha0: float,
     particle: Any,  # Particle
-    gravity: Any,  # Force
-    options: Any,  # PropagationOptions
+    gravity: Any,  # tensor Gravity acceleration
+    options: Any,  # tensor propagator settings
     trajectory_fn: Callable,
     config: ActiveLearningConfig,
     rng: Optional[np.random.Generator] = None,
@@ -679,10 +680,10 @@ def active_learning_loop(
         Stark polarizability [J/(V/m)²]
     particle : Particle
         Particle species (e.g., TlF())
-    gravity : Force
-        Gravity force vector
-    options : PropagationOptions
-        Trajectory propagation options
+    gravity : Gravity
+        Gravitational acceleration for tensor propagation
+    options : dict
+        Tensor propagation settings (device, integrator, steps_per_m, chunk_size)
     trajectory_fn : Callable
         Function to run trajectory simulation:
         signature: (R, V, L, n_traj, rng, options, particle, gravity) -> results
@@ -720,8 +721,8 @@ def active_learning_loop(
     
     Examples
     --------
-    >>> from centrex_trajectories import TlF, PropagationOptions
-    >>> from centrex_trajectories.data_structures import Force
+    >>> from centrex_trajectories import TlF
+    >>> from centrex_trajectories.differentiable import Gravity
     >>> 
     >>> # Configure
     >>> config = ActiveLearningConfig(
@@ -738,8 +739,9 @@ def active_learning_loop(
     ...     L=0.6,
     ...     alpha0=1.3e-30,
     ...     particle=TlF(),
-    ...     gravity=Force(0, -9.81 * TlF().mass, 0),
-    ...     options=PropagationOptions(n_cores=8, verbose=False),
+    ...     gravity=Gravity((0.0, -9.81, 0.0)),
+    ...     options={"device": "cpu", "integrator": "dop853", "steps_per_m": 128,
+    ...              "chunk_size": 16384},
     ...     trajectory_fn=run_trajectory_simulation,
     ...     config=config,
     ... )

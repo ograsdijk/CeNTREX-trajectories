@@ -5,6 +5,9 @@ the full refinement after reviewing expected runtime. The legacy path uses the
 same seeded source, lens, apertures, scan heights, and time bins as
 ``Examples/inverse/production_scale_laser_fit.py`` but hard acceptance and
 eight joblib SciPy RK45 workers.
+
+Requires the old API, removed in 0.6.0. Run it in an environment with
+``centrex-trajectories==0.4.2`` and joblib, not with the current package.
 """
 
 from __future__ import annotations

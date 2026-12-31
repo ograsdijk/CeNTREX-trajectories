@@ -26,7 +26,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from centrex_trajectories.beamline_objects import ElectrostaticLensPolynomial, lens_coeffs_default
 from centrex_trajectories.differentiable import (
     Bore,
     CircularAperture,
@@ -38,9 +37,8 @@ from centrex_trajectories.differentiable import (
     propagate_z,
     propagate_z_hard,
 )
+from centrex_trajectories.lens_data import lens_coeffs_default
 from centrex_trajectories.particles import TlF
-from centrex_trajectories.polynomials import Polynomial2D
-from centrex_trajectories.utils import double_richards_symmetric
 
 from Examples.inverse import production_scale_laser_fit as fit
 from Examples.inverse.laser_scan_adapter import laser_height_traces
@@ -87,32 +85,17 @@ def make_force_region(
 ) -> LensFrameSegment:
     """Build the corrected polynomial force and its lens-frame active span."""
     profile = DoubleRichardsProfile(**fit.PROFILE_PARAMETERS)
-    legacy_lens = ElectrostaticLensPolynomial(
-        "COMSOL-fit polynomial lens for field-cutoff comparison",
-        [],
-        fit.LENS_START,
-        fit.LENS_STOP,
+    force = PolynomialElectrostaticLens(
         voltage,
-        fit.LENS_BORE_RADIUS_M,
-        x=0.0,
-        y=0.0,
+        lens_coeffs_default,
+        float(TlF().mass),
         tilt=tilt,
-        stark_potential=None,
-        potential_xy=Polynomial2D(kx=6, ky=6, coeffs=lens_coeffs_default),
-        potential_z=lambda z: double_richards_symmetric(
-            z - LENS_MIDDLE, **fit.PROFILE_PARAMETERS
-        ),
-    )
-    force = PolynomialElectrostaticLens.from_legacy(
-        legacy_lens,
-        mass=float(TlF().mass),
         potential_z=profile,
         potential_z_derivative=profile.derivative,
         potential_z_second_derivative=profile.second_derivative,
         pivot_z=LENS_MIDDLE,
         force_model="full_potential",
     )
-    force.voltage = voltage
     field_region = TiltedBore(
         0.0,
         0.0,
@@ -176,11 +159,12 @@ def propagate_traces(
     propagate = propagate_z_hard if args.hard else propagate_z
     trace_total = None
     survivor_count = 0
+    integration_report = None
     for source in chunks:
         result = propagate(
             source,
             fit.Z_STOP,
-            n_steps=args.steps,
+            steps_per_m=args.steps_per_m,
             integrator=args.integrator,
             forces=(Gravity((0.0, -9.81, 0.0)), lens_region),
             apertures=(aperture,),
@@ -189,6 +173,8 @@ def propagate_traces(
             collision_substeps=args.collision_substeps,
             **({} if args.hard else {"smooth_width": args.smooth_width}),
         )
+        if integration_report is None:
+            integration_report = result.integration_report
         survival = None if args.hard else result.smooth_survival
         contribution = laser_height_traces(
             result.final_state,
@@ -206,7 +192,7 @@ def propagate_traces(
         survivor_count += int(result.final_state.shape[0]) if args.hard else int(result.hard_survival.sum())
     if trace_total is None:
         raise ValueError("empty source chunk list")
-    return trace_total.detach(), survivor_count
+    return trace_total.detach(), survivor_count, integration_report
 
 
 def run_span(
@@ -221,7 +207,7 @@ def run_span(
 ):
     timings = []
     peaks = []
-    traces = survivors = None
+    traces = survivors = integration_report = None
     lens_region = make_force_region(*span, fit.TRUE_VOLTAGE_V, args.lens_tilt_mrad * 1e-3)
     for _ in range(args.repeats):
         if args.device.type == "cuda":
@@ -229,7 +215,7 @@ def run_span(
         _sync(args.device)
         started = time.perf_counter()
         with torch.no_grad():
-            traces, survivors = propagate_traces(
+            traces, survivors, integration_report = propagate_traces(
                 chunks,
                 args=args,
                 lens_region=lens_region,
@@ -242,14 +228,14 @@ def run_span(
         timings.append(time.perf_counter() - started)
         if args.device.type == "cuda":
             peaks.append(int(torch.cuda.max_memory_allocated(args.device)))
-    return traces, survivors, timings, peaks or None
+    return traces, survivors, timings, peaks or None, integration_report.to_dict()
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--particles", type=int, default=10_000)
     parser.add_argument("--chunk-size", type=int, default=4096)
-    parser.add_argument("--steps", type=int, default=128)
+    parser.add_argument("--steps-per-m", type=float, default=128)
     parser.add_argument("--integrator", choices=("rk4", "rk45", "dop853"), default="dop853")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--dtype", choices=("float32", "float64"), default="float64")
@@ -272,7 +258,7 @@ def parse_args():
         default=Path("benchmarks/results/field-cutoffs-20260927.json"),
     )
     args = parser.parse_args()
-    for name in ("particles", "chunk_size", "steps", "repeats", "collision_substeps"):
+    for name in ("particles", "chunk_size", "steps_per_m", "repeats", "collision_substeps"):
         if getattr(args, name) < 1:
             parser.error(f"--{name.replace('_', '-')} must be positive")
     if args.warmups < 0:
@@ -315,7 +301,7 @@ def main():
                     edges=edges,
                     aperture=aperture, volumes=volumes,
                 )
-        traces, survivors, timings, peaks = run_span(
+        traces, survivors, timings, peaks, integration_report = run_span(
             chunks,
             args=args,
             span=span,
@@ -337,6 +323,7 @@ def main():
                 "profile_at_cutoffs": profile_cutoff_values(
                     span[0], span[1], args.lens_tilt_mrad * 1e-3
                 ),
+                "integration_report": integration_report,
                 "timing_seconds_raw": timings,
                 "timing_seconds_median": median(timings),
                 "peak_cuda_allocated_bytes_raw": peaks,
@@ -390,7 +377,7 @@ def main():
             "dtype": args.dtype,
             "hard": args.hard,
             "integrator": args.integrator,
-            "steps": args.steps,
+            "steps_per_m": args.steps_per_m,
             "warmups": args.warmups,
             "repeats": args.repeats,
             "lens_tilt_mrad": args.lens_tilt_mrad,

@@ -77,7 +77,7 @@ def _hit_rich_source(n: int, seed: int, tilt: float) -> np.ndarray:
     return state
 
 
-def _run(backend: Any, torch: Any, source: Any, n_steps: int,
+def _run(backend: Any, torch: Any, source: Any, steps_per_m: float,
          integrator: str, tilt: float, repeats: int,
          device: str, warmups: int = 0,
          include_aperture: bool = False) -> tuple[Any, list[float]]:
@@ -94,7 +94,8 @@ def _run(backend: Any, torch: Any, source: Any, n_steps: int,
         result = backend.propagate_z_hard(
             source,
             1.0,
-            n_steps=n_steps,
+            backend="torch",
+            steps_per_m=steps_per_m,
             forces=physics["forces"],
             apertures=(physics["aperture"],) if include_aperture else (),
             volumes=(physics["bore"],),
@@ -226,7 +227,7 @@ def _detector_trace(result: Any) -> np.ndarray:
 
 
 def _comparison(coarse: Any, reference: Any,
-                runtime_samples: list[float], reference_steps: int,
+                runtime_samples: list[float], reference_steps_per_m: float,
                 tilt: float) -> dict[str, Any]:
     ch, rh = _hits(coarse), _hits(reference)
     common = sorted(set(ch) & set(rh))
@@ -283,7 +284,7 @@ def _comparison(coarse: Any, reference: Any,
     reference_l2 = float(np.linalg.norm(reference_trace.ravel()))
 
     return {
-        "reference_steps": reference_steps,
+        "reference_steps_per_m": reference_steps_per_m,
         "coarse_hit_count": len(ch),
         "reference_hit_count": len(rh),
         "same_hit_ids_and_kinds": len(ch) == len(rh) and set(ch) == set(rh) and len(same_kind) == len(common),
@@ -341,14 +342,14 @@ def main() -> None:
     parser.add_argument("--particles", type=int, default=128)
     parser.add_argument("--throughput-particles", type=int, default=0,
                         help="optional larger batch for forward-only timing records")
-    parser.add_argument("--throughput-cases", nargs="+", default=None,
-                        help="explicit integrator:steps throughput cases, e.g. rk4:128 dop853:64")
+    parser.add_argument("--throughput-cases-per-m", nargs="+", default=None,
+                        help="explicit integrator:steps-per-m cases, e.g. rk4:128 dop853:64")
     parser.add_argument("--throughput-warmups", type=int, default=0)
-    parser.add_argument("--steps", type=int, nargs="+", default=(16, 32, 64, 128, 256))
-    parser.add_argument("--reference-steps", type=int, nargs="+", default=(2048, 4096))
+    parser.add_argument("--steps-per-m", type=float, nargs="+", default=(16, 32, 64, 128, 256))
+    parser.add_argument("--reference-steps-per-m", type=float, nargs="+", default=(2048, 4096))
     parser.add_argument("--integrators", nargs="+", choices=("rk4", "dop853"), default=("rk4", "dop853"))
-    parser.add_argument("--cases", nargs="+", default=None,
-                        help="method-specific cases such as rk4:32 rk4:64 dop853:16")
+    parser.add_argument("--cases-per-m", nargs="+", default=None,
+                        help="method-specific rate cases such as rk4:32 rk4:64 dop853:16")
     parser.add_argument("--sources", nargs="+", choices=("typical", "interior_wall"),
                         default=("interior_wall",),
                         help="typical detector beam and/or contact-rich interior-wall beam")
@@ -360,36 +361,38 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
-    if args.particles < 1 or args.throughput_particles < 0 or args.repeats < 1 or args.throughput_warmups < 0 or any(n < 1 for n in (*args.steps, *args.reference_steps)):
-        parser.error("particle, repeat, and step counts must be positive")
-    if min(args.reference_steps) <= max(args.steps):
-        parser.error("reference step counts must exceed every tested step count")
+    if (args.particles < 1 or args.throughput_particles < 0 or args.repeats < 1
+            or args.throughput_warmups < 0
+            or any(n <= 0 for n in (*args.steps_per_m, *args.reference_steps_per_m))):
+        parser.error("particle counts and steps-per-m values must be positive")
+    if min(args.reference_steps_per_m) <= max(args.steps_per_m):
+        parser.error("reference steps-per-m values must exceed every tested value")
     throughput_cases = None
-    if args.throughput_cases is not None:
+    if args.throughput_cases_per_m is not None:
         try:
             throughput_cases = []
-            for item in args.throughput_cases:
+            for item in args.throughput_cases_per_m:
                 method, count = item.split(":", 1)
-                parsed_count = int(count)
-                if method not in ("rk4", "dop853") or parsed_count < 1:
+                parsed_count = float(count)
+                if method not in ("rk4", "dop853") or parsed_count <= 0:
                     raise ValueError(item)
                 throughput_cases.append((method, parsed_count))
         except ValueError:
-            parser.error("throughput-cases must contain rk4:N or dop853:N values")
+            parser.error("throughput-cases-per-m must contain rk4:N or dop853:N values")
     cases = None
-    if args.cases is not None:
+    if args.cases_per_m is not None:
         try:
             cases = []
-            for item in args.cases:
+            for item in args.cases_per_m:
                 method, count = item.split(":", 1)
-                parsed_count = int(count)
-                if method not in ("rk4", "dop853") or method not in args.integrators or parsed_count < 1:
+                parsed_count = float(count)
+                if method not in ("rk4", "dop853") or method not in args.integrators or parsed_count <= 0:
                     raise ValueError(item)
                 cases.append((method, parsed_count))
         except ValueError:
-            parser.error("cases must contain selected integrator:positive-step-count values")
+            parser.error("cases-per-m must contain selected integrator:positive-rate values")
     candidate_cases = cases or [
-        (integrator, steps) for integrator in args.integrators for steps in args.steps
+        (integrator, steps_per_m) for integrator in args.integrators for steps_per_m in args.steps_per_m
     ]
 
     import torch
@@ -412,35 +415,40 @@ def main() -> None:
         # Refine RK4 once beyond the primary reference and compare reference hit
         # locations to expose sensitivity. CPU references can be shared across
         # separate CPU and CUDA runs for an explicit device parity check.
-        refs: dict[int, Any] = {}
-        reference_timing: dict[int, list[float]] = {}
+        refs: dict[float, Any] = {}
+        reference_timing: dict[float, list[float]] = {}
         with torch.no_grad():
-            for reference_steps in args.reference_steps:
-                refs[reference_steps], reference_timing[reference_steps] = _run(
-                    backend, torch, reference_source, reference_steps,
+            for reference_steps_per_m in args.reference_steps_per_m:
+                refs[reference_steps_per_m], reference_timing[reference_steps_per_m] = _run(
+                    backend, torch, reference_source, reference_steps_per_m,
                     "rk4", args.tilt, 1, reference_device,
                     include_aperture=include_aperture,
                 )
             rows = []
-            for integrator, steps in candidate_cases:
+            for integrator, steps_per_m in candidate_cases:
                 result, samples = _run(
-                    backend, torch, tested_source, steps, integrator,
+                    backend, torch, tested_source, steps_per_m, integrator,
                     args.tilt, args.repeats, args.device,
                     include_aperture=include_aperture,
                 )
-                for reference_steps in args.reference_steps:
+                for reference_steps_per_m in args.reference_steps_per_m:
                     rows.append({
                         "integrator": integrator,
-                        "steps": steps,
+                        "steps_per_m": steps_per_m,
+                        "integration_report": result.integration_report.to_dict(),
+                        "reference_integration_reports": {
+                            str(rate): refs[rate].integration_report.to_dict()
+                            for rate in args.reference_steps_per_m
+                        },
                         "comparison": _comparison(
-                            result, refs[reference_steps], samples,
-                            reference_steps, args.tilt,
+                            result, refs[reference_steps_per_m], samples,
+                            reference_steps_per_m, args.tilt,
                         ),
                     })
 
         uncertainty = None
-        if len(args.reference_steps) >= 2:
-            low, high = args.reference_steps[-2:]
+        if len(args.reference_steps_per_m) >= 2:
+            low, high = args.reference_steps_per_m[-2:]
             uncertainty = _comparison(
                 refs[low], refs[high], reference_timing[low], high, args.tilt
             )
@@ -459,7 +467,7 @@ def main() -> None:
             "runs": rows,
         }
     throughput_rows = []
-    throughput_hit_ids: dict[tuple[str, int], set[int]] = {}
+    throughput_hit_ids: dict[tuple[str, float], set[int]] = {}
     if args.throughput_particles:
         large_source = torch.as_tensor(
             _hit_rich_source(args.throughput_particles, args.seed, args.tilt),
@@ -468,19 +476,20 @@ def main() -> None:
         )
         with torch.no_grad():
             selected_throughput_cases = throughput_cases or [
-                (integrator, steps) for integrator, steps in candidate_cases
+                (integrator, steps_per_m) for integrator, steps_per_m in candidate_cases
             ]
-            for integrator, steps in selected_throughput_cases:
+            for integrator, steps_per_m in selected_throughput_cases:
                 large_result, timing_samples = _run(
-                    backend, torch, large_source, steps, integrator,
+                    backend, torch, large_source, steps_per_m, integrator,
                     args.tilt, args.repeats, args.device,
                     warmups=args.throughput_warmups,
                 )
                 large_hits = _hits(large_result)
-                throughput_hit_ids[(integrator, steps)] = set(large_hits)
+                throughput_hit_ids[(integrator, steps_per_m)] = set(large_hits)
                 throughput_rows.append({
                     "integrator": integrator,
-                    "steps": steps,
+                    "steps_per_m": steps_per_m,
+                    "integration_report": large_result.integration_report.to_dict(),
                     "particles": args.throughput_particles,
                     "collision_count": len(large_hits),
                     "collision_ids_sha256": _ids_digest(set(large_hits)),
@@ -492,13 +501,13 @@ def main() -> None:
         if baseline_key in throughput_hit_ids:
             baseline_ids = throughput_hit_ids[baseline_key]
             for row in throughput_rows:
-                row_key = (row["integrator"], row["steps"])
+                row_key = (row["integrator"], row["steps_per_m"])
                 if row_key == baseline_key:
                     continue
                 other_ids = throughput_hit_ids[row_key]
                 row["comparison_to"] = {
                     "integrator": baseline_key[0],
-                    "steps": baseline_key[1],
+                    "steps_per_m": baseline_key[1],
                     "collision_id_symmetric_difference_count": len(other_ids ^ baseline_ids),
                     "same_collision_ids": other_ids == baseline_ids,
                 }
@@ -520,17 +529,17 @@ def main() -> None:
             "device": args.device,
             "reference_device": args.reference_device,
             "throughput_particles": args.throughput_particles,
-            "throughput_cases": args.throughput_cases,
+            "throughput_cases_per_m": args.throughput_cases_per_m,
             "throughput_warmups": args.throughput_warmups,
         },
         "settings": {
             "seed": args.seed,
             "particles": args.particles,
             "sources": args.sources,
-            "steps": args.steps,
+            "steps_per_m": args.steps_per_m,
             "integrators": args.integrators,
             "cases": candidate_cases,
-            "reference_steps": args.reference_steps,
+            "reference_steps_per_m": args.reference_steps_per_m,
             "reference_integrator": "RK4",
             "repeats": args.repeats,
             "tilt_rad": args.tilt,
@@ -580,7 +589,7 @@ def main() -> None:
     for source_name, source_data in source_runs.items():
         for row in source_data["runs"]:
             cmp = row["comparison"]
-            print(source_name, row["integrator"], row["steps"], "vs", cmp["reference_steps"],
+            print(source_name, row["integrator"], row["steps_per_m"], "vs", cmp["reference_steps_per_m"],
                   "hits", cmp["coarse_hit_count"], "same", cmp["same_hit_ids_and_kinds"],
                   "max position error", cmp["contact_position_error_m"]["max"],
                   "median s", cmp["forward_median_seconds"])

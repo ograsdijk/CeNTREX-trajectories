@@ -1,0 +1,26 @@
+[package]
+name = "centrex_trajectories_rust"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+
+[lib]
+name = "_rust"
+crate-type = ["cdylib"]
+
+[dependencies]
+# One extension built against the stable ABI serves Python 3.11 and later
+pyo3 = { version = "0.27", features = ["abi3-py311"] }
+numpy = "0.27"
+rayon = "1.11"
+
+[features]
+# Without it, `cargo test --no-default-features` can link to Python
+default = ["extension-module"]
+extension-module = ["pyo3/extension-module"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

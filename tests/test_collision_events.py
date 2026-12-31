@@ -43,14 +43,14 @@ def test_event_mode_finds_exit_and_reentry_between_clear_rk4_nodes():
     hard_events = propagate_z_hard(
         initial,
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(force,),
         volumes=(bore,),
     )
     hard_nodes = propagate_z_hard(
         initial,
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(force,),
         volumes=(bore,),
         collision_detection="nodes",
@@ -58,7 +58,7 @@ def test_event_mode_finds_exit_and_reentry_between_clear_rk4_nodes():
     dense_events = propagate_z(
         initial,
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(force,),
         volumes=(bore,),
     )
@@ -85,12 +85,12 @@ def test_event_resolution_can_be_increased_for_a_narrow_excursion():
     bore = Bore(0.0, 0.0, 0.0, 1.0, radius)
 
     coarse = propagate_z_hard(
-        initial, 1.0, n_steps=1, forces=(force,), volumes=(bore,)
+        initial, 1.0, steps_per_m=1, forces=(force,), volumes=(bore,)
     )
     refined = propagate_z_hard(
         initial,
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(force,),
         volumes=(bore,),
         collision_substeps=64,
@@ -105,7 +105,7 @@ def test_first_crossing_wins_when_multiple_volumes_collide_in_one_step():
     # Index 0 has the later crossing, so checking volumes in input order at
     # the first negative integration node would report the wrong geometry.
     volumes = (Bore(0.0, 0.0, 0.0, 1.0, 0.8), Bore(0.0, 0.0, 0.0, 1.0, 0.5))
-    result = propagate_z_hard(initial, 1.0, n_steps=1, volumes=volumes)
+    result = propagate_z_hard(initial, 1.0, steps_per_m=1, volumes=volumes)
 
     assert result.hard_survival.tolist() == [False]
     assert result.rejection_index.tolist() == [1]
@@ -117,7 +117,7 @@ def test_event_probes_keep_dense_smooth_survival_differentiable():
     result = propagate_z(
         beam(vx=4.0),
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(ConstantAcceleration(-8.0),),
         volumes=(Bore(0.0, 0.0, 0.0, 1.0, radius),),
         smooth_width=0.1,
@@ -134,7 +134,7 @@ def test_rejection_metadata_is_source_ordered_for_volume_aperture_and_survivor()
     result = propagate_z_hard(
         initial,
         1.0,
-        n_steps=4,
+        steps_per_m=4,
         volumes=(Bore(0.0, 0.0, 0.0, 1.0, 0.5),),
         apertures=(CircularAperture(0.75, 0.2),),
     )
@@ -156,7 +156,7 @@ def test_event_collision_detection_runs_on_cuda():
     result = propagate_z_hard(
         beam(vx=4.0).cuda(),
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(ConstantAcceleration(-8.0),),
         volumes=(Bore(0.0, 0.0, 0.0, 1.0, 0.5),),
     )

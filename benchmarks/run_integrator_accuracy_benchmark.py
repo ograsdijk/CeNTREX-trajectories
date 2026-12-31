@@ -9,7 +9,7 @@ and voltage/gravity gradients.
 Example (small smoke run)::
 
     python benchmarks/run_integrator_accuracy_benchmark.py --particles 128 \
-        --reference-particles 32 --steps 16 --reference-steps 128 \
+        --reference-particles 32 --steps-per-m 16 --reference-steps-per-m 128 \
         --devices cpu --warmups 0 --repeats 1 --output /tmp/integrator-smoke.json
 
 The million-particle option is intentionally opt-in. The runner uses the
@@ -119,31 +119,12 @@ def _make_physics(torch: Any, backend: Any, device: str, dtype: Any,
                   force_model: str, integrator: str,
                   field_start: float, field_stop: float, tilt: float):
     """Build the packaged TlF COMSOL polynomial with explicit gravity."""
-    from functools import partial
-
-    from centrex_trajectories.beamline_objects import (
-        ElectrostaticLensPolynomial,
-        lens_coeffs_default,
-    )
+    from centrex_trajectories.lens_data import lens_coeffs_default
     from centrex_trajectories.particles import TlF
-    from centrex_trajectories.polynomials import Polynomial2D
-    from centrex_trajectories.utils import double_richards_symmetric
 
     selected_force_model = force_model
     middle = (LENS_START + LENS_STOP) / 2
-    legacy_profile = partial(double_richards_symmetric, **PROFILE_PARAMETERS)
     pivot_z = middle
-    legacy_lens = ElectrostaticLensPolynomial(
-        "integrator benchmark COMSOL polynomial lens",
-        [],
-        LENS_START,
-        LENS_STOP,
-        VOLTAGE_V,
-        BORE_RADIUS_M,
-        potential_xy=Polynomial2D(kx=6, ky=6, coeffs=lens_coeffs_default),
-        potential_z=lambda z: legacy_profile(z - middle),
-        tilt=tilt,
-    )
     profile = backend.DoubleRichardsProfile(**PROFILE_PARAMETERS)
     cosine = float(np.cos(tilt))
     local_field_start = cosine * (field_start - middle)
@@ -151,12 +132,10 @@ def _make_physics(torch: Any, backend: Any, device: str, dtype: Any,
     voltage = torch.tensor(VOLTAGE_V, dtype=dtype, device=device, requires_grad=True)
     force = backend.PolynomialElectrostaticLens(
         voltage,
-        legacy_lens._potential_xy_at_unit_voltage.coeffs,
+        lens_coeffs_default,
         TlF().mass,
-        center=(legacy_lens.x0, legacy_lens.y0),
         tilt=tilt,
         pivot_z=pivot_z,
-        stark_coefficients=legacy_lens._stark_potential.coef.tolist(),
         potential_z=profile,
         potential_z_derivative=profile.derivative,
         potential_z_second_derivative=profile.second_derivative,
@@ -277,7 +256,7 @@ def _histogram(states: np.ndarray, bins: int) -> np.ndarray:
 
 
 def _work_estimate(backend: Any, physics: dict[str, Any], integrator: str,
-                   n_steps: int, api: str) -> dict[str, Any]:
+                   steps_per_m: float, api: str) -> dict[str, Any]:
     """Estimate force evaluations from scheduled intervals and tableau stages."""
     edges = {0.0, Z_STOP, APERTURE_Z, LENS_START, LENS_STOP, DETECTOR_Z}
     segment_bounds = []
@@ -300,7 +279,7 @@ def _work_estimate(backend: Any, physics: dict[str, Any], integrator: str,
         edges.update(value for value in bounds if 0.0 < value < Z_STOP)
     edges.update((APERTURE_Z, LENS_START, LENS_STOP))
     knots = sorted(edges)
-    target_step = Z_STOP / n_steps
+    target_step = 1.0 / steps_per_m
     scheduled_steps = 0
     estimated_nfev = 0
     stage_counts = {"rk4": 4, "forced_rk4": 4, "rk45": 7, "dop853": 13}
@@ -335,28 +314,29 @@ def _work_estimate(backend: Any, physics: dict[str, Any], integrator: str,
 
 def _accuracy(backend: Any, torch: Any, source_np: np.ndarray, device: str,
               dtype: Any, force_model: str, integrator: str,
-              steps: int, reference_steps: int, bins: int,
+              steps_per_m: float, reference_steps_per_m: float, bins: int,
               field_start: float, field_stop: float, tilt: float,
               source_mode: str) -> dict[str, Any]:
     """Compare a seeded subsample with a fine-step corrected fixed-step RK4 reference."""
     source = torch.as_tensor(source_np, dtype=dtype, device=device)
     z_save = (APERTURE_Z, LENS_START, LENS_STOP, DETECTOR_Z)
 
-    def hard_run(n_steps: int, selected_integrator: str, collision_detection: str = "events"):
+    def hard_run(steps_per_m: float, selected_integrator: str, collision_detection: str = "events"):
         model = _make_physics(torch, backend, device, dtype, force_model, selected_integrator,
                               field_start, field_stop, tilt)
         configured_apertures = () if source_mode == "near_wall" else (model["aperture"],)
         kwargs = _solver_kwargs(backend.propagate_z_hard, selected_integrator)
         return backend.propagate_z_hard(
-            source, Z_STOP, n_steps=n_steps, forces=model["forces"],
+            source, Z_STOP, steps_per_m=steps_per_m, forces=model["forces"],
+            backend="torch",
             apertures=configured_apertures, volumes=(model["bore"],), z_save=z_save,
             collision_detection=collision_detection,
             **kwargs,
         )
 
     with torch.no_grad():
-        coarse = hard_run(steps, integrator)
-        reference = hard_run(reference_steps, "rk4")
+        coarse = hard_run(steps_per_m, integrator)
+        reference = hard_run(reference_steps_per_m, "rk4")
 
     coarse_ids = _numpy(coarse.particle_ids).astype(np.int64)
     reference_ids = _numpy(reference.particle_ids).astype(np.int64)
@@ -401,12 +381,12 @@ def _accuracy(backend: Any, torch: Any, source_np: np.ndarray, device: str,
     trace_denominator = max(1, int(reference_hist.sum()))
 
     # Compare autograd against a much finer corrected RK4 graph on the same source.
-    def gradient_run(n_steps: int, selected_integrator: str):
+    def gradient_run(steps_per_m: float, selected_integrator: str):
         model = _make_physics(torch, backend, device, dtype, force_model, selected_integrator,
                               field_start, field_stop, tilt)
         kwargs = _solver_kwargs(backend.propagate_z, selected_integrator)
         dense = backend.propagate_z(
-            source, Z_STOP, n_steps=n_steps, forces=model["forces"],
+            source, Z_STOP, steps_per_m=steps_per_m, forces=model["forces"],
             apertures=() if source_mode == "near_wall" else (model["aperture"],),
             volumes=(model["bore"],), z_save=z_save,
             **kwargs,
@@ -419,17 +399,22 @@ def _accuracy(backend: Any, torch: Any, source_np: np.ndarray, device: str,
         )
         return float(objective.detach().cpu()), float(grad_voltage.detach().cpu()), float(grad_gravity.detach().cpu())
 
-    coarse_objective, coarse_dv, coarse_dg = gradient_run(steps, integrator)
-    ref_objective, ref_dv, ref_dg = gradient_run(reference_steps, "rk4")
-    nodes_result = hard_run(steps, integrator, "nodes") if source_mode == "near_wall" else None
+    coarse_objective, coarse_dv, coarse_dg = gradient_run(steps_per_m, integrator)
+    ref_objective, ref_dv, ref_dg = gradient_run(reference_steps_per_m, "rk4")
+    nodes_result = hard_run(steps_per_m, integrator, "nodes") if source_mode == "near_wall" else None
     nodes_ids = _numpy(nodes_result.particle_ids).astype(np.int64) if nodes_result is not None else None
     return {
         "particles": int(source_np.shape[0]),
         "source_mode": source_mode,
         "aperture_enabled": source_mode != "near_wall",
-        "coarse_steps": steps,
-        "reference_steps": reference_steps,
+        "coarse_steps_per_m": steps_per_m,
+        "reference_steps_per_m": reference_steps_per_m,
         "reference_integrator": "fixed-step RK4 for lens force; exact gravity outside fields",
+        "coarse_integration_report": coarse.integration_report.to_dict(),
+        "reference_integration_report": reference.integration_report.to_dict(),
+        "nodes_integration_report": (
+            nodes_result.integration_report.to_dict() if nodes_result is not None else None
+        ),
         "gravity_y_m_per_s2": -9.81,
         "field_span_m": [field_start, field_stop],
         "tilt_rad": tilt,
@@ -491,7 +476,7 @@ def _accuracy(backend: Any, torch: Any, source_np: np.ndarray, device: str,
 
 
 def _case(backend: Any, torch: Any, n: int, device: str, force_model: str,
-          integrator: str, api: str, steps: int, warmups: int, repeats: int,
+          integrator: str, api: str, steps_per_m: float, warmups: int, repeats: int,
           source_np: np.ndarray, field_start: float, field_stop: float,
           tilt: float, chunk_size: int) -> dict[str, Any]:
     dtype = torch.float64
@@ -499,10 +484,10 @@ def _case(backend: Any, torch: Any, n: int, device: str, force_model: str,
     particle_ids = torch.arange(n, dtype=torch.int64, device=device)
     physics = _make_physics(torch, backend, device, dtype, force_model, integrator,
                             field_start, field_stop, tilt)
-    work_estimate = _work_estimate(backend, physics, integrator, steps, api)
+    work_estimate = _work_estimate(backend, physics, integrator, steps_per_m, api)
     fn = backend.propagate_z if api == "dense" else backend.propagate_z_hard
     kwargs = dict(
-        n_steps=steps,
+        steps_per_m=steps_per_m,
         forces=physics["forces"],
         apertures=(physics["aperture"],),
         volumes=(physics["bore"],),
@@ -525,11 +510,14 @@ def _case(backend: Any, torch: Any, n: int, device: str, force_model: str,
     peak_cuda_bytes = int(torch.cuda.max_memory_allocated(device)) if device.startswith("cuda") else None
     with torch.no_grad():
         survivor_count = 0
+        integration_report = None
         for start in range(0, n, chunk_size):
             result = fn(
                 state[start : start + chunk_size], Z_STOP,
                 particle_ids=particle_ids[start : start + chunk_size], **kwargs,
             )
+            if integration_report is None:
+                integration_report = result.integration_report.to_dict()
             if hasattr(result, "hard_survival"):
                 survivor_count += int(result.hard_survival.sum().item())
             else:
@@ -594,7 +582,8 @@ def _case(backend: Any, torch: Any, n: int, device: str, force_model: str,
             "dop853": "fixed-step DOP853 tableau",
         }[integrator],
         "api": api,
-        "steps": steps,
+        "steps_per_m": steps_per_m,
+        "integration_report": integration_report,
         "solver_work_estimate": work_estimate,
         "forward_seconds": forward_times,
         "forward_median_seconds": median(forward_times),
@@ -618,7 +607,7 @@ def _adaptive_driver_case(
     tilt: float,
     warmups: int,
     repeats: int,
-    reference_steps: int,
+    reference_steps_per_m: float,
     rtol: float,
     atol: float,
 ) -> dict[str, Any]:
@@ -706,7 +695,7 @@ def _adaptive_driver_case(
     )
     with torch.no_grad():
         reference = backend.propagate_z(
-            source, Z_STOP, n_steps=reference_steps, integrator="rk4",
+            source, Z_STOP, steps_per_m=reference_steps_per_m, integrator="rk4",
             forces=reference_model["forces"], z_save=(DETECTOR_Z,),
         )
     adaptive_state = adaptive.final_state.detach()
@@ -733,7 +722,8 @@ def _adaptive_driver_case(
         "rejected_steps": adaptive.rejected_steps,
         "force_evaluations": adaptive.force_evaluations,
         "reference": "fixed-step RK4 for lens force; exact gravity, no collision geometry",
-        "reference_steps": reference_steps,
+        "reference_steps_per_m": reference_steps_per_m,
+        "reference_integration_report": reference.integration_report.to_dict(),
         "max_position_abs_error_m": float(position_error.max().cpu()),
         "max_velocity_abs_error_m_per_s": float(velocity_error.max().cpu()),
         "max_flight_time_abs_error_s": float(time_error.max().cpu()),
@@ -749,10 +739,10 @@ def main() -> None:
     parser.add_argument("--force-models", nargs="+", choices=("fast", "full_potential"), default=("fast",))
     parser.add_argument("--integrators", nargs="+", choices=("dispatch", "rk4", "forced_rk4", "rk45", "dop853"), default=("dispatch", "rk4", "rk45", "dop853"))
     parser.add_argument("--apis", nargs="+", choices=("dense", "hard"), default=("dense", "hard"))
-    parser.add_argument("--steps", type=int, default=128)
-    parser.add_argument("--step-sweep", type=int, nargs="+", default=None,
+    parser.add_argument("--steps-per-m", type=float, default=128)
+    parser.add_argument("--steps-per-m-sweep", type=float, nargs="+", default=None,
                         help="run matched-cost accuracy points at each fixed-step count, e.g. 8 16 32 64")
-    parser.add_argument("--reference-steps", type=int, default=1024)
+    parser.add_argument("--reference-steps-per-m", type=float, default=1024)
     parser.add_argument("--reference-particles", type=int, default=128)
     parser.add_argument("--chunk-size", type=int, default=8192,
                         help="particle chunk size for full-size timings; reference accuracy stays a small batch")
@@ -780,9 +770,9 @@ def main() -> None:
     args = parser.parse_args()
     if any(n < 1 for n in args.particles) or args.reference_particles < 1 or args.chunk_size < 1:
         parser.error("particle counts must be positive")
-    step_values = args.step_sweep or [args.steps]
-    if any(value < 1 for value in step_values) or args.reference_steps < max(step_values):
-        parser.error("step counts must be positive and reference-steps must be >= every step count")
+    step_values = args.steps_per_m_sweep or [args.steps_per_m]
+    if any(value <= 0 for value in step_values) or args.reference_steps_per_m < max(step_values):
+        parser.error("steps-per-m values must be positive and reference-steps-per-m must be >= every candidate")
     if args.adaptive_rtol <= 0 or args.adaptive_atol <= 0:
         parser.error("adaptive tolerances must be positive")
     if min(args.match_position_tol, args.match_velocity_tol, args.match_time_tol,
@@ -848,9 +838,9 @@ def main() -> None:
                 "dop853": "fixed-step DOP853 tableau",
             },
             "apis": args.apis,
-            "steps": args.steps,
-            "step_sweep": step_values,
-            "reference_steps": args.reference_steps,
+            "steps_per_m": args.steps_per_m,
+            "steps_per_m_sweep": step_values,
+            "reference_steps_per_m": args.reference_steps_per_m,
             "warmups": args.warmups,
             "repeats": args.repeats,
             "histogram_bins": args.histogram_bins,
@@ -877,7 +867,7 @@ def main() -> None:
         "runs": [],
         "accuracy": [],
             "adaptive_driver_runs": [],
-        "step_sweep_analysis": [],
+        "steps_per_m_sweep_analysis": [],
     }
     dtype = torch.float64
     devices = [device for device in args.devices if device != "cuda" or torch.cuda.is_available()]
@@ -919,7 +909,7 @@ def main() -> None:
                                         "comparison": _accuracy(
                                             backend, torch, accuracy_source, device, dtype,
                                             force_model, integrator, fixed_steps,
-                                            args.reference_steps, args.histogram_bins,
+                                            args.reference_steps_per_m, args.histogram_bins,
                                             field_start, field_stop, args.tilt, source_mode,
                                         ),
                                     })
@@ -930,7 +920,7 @@ def main() -> None:
                                             backend, torch, accuracy_np, device,
                                             force_model, adaptive_method, field_start,
                                             field_stop, args.tilt, args.warmups, args.repeats,
-                                            args.reference_steps, args.adaptive_rtol,
+                                            args.reference_steps_per_m, args.adaptive_rtol,
                                             args.adaptive_atol,
                                         )
                                     )
@@ -947,7 +937,7 @@ def main() -> None:
                             })
     run_lookup = {
         (row["force_model"], row["integrator"], row["particles"], row["device"],
-         tuple(row["field_span_m"]), row["tilt_rad"], row["steps"], row["api"]): row
+         tuple(row["field_span_m"]), row["tilt_rad"], row["steps_per_m"], row["api"]): row
         for row in result["runs"]
     }
     sweep_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
@@ -978,9 +968,9 @@ def main() -> None:
                 and trace_error <= args.match_trace_l1_tol
             )
             timing = run_lookup.get((force_model, integrator, timing_particles, device,
-                                     field_span, tilt, cmp["coarse_steps"], "hard"))
+                                     field_span, tilt, cmp["coarse_steps_per_m"], "hard"))
             judged.append({
-                "steps": cmp["coarse_steps"],
+                "steps_per_m": cmp["coarse_steps_per_m"],
                 "acceptable": acceptable,
                 "forward_median_seconds": timing["forward_median_seconds"] if timing else None,
                 "estimated_force_evaluations": (
@@ -995,7 +985,7 @@ def main() -> None:
             })
         matching = [item for item in judged if item["acceptable"] and item["forward_median_seconds"] is not None]
         best = min(matching, key=lambda item: item["forward_median_seconds"]) if matching else None
-        result["step_sweep_analysis"].append({
+        result["steps_per_m_sweep_analysis"].append({
             "force_model": force_model,
             "integrator": integrator,
             "device": device,

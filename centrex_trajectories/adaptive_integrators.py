@@ -74,14 +74,26 @@ def _validate_state(state: Any) -> None:
         raise TypeError("state must have a floating-point dtype")
 
 
-def _z_rhs(acceleration: Acceleration, state: Any, min_vz: float):
-    """Evaluate the physical acceleration callback and form dy/dz."""
+def _z_rhs(acceleration: Acceleration, state: Any, min_vz: float, row_checks: Any = None):
+    """Evaluate the physical acceleration callback and form dy/dz.
+
+    With a ``row_checks`` list, append a per-row validity mask to it instead
+    of raising for the whole batch.
+    """
     vz = state[:, 5]
+    if row_checks is not None:
+        row_checks.append(torch.isfinite(vz) & (vz > min_vz))
+        return _z_derivative(acceleration, state)
     valid = torch.isfinite(vz).all() & (vz > min_vz).all()
     if state.is_cuda and hasattr(torch, "_assert_async"):
         torch._assert_async(valid, f"z-domain integration requires finite vz > min_vz ({min_vz:g})")
     elif not bool(valid.item()):
         raise ValueError(f"z-domain integration requires finite vz > min_vz ({min_vz:g})")
+    return _z_derivative(acceleration, state)
+
+
+def _z_derivative(acceleration: Acceleration, state: Any):
+    vz = state[:, 5]
     physical_acceleration = acceleration(state[:, 6], state[:, :6])
     if physical_acceleration.shape != (state.shape[0], 3):
         raise ValueError("acceleration callback must return a tensor with shape [N, 3]")
@@ -117,12 +129,13 @@ def rk45_step(
     h: Any,
     *,
     min_vz: float = 1e-12,
+    row_checks: Any = None,
+    start: Any = None,
 ) -> EmbeddedStep:
     """Take one Dormand--Prince RK45 5(4) step over a shared z interval."""
     _validate_state(state)
     h = torch.as_tensor(h, dtype=state.dtype, device=state.device)
     z = torch.as_tensor(z, dtype=state.dtype, device=state.device)
-    c = (0.0, 1 / 5, 3 / 10, 4 / 5, 8 / 9, 1.0, 1.0)
     a = (
         (),
         (1 / 5,),
@@ -140,7 +153,8 @@ def rk45_step(
         else:
             combination = sum((a[stage][j] * k[j] for j in range(stage)), torch.zeros_like(state))
             stage_state = state + h * combination
-        k.append(_z_rhs(acceleration, stage_state, min_vz))
+        k.append(start if stage == 0 and start is not None
+                 else _z_rhs(acceleration, stage_state, min_vz, row_checks))
     b5 = a[6]
     high = state + h * sum((b5[j] * k[j] for j in range(6)), torch.zeros_like(state))
     low = state + h * sum((b4[j] * k[j] for j in range(7)), torch.zeros_like(state))
@@ -191,6 +205,8 @@ def dop853_step(
     h: Any,
     *,
     min_vz: float = 1e-12,
+    row_checks: Any = None,
+    start: Any = None,
 ) -> EmbeddedStep:
     """Take one DOP853 8(5,3) step and return its robust embedded error estimate."""
     _validate_state(state)
@@ -203,13 +219,28 @@ def dop853_step(
         else:
             combination = sum((row[j] * k[j] for j in range(stage)), torch.zeros_like(state))
             stage_state = state + h * combination
-        k.append(_z_rhs(acceleration, stage_state, min_vz))
+        k.append(start if stage == 0 and start is not None
+                 else _z_rhs(acceleration, stage_state, min_vz, row_checks))
     high = state + h * sum(
         (_DOP853_B[j] * k[j] for j in range(12)), torch.zeros_like(state)
     )
     e3 = h * sum((_DOP853_E3[j] * k[j] for j in range(13)), torch.zeros_like(state))
     e5 = h * sum((_DOP853_E5[j] * k[j] for j in range(13)), torch.zeros_like(state))
     return _step_result(z, state, h, high, e5, k[0], k[12], len(k), e3)
+
+
+def scaled_error_rows(step: EmbeddedStep, scale: Any) -> Any:
+    """RMS embedded error of each trajectory in units of ``scale``."""
+    normalized = step.error / scale
+    if step.error_secondary is not None:
+        secondary_normalized = step.error_secondary / scale
+        primary_norm = torch.linalg.vector_norm(normalized, dim=1, keepdim=True)
+        secondary_norm = torch.linalg.vector_norm(secondary_normalized, dim=1, keepdim=True)
+        factor = primary_norm / torch.sqrt(
+            primary_norm.square() + 0.01 * secondary_norm.square()
+        ).clamp_min(torch.finfo(normalized.dtype).tiny)
+        normalized = normalized * factor
+    return torch.sqrt(normalized.square().mean(dim=1))
 
 
 def hermite_interpolate(step: EmbeddedStep, fraction: Any) -> Any:
@@ -305,16 +336,7 @@ def integrate_adaptive_z(
         candidate = stepper(acceleration, z, state, h, min_vz=min_vz)
         nfev += candidate.force_evaluations
         scale = atol_tensor + rtol_tensor * torch.maximum(state.abs(), candidate.state_end.abs())
-        normalized = candidate.error / scale
-        if candidate.error_secondary is not None:
-            secondary_normalized = candidate.error_secondary / scale
-            primary_norm = torch.linalg.vector_norm(normalized, dim=1, keepdim=True)
-            secondary_norm = torch.linalg.vector_norm(secondary_normalized, dim=1, keepdim=True)
-            factor = primary_norm / torch.sqrt(
-                primary_norm.square() + 0.01 * secondary_norm.square()
-            ).clamp_min(torch.finfo(state.dtype).tiny)
-            normalized = normalized * factor
-        per_trajectory_error = torch.sqrt(normalized.square().mean(dim=1))
+        per_trajectory_error = scaled_error_rows(candidate, scale)
         error_value = float(per_trajectory_error.max().detach().item())
         if error_value <= 1.0:
             state = candidate.state_end

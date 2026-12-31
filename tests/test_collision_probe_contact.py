@@ -36,7 +36,7 @@ def test_probe_bracket_is_refined_to_first_wall_contact_state():
     result = propagate_z_hard(
         state,
         1.0,
-        n_steps=1,
+        steps_per_m=1,
         forces=(ConstantButUnclassifiedForce(),),
         volumes=(WrappedBore(),),
         collision_substeps=8,
