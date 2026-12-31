@@ -216,7 +216,12 @@ def test_one_voltage_per_particle():
     compare(build)
 
 
-@pytest.mark.parametrize("options", [{}, {"integrator": "rk45", "rtol": 1e-6}])
+@pytest.mark.parametrize("options", [
+    {"tolerance": 1e-4, "accuracy": 1e-5},
+    # Here one particle almost stops and then moves 3 m sideways. A change of its initial
+    # state by 2e-16 moves it by up to 0.2 mm and changes gradients by up to 2e-4.
+    {"integrator": "rk45", "rtol": 1e-6, "tolerance": 1e-3, "accuracy": 1e-4},
+])
 def test_diverging_particles(options):
     """They continue in a straight line and have no weight."""
     result = compare(
@@ -224,8 +229,7 @@ def test_diverging_particles(options):
             "forces": [d.Segment(*p(0.2, 0.7), d.HarmonicForce(p(0.0, 0.0, 7.5e4), p(0.0, 0.0, 0.0)))],
             "volumes": [RADII["tilted bore"](p)], "apertures": [APERTURES["tilted circle"](p)],
         },
-        # A particle that almost stops amplifies rounding errors
-        tolerance=1e-4, accuracy=1e-5, **options,
+        **options,  # A particle that almost stops amplifies rounding errors
     )
     assert 0 < result.diverged.sum() < COUNT
     result = compare(lambda p: {
