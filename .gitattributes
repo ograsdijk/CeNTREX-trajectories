@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The same bytes on every system: programs that store a hash of these files depend on it
+centrex_trajectories/*.py text eol=lf
