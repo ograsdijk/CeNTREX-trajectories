@@ -393,7 +393,7 @@ parameter uncertainties.
 The [differentiable example index](https://github.com/ograsdijk/CeNTREX-trajectories/blob/main/Examples/differentiable/README.md) links
 runnable tensor examples for an ideal Stark lens, the fitted COMSOL polynomial
 lens, the CeNTREX voltage scan, and an aligned EQL assembly. The beamline,
-optimization, lens, and surrogate notebooks also use the differentiable
+optimization, and lens notebooks also use the differentiable
 propagation API. Their saved outputs are historical until the notebooks are
 rerun; see the note at the top of each notebook.
 

@@ -40,8 +40,7 @@ dimensionally invalid legacy aperture radius is interpreted as 3.5 inches,
 and a finite lens bore is included, so its survival counts need not match the
 earlier saved results exactly.
 
-The extended-beamline variants, Bayesian optimization notebooks, surrogate
-pipeline, and raw COMSOL field-analysis notebook now use the same propagation
+The extended-beamline variants, Bayesian optimization notebooks, and raw COMSOL field-analysis notebook now use the same propagation
 API. Notebook outputs saved before the port are marked as historical and need
 to be regenerated before comparing numerical results. The separate
 [`inverse`](../inverse/) examples demonstrate fitting a source and force
